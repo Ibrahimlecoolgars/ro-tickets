@@ -85,7 +85,7 @@ export default function NewEventPage() {
       !form.title.trim() ||
       !form.city.trim() ||
       !form.venue.trim() ||
-      !form.date ||
+      !form.date.includes("T") ||
       !form.description.trim()
     ) {
       setError("Complète tous les champs obligatoires.");
@@ -103,8 +103,8 @@ export default function NewEventPage() {
       !tier.name || tier.name.length > 80 ||
       !Number.isSafeInteger(tier.price) || tier.price < 0 ||
       !Number.isSafeInteger(tier.quantity) || tier.quantity < 1 ||
-      (tier.salesStart && Number.isNaN(new Date(tier.salesStart).getTime())) ||
-      (tier.salesEnd && Number.isNaN(new Date(tier.salesEnd).getTime())) ||
+      (tier.salesStart && (!tier.salesStart.includes("T") || Number.isNaN(new Date(tier.salesStart).getTime()))) ||
+      (tier.salesEnd && (!tier.salesEnd.includes("T") || Number.isNaN(new Date(tier.salesEnd).getTime()))) ||
       (tier.salesStart && tier.salesEnd && new Date(tier.salesStart) >= new Date(tier.salesEnd))
     )) {
       setError("Vérifie le nom, le prix, la quantité et la période de vente de chaque tarif.");
