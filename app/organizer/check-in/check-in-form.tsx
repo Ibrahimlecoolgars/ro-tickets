@@ -326,9 +326,7 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
 
       <form onSubmit={submit} className="mt-6">
         <label htmlFor="event" className="block text-sm font-bold">Événement</label>
-        <select id="event" value={eventId} onChange={(event) => { setEventId(event.target.value); setOutcome(null); }} className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3" required>
-          {events.map((event) => <option key={event.id} value={event.id}>{event.title} · {event.city}</option>)}
-        </select>
+        <div className="mt-2"><ModernSelect value={eventId} onChange={(value) => { setEventId(value); setOutcome(null); }} ariaLabel="Événement" options={events.map((event) => ({ value: event.id, label: event.title + " · " + event.city }))} /></div>
 
         <label htmlFor="ticket-code" className="mt-6 block text-sm font-bold">Code QR du billet</label>
         <input id="ticket-code" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={512} placeholder="Scanne le QR ou saisis son code" className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-4 font-mono text-lg outline-none focus:border-violet-600 focus:ring-2 focus:ring-violet-100" required />
