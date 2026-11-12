@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requirePageRole } from "@/lib/auth-guard";
 import { getOrganizerSummary } from "@/src/lib/reports/organizer-summary";
 import { redirect } from "next/navigation";
+import { SalesActivityChart } from "./sales-activity-chart";
 
 function formatCurrency(amount: number | bigint, currency: string) {
   try {
@@ -85,6 +86,8 @@ export default async function Organizer() {
             </article>
           ))}
         </section>
+
+        <SalesActivityChart data={summary.dailySales} />
 
         <section className="mt-10">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
