@@ -1,4 +1,3 @@
-import { SignOutButton } from "@/app/organizer/sign-out-button";
 import { requirePageRole } from "@/lib/auth-guard";
 import { getOrganizerSummary } from "@/src/lib/reports/organizer-summary";
 import { redirect } from "next/navigation";
@@ -64,20 +63,6 @@ export default async function Organizer() {
 
   return (
     <main className="min-h-screen bg-[#f7f7fb]">
-      <header className="border-b bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-          <a href="/" className="text-xl font-black">
-            <span className="text-violet-600">RO</span> TICKETS.
-          </a>
-          <div className="flex items-center gap-4 text-sm">
-            <span className="hidden text-slate-500 sm:inline">Bonjour, {user.name}</span>
-            <SignOutButton />
-            <div className="grid h-9 w-9 place-items-center rounded-full bg-violet-100 font-black text-violet-700">
-              {user.name.slice(0, 2).toUpperCase()}
-            </div>
-          </div>
-        </div>
-      </header>
 
       <div className="mx-auto max-w-7xl px-6 py-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
