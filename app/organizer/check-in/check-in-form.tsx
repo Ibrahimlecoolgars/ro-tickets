@@ -463,7 +463,7 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
               {!online && <p className="mt-2 text-xs font-semibold text-amber-800">La recherche par téléphone nécessite une connexion Internet. Le mode QR hors ligne reste disponible.</p>}
             </form>
 
-            {phoneMessage && <p role="status" className="mt-4 rounded-xl bg-slate-50 p-3 text-sm font-semibold text-slate-700">{phoneMessage}</p>}
+            {phoneMessage && <p role="status" className={`mt-4 rounded-xl border p-3 text-sm font-bold ${phoneSearched && phoneTickets.length > 0 ? "border-emerald-200 bg-emerald-50 text-emerald-800" : phoneSearched ? "border-amber-200 bg-amber-50 text-amber-900" : phoneMessage.includes("succès") ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-slate-50 text-slate-700"}`}>{phoneMessage}</p>}
             {phoneSearched && phoneTickets.length > 0 && <div className="mt-4 space-y-3">
               {phoneTickets.map((ticket, index) => (
                 <div key={ticket.id} className={`overflow-hidden rounded-2xl border bg-white p-4 shadow-sm ${ticket.status === "VALID" ? "border-emerald-200 border-l-4 border-l-emerald-500" : ticket.status === "USED" ? "border-amber-200 border-l-4 border-l-amber-500" : "border-rose-200 border-l-4 border-l-rose-500"}`}>
