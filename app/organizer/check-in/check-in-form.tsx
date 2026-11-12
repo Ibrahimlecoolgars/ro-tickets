@@ -79,7 +79,8 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
   const [eventId, setEventId] = useState(events[0]?.id ?? "");
   const [token, setToken] = useState("");
   const [mode, setMode] = useState<"QR" | "PHONE">("QR");
-  const [phone, setPhone] = useState("");\n  const [phoneCountry, setPhoneCountry] = useState("SN");
+  const [phone, setPhone] = useState("");
+  const [phoneCountry, setPhoneCountry] = useState("SN");
   const [phoneTickets, setPhoneTickets] = useState<PhoneTicket[]>([]);
   const [phoneSearched, setPhoneSearched] = useState(false);
   const [phoneBusy, setPhoneBusy] = useState(false);
@@ -294,7 +295,9 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
 
   async function lookupByPhone(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const country = PHONE_COUNTRIES.find((item) => item.code === phoneCountry) ?? PHONE_COUNTRIES[0];\n    const normalized = normalizePhoneInput(phone, country);\n    if (!eventId || normalized.local.length < 6 || phoneBusy || !online) return;
+    const country = PHONE_COUNTRIES.find((item) => item.code === phoneCountry) ?? PHONE_COUNTRIES[0];
+    const normalized = normalizePhoneInput(phone, country);
+    if (!eventId || normalized.local.length < 6 || phoneBusy || !online) return;
     setPhoneBusy(true);
     setPhoneMessage("");
     setPhoneTickets([]);
@@ -318,7 +321,9 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
   }
 
   async function checkInPhoneTicket(ticket: PhoneTicket) {
-    const country = PHONE_COUNTRIES.find((item) => item.code === phoneCountry) ?? PHONE_COUNTRIES[0];\n    const normalized = normalizePhoneInput(phone, country);\n    if (phoneBusy || !online || ticket.status !== "VALID") return;
+    const country = PHONE_COUNTRIES.find((item) => item.code === phoneCountry) ?? PHONE_COUNTRIES[0];
+    const normalized = normalizePhoneInput(phone, country);
+    if (phoneBusy || !online || ticket.status !== "VALID") return;
     setPhoneBusy(true);
     setPhoneMessage("");
     try {
