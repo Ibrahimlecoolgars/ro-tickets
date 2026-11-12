@@ -49,9 +49,9 @@ export default async function CheckoutStatusPage({
   const isCash = order.payment?.provider === "CASH";
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#080914] px-5 py-10 text-white sm:px-8 sm:py-16">
+    <main className="relative min-h-screen overflow-x-hidden bg-[#080914] px-4 py-5 text-white sm:px-6 sm:py-6 lg:h-[100svh] lg:min-h-0 lg:overflow-hidden">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-96 bg-[radial-gradient(ellipse_at_top,rgba(109,66,232,.18),transparent_68%)]" />
-      <div className="relative mx-auto flex min-h-[calc(100vh-5rem)] max-w-3xl flex-col">
+      <div className="relative mx-auto flex min-h-[calc(100svh-2.5rem)] max-w-6xl flex-col lg:h-full lg:min-h-0">
         <header className="flex items-center justify-between">
           <Link href="/" className="text-lg font-black tracking-tight">RO TICKETS<span className="text-orange-400">.</span></Link>
           <Link href="/" className="text-sm font-semibold text-white/55 transition hover:text-white">Retour aux événements</Link>
@@ -85,45 +85,45 @@ export default async function CheckoutStatusPage({
             </div>
           </section>
         ) : (
-          <section className="my-auto py-12">
-            <div className="overflow-hidden rounded-[2rem] border border-white/10 bg-[#111326] shadow-2xl shadow-black/25">
-              <div className="border-b border-white/10 p-6 sm:p-10">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-300/10 text-xl text-amber-300">{isCash ? "⌂" : "↗"}</span>
-                  <p className="text-xs font-black uppercase tracking-[.22em] text-amber-300">{isCash ? "Réservation · paiement au guichet" : "Paiement Wave en attente"}</p>
+          <section className="my-auto py-5 lg:flex lg:min-h-0 lg:flex-1 lg:py-5">
+            <div className="grid w-full overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#111326] shadow-2xl shadow-black/25 lg:min-h-0 lg:grid-cols-[1.12fr_.88fr]">
+              <div className="flex min-w-0 flex-col justify-between border-b border-white/10 p-6 sm:p-8 lg:border-b-0 lg:border-r lg:p-10">
+                <div>
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-300/10 text-lg text-amber-300">{isCash ? "⌂" : "↗"}</span>
+                    <p className="text-[11px] font-black uppercase tracking-[.18em] text-amber-300">{isCash ? "Réservation · paiement au guichet" : "Paiement Wave en attente"}</p>
+                  </div>
+                  <h1 className="mt-7 max-w-xl text-3xl font-black leading-[1.08] tracking-tight sm:text-4xl lg:text-5xl">{isCash ? "Ta place est pré-réservée." : "Confirmation de paiement en cours."}</h1>
+                  <p className="mt-4 max-w-xl text-sm leading-7 text-white/60 sm:text-base">
+                    {isCash
+                      ? "Présente cette référence à l’organisateur au guichet. Tes billets seront disponibles ici dès que le paiement en espèces aura été confirmé."
+                      : "Termine le paiement dans Wave. Cette page se mettra à jour dès que le serveur aura reçu et vérifié la confirmation."}
+                  </p>
                 </div>
-                <h1 className="mt-6 max-w-2xl text-3xl font-black leading-tight sm:text-5xl">{isCash ? "Ta place est pré-réservée." : "Nous attendons la confirmation de ton paiement."}</h1>
-                <p className="mt-4 max-w-2xl text-sm leading-7 text-white/60 sm:text-base">
-                  {isCash
-                    ? "Présente cette référence à l’organisateur au guichet. Tes billets seront disponibles ici dès que le paiement en espèces aura été confirmé."
-                    : "Termine le paiement dans Wave. Cette page se mettra à jour dès que le serveur aura reçu et vérifié la confirmation."}
-                </p>
-              </div>
-
-              <div className="p-6 sm:p-10">
-                <div className="rounded-2xl border border-violet-300/20 bg-violet-300/[.06] p-5 sm:p-6">
-                  <p className="text-[11px] font-black uppercase tracking-[.2em] text-violet-200/70">Référence de commande</p>
-                  <p className="mt-3 break-all font-mono text-lg font-bold tracking-wide sm:text-2xl">{order.reference}</p>
+                <div className="mt-7 rounded-2xl border border-violet-300/20 bg-violet-300/[.06] p-5 sm:p-6">
+                  <p className="text-[10px] font-black uppercase tracking-[.2em] text-violet-200/70">Référence de commande</p>
+                  <p className="mt-3 break-all font-mono text-base font-bold leading-relaxed tracking-wide sm:text-xl">{order.reference}</p>
                   <div className="mt-4"><CopyReferenceButton reference={order.reference} /></div>
                 </div>
+              </div>
 
-                <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-white/10 bg-white/[.03] p-5">
-                    <p className="text-[10px] font-black uppercase tracking-[.18em] text-white/40">Montant à régler</p>
-                    <p className="mt-2 text-2xl font-black">{money(order.total, order.currency)}</p>
-                  </div>
-                  <div className="rounded-2xl border border-white/10 bg-white/[.03] p-5">
-                    <p className="text-[10px] font-black uppercase tracking-[.18em] text-white/40">État</p>
-                    <p className="mt-2 flex items-center gap-2 text-lg font-bold"><span className="h-2 w-2 rounded-full bg-amber-300" />En attente de confirmation</p>
-                  </div>
+              <div className="flex min-w-0 flex-col justify-center p-6 sm:p-8 lg:p-10">
+                <p className="text-[10px] font-black uppercase tracking-[.2em] text-white/40">Récapitulatif</p>
+                <div className="mt-4 rounded-2xl border border-white/10 bg-white/[.03] p-5">
+                  <p className="text-[10px] font-black uppercase tracking-[.18em] text-white/40">Montant à régler</p>
+                  <p className="mt-2 text-3xl font-black sm:text-4xl">{money(order.total, order.currency)}</p>
                 </div>
-
+                <div className="mt-3 rounded-2xl border border-amber-300/15 bg-amber-300/[.04] p-5">
+                  <p className="text-[10px] font-black uppercase tracking-[.18em] text-white/40">État de la commande</p>
+                  <p className="mt-2 flex items-center gap-2 text-base font-bold sm:text-lg"><span className="h-2 w-2 shrink-0 rounded-full bg-amber-300" />En attente de confirmation</p>
+                </div>
                 {order.expiresAt && (
-                  <p className="mt-5 text-xs leading-6 text-white/45">
-                    Cette réservation expire le {new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Dakar" }).format(order.expiresAt)} si le paiement n’est pas confirmé.
-                  </p>
+                  <div className="mt-5">
+                    <p className="text-[10px] font-black uppercase tracking-[.18em] text-white/40">Expiration de la réservation</p>
+                    <p className="mt-2 text-sm font-semibold leading-6 text-white/75">{new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Dakar" }).format(order.expiresAt)}</p>
+                  </div>
                 )}
-                <p className="mt-3 text-xs leading-6 text-white/35">Ne partage pas cette référence publiquement. Aucun billet n’est émis avant confirmation du paiement.</p>
+                <p className="mt-5 text-xs leading-5 text-white/35">Aucun billet n’est émis avant la confirmation du paiement. Garde cette référence pour le guichet.</p>
               </div>
             </div>
           </section>
