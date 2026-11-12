@@ -1,5 +1,6 @@
 "use client";
 
+import { ModernSelect } from "@/components/ui/modern-select";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   enqueueOfflineOperation,
