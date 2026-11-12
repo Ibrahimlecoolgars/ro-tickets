@@ -45,7 +45,7 @@ export function EventDateTimePicker({ value, onChange, placeholder = "Choisir un
 
   function chooseDate(date: Date) {
     const nextDate = dateKey(date);
-    onChange(nextDate + "T" + (timePart || "20:00"));
+    onChange(nextDate);
     setVisibleMonth(new Date(date.getFullYear(), date.getMonth(), 1));
     setOpen(false);
   }
