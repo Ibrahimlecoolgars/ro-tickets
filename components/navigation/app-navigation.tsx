@@ -6,7 +6,17 @@ import { LayoutDashboard, CalendarDays, Users, ScanLine, Wallet, ShieldCheck, Se
 import { SignOutButton } from "@/app/organizer/sign-out-button";
 
 export type NavigationItem = { label: string; href: string; description?: string };
-const icons = [LayoutDashboard, CalendarDays, Users, Ticket, ScanLine, Wallet, ShieldCheck, Settings];
+function navigationIcon(item: NavigationItem) {
+  const path = item.href;
+  if (path === "/organizer") return LayoutDashboard;
+  if (path.includes("/events") || path === "/admin/review") return CalendarDays;
+  if (path.includes("customers") || path.includes("people") || path.includes("agents")) return Users;
+  if (path.includes("cash-sales") || path.includes("/fees")) return Wallet;
+  if (path.includes("check-in")) return ScanLine;
+  if (path.includes("reconciliation")) return ShieldCheck;
+  if (path.includes("permissions")) return Settings;
+  return Ticket;
+}
 
 export function AppNavigation({ items, userName, role }: { items: NavigationItem[]; userName: string; role?: string | null }) {
   const pathname = usePathname();
