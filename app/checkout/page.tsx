@@ -78,7 +78,7 @@ function PaymentForm({ event }: { event: CartEvent }) {
     <form onSubmit={pay} className="mt-5 border-t border-white/10 pt-5">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-xs font-semibold text-white/65">Téléphone (format international)
-          <input className={input} type="tel" placeholder="+221771234567" pattern="\\+[1-9][0-9]{7,14}" required value={phoneE164} onChange={(e) => setPhoneE164(e.target.value)} />
+          <input className={input} type="tel" inputMode="tel" autoComplete="tel" placeholder="+221771234567" pattern="\+[1-9][0-9]{7,14}" title="Saisis le numéro au format international, par exemple +221771234567." required value={phoneE164} onChange={(e) => setPhoneE164(e.target.value)} />
         </label>
         <label className="text-xs font-semibold text-white/65">Nom (facultatif)
           <input className={input} maxLength={120} value={fullName} onChange={(e) => setFullName(e.target.value)} />
