@@ -280,6 +280,7 @@ model Order {
   createdAt  DateTime    @default(now())
   expiresAt  DateTime?
   payment    Payment?
+  reconciliationCases PaymentReconciliationCase[]
   tickets    Ticket[]
   items      OrderItem[]
   platformLedgerEntries PlatformLedgerEntry[]
@@ -321,6 +322,7 @@ model PaymentReconciliationCase {
   paymentId         String   @unique
   payment           Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
   orderId           String
+  order             Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
   providerReference String
   reason            String
   status            String   @default("OPEN")
