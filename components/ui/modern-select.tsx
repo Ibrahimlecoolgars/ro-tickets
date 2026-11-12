@@ -24,6 +24,10 @@ export function ModernSelect({ value, onChange, options, placeholder = "Sélecti
   const [rect, setRect] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const optionsRef = useRef(options);
+  const onChangeRef = useRef(onChange);
+  optionsRef.current = options;
+  onChangeRef.current = onChange;
   const selectedIndex = options.findIndex(option => option.value === value);
   const selected = selectedIndex >= 0 ? options[selectedIndex] : null;
 
@@ -58,8 +62,8 @@ export function ModernSelect({ value, onChange, options, placeholder = "Sélecti
       if (event.key === "ArrowUp") { event.preventDefault(); setActiveIndex(i => Math.max(0, i - 1)); }
       if (event.key === "Enter" && menuRef.current) {
         event.preventDefault();
-        const option = options[activeIndex];
-        if (option && !option.disabled) { onChange(option.value); setOpen(false); }
+        const option = optionsRef.current[activeIndex];
+        if (option && !option.disabled) { onChangeRef.current(option.value); setOpen(false); }
       }
     };
     update();
@@ -76,7 +80,7 @@ export function ModernSelect({ value, onChange, options, placeholder = "Sélecti
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", key);
     };
-  }, [open, activeIndex, options, onChange]);
+  }, [open, activeIndex]);
 
   const menu = open && rect && mounted ? createPortal(
     <div ref={menuRef} role="listbox" aria-label={ariaLabel || placeholder} className="fixed z-[1100] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_55px_rgba(15,23,42,.2)]" style={{ top: rect.top, left: rect.left, width: rect.width, maxHeight: rect.maxHeight }}>
