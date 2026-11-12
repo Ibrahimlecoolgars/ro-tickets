@@ -134,7 +134,7 @@ export async function POST(request: Request) {
           });
           return "reconciliation_required" as const;
         }
-        lockedTypes.set(item.ticketTypeId, ticketType);
+        lockedTypes.set(ticketTypeId, ticketType);
       }
 
       // All inventory rows are locked and validated before changing stock or issuing
