@@ -27,11 +27,12 @@ const money = (amount: number, currency: string) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
 const date = (value: string) =>
   new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
-const reasonLabel = (reason: string) => ({
+const reasonLabels: Record<string, string> = {
   ORDER_RESERVATION_EXPIRED: "Réservation expirée",
   ORDER_NOT_PENDING: "Commande déjà clôturée",
   INVENTORY_UNAVAILABLE: "Stock indisponible",
-}[reason] ?? reason.replaceAll("_", " ").toLowerCase());
+};
+const reasonLabel = (reason: string) => reasonLabels[reason] ?? reason.replaceAll("_", " ").toLowerCase();
 const statusLabel: Record<string, string> = {
   OPEN: "À traiter", REFUNDING: "Remboursement en cours", REFUND_FAILED: "Échec du remboursement",
 };
