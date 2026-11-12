@@ -67,6 +67,24 @@ enum OfflineOperationStatus {
   REJECTED
 }
 
+enum AdminPermissionCode {
+  EVENTS_REVIEW
+  EVENTS_MANAGE
+  USERS_MANAGE
+  ORGANIZERS_MANAGE
+  FINANCE_VIEW
+  REFUNDS_MANAGE
+  PAYMENTS_VIEW
+  REPORTS_VIEW
+  SUPPORT_MANAGE
+  SETTINGS_MANAGE
+}
+
+enum PlatformLedgerEntryType {
+  CHARGE
+  REVERSAL
+}
+
 model User {
   id                    String       @id @default(cuid())
   email                 String       @unique
@@ -74,6 +92,7 @@ model User {
   emailVerified         Boolean      @default(false)
   image                 String?
   role                  UserRole     @default(CUSTOMER)
+  isSuperAdmin          Boolean      @default(false)
   countryCode           String       @default("SN")
   createdAt             DateTime     @default(now())
   updatedAt             DateTime     @default(now()) @updatedAt
@@ -84,6 +103,10 @@ model User {
   eventAgentInvitations EventAgent[] @relation("EventAgentAssignedBy")
   sessions              Session[]
   accounts              Account[]
+  adminPermissions      AdminPermission[] @relation("AdminPermissionUser")
+  permissionsGranted    AdminPermission[] @relation("AdminPermissionGrantedBy")
+  adminInvitationsSent  AdminInvitation[] @relation("AdminInvitationInviter")
+  platformLedgerEntries PlatformLedgerEntry[] @relation("OrganizerPlatformLedger")
 }
 
 model Session {
@@ -202,6 +225,7 @@ model Event {
 
   ticketTypes TicketType[]
   agents      EventAgent[]
+  platformLedgerEntries PlatformLedgerEntry[]
 }
 
 model EventAgent {
@@ -252,6 +276,7 @@ model Order {
   payment    Payment?
   tickets    Ticket[]
   items      OrderItem[]
+  platformLedgerEntries PlatformLedgerEntry[]
 
   @@index([customerId, createdAt])
 }
