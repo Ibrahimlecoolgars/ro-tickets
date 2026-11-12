@@ -38,13 +38,13 @@ export async function authorizeAdminPermission(permission: AdminPermissionCode, 
   if (context.isSuperAdmin) return { user: context.user } as const;
 
   const grant = await prisma.adminPermission.findUnique({
-    where: { userId_permission: { userId: context.session.user.id, permission } },
+    where: { userId_permission: { userId: context.user.id, permission } },
     select: { revokedAt: true },
   });
   if (!grant || grant.revokedAt) {
     return { response: NextResponse.json({ error: "Permission administrative insuffisante." }, { status: 403 }) } as const;
   }
-  return { user: context.session.user } as const;
+  return { user: context.user } as const;
 }
 
 export async function authorizeSuperAdmin(request?: Request) {
@@ -53,5 +53,5 @@ export async function authorizeSuperAdmin(request?: Request) {
   if (!context.isSuperAdmin) {
     return { response: NextResponse.json({ error: "Cette opération est réservée au SUPER ADMIN." }, { status: 403 }) } as const;
   }
-  return { user: context.session.user } as const;
+  return { user: context.user } as const;
 }
