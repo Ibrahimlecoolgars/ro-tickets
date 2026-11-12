@@ -98,14 +98,17 @@ export function FeeSettingsManager() {
           </label>
           <label className="text-sm font-semibold">
             Commission fixe par billet
-            <input type="number" min="0" max="1000000" step="1" value={amount}
+            <input inputMode="numeric" pattern="[0-9]*" min="0" max="1000000" step="1" value={amount}
               onChange={(e) => setAmount(e.target.value)} required
-              className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-3" />
+              className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-3 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
           </label>
         </div>
-        <label className="mt-5 flex items-center gap-3 text-sm font-semibold">
-          <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
-          Activer ce tarif pour les nouvelles ventes payées
+        <label className="mt-5 flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 p-4 text-sm font-semibold">
+          <span>Activer ce tarif pour les nouvelles ventes payées</span>
+          <span className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full bg-slate-300 transition has-[:checked]:bg-violet-700">
+            <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="peer sr-only" />
+            <span className="pointer-events-none absolute left-1 h-4 w-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
+          </span>
         </label>
         {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         {message && <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
