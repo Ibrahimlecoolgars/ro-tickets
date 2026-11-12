@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { EventDateTimePicker } from "./event-date-time-picker";
 
 type EventForm = {
   title: string;
@@ -214,9 +215,12 @@ export default function NewEventPage() {
                   <label className={label}>Lieu / adresse *
                     <input className={input} value={form.venue} onChange={(e) => update("venue", e.target.value)} placeholder="Salle, quartier ou adresse complète" required />
                   </label>
-                  <label className={label}>Date et heure *
-                    <input type="datetime-local" className={input} value={form.date} onChange={(e) => update("date", e.target.value)} required />
-                  </label>
+                  <div>
+                    <span className={label}>Date et heure *</span>
+                    <div className="mt-2">
+                      <EventDateTimePicker value={form.date} onChange={(value) => update("date", value)} placeholder="Choisir la date de l'événement" />
+                    </div>
+                  </div>
                 </div>
               </section>
 
@@ -247,12 +251,14 @@ export default function NewEventPage() {
                         </label>
                       </div>
                       <div className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
-                        <label className={label}>Début des ventes <span className="font-normal text-slate-400">(facultatif)</span>
-                          <input type="datetime-local" className={input} value={tier.salesStart} onChange={(e) => setTicketTiers((tiers) => tiers.map((item, i) => i === index ? { ...item, salesStart: e.target.value } : item))} />
-                        </label>
-                        <label className={label}>Fin des ventes <span className="font-normal text-slate-400">(facultatif)</span>
-                          <input type="datetime-local" className={input} value={tier.salesEnd} onChange={(e) => setTicketTiers((tiers) => tiers.map((item, i) => i === index ? { ...item, salesEnd: e.target.value } : item))} />
-                        </label>
+                        <div>
+                          <p className={label}>Début des ventes <span className="font-normal text-slate-400">(facultatif)</span></p>
+                          <div className="mt-2"><EventDateTimePicker optional value={tier.salesStart} onChange={(value) => setTicketTiers((tiers) => tiers.map((item, i) => i === index ? { ...item, salesStart: value } : item))} placeholder="Date d'ouverture" /></div>
+                        </div>
+                        <div>
+                          <p className={label}>Fin des ventes <span className="font-normal text-slate-400">(facultatif)</span></p>
+                          <div className="mt-2"><EventDateTimePicker optional value={tier.salesEnd} onChange={(value) => setTicketTiers((tiers) => tiers.map((item, i) => i === index ? { ...item, salesEnd: value } : item))} placeholder="Date de clôture" /></div>
+                        </div>
                       </div>
                     </fieldset>
                   ))}
