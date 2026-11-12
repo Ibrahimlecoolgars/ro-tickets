@@ -7,8 +7,11 @@ export async function getOrganizerSummary(user: ReportUser) {
   const eventFilter = isAdmin ? {} : { organizerId: user.id };
   const ticketFilter = { ticketType: { event: eventFilter } };
   const now = new Date();
+  const periodStart = new Date(now);
+  periodStart.setDate(periodStart.getDate() - 89);
+  periodStart.setHours(0, 0, 0, 0);
 
-  const [events, eventCount, upcomingEventCount, soldTicketCount, usedTicketCount, revenue] =
+  const [events, eventCount, upcomingEventCount, soldTicketCount, usedTicketCount, revenue, dailySales] =
     await Promise.all([
       prisma.event.findMany({
         where: eventFilter,
@@ -40,6 +43,21 @@ export async function getOrganizerSummary(user: ReportUser) {
         GROUP BY event."currency"
         ORDER BY event."currency"
       `,
+      prisma.$queryRaw<Array<{ day: string; ticketCount: bigint; orderCount: bigint }>>`
+        SELECT
+          to_char((orders."createdAt" AT TIME ZONE 'Africa/Dakar')::date, 'YYYY-MM-DD') AS day,
+          COALESCE(SUM(order_item."quantity"), 0)::bigint AS "ticketCount",
+          COUNT(DISTINCT orders."id")::bigint AS "orderCount"
+        FROM "OrderItem" AS order_item
+        INNER JOIN "Order" AS orders ON orders."id" = order_item."orderId"
+        INNER JOIN "TicketType" AS ticket_type ON ticket_type."id" = order_item."ticketTypeId"
+        INNER JOIN "Event" AS event ON event."id" = ticket_type."eventId"
+        WHERE orders."status" = 'PAID'
+          AND orders."createdAt" >= ${periodStart}
+          AND (${isAdmin}::boolean OR event."organizerId" = ${user.id})
+        GROUP BY (orders."createdAt" AT TIME ZONE 'Africa/Dakar')::date
+        ORDER BY (orders."createdAt" AT TIME ZONE 'Africa/Dakar')::date
+      `,
     ]);
 
   return {
@@ -51,6 +69,11 @@ export async function getOrganizerSummary(user: ReportUser) {
       scanRate: soldTicketCount ? Math.round((usedTicketCount / soldTicketCount) * 100) : 0,
     },
     revenue,
+    dailySales: dailySales.map((item) => ({
+      day: item.day,
+      ticketCount: Number(item.ticketCount),
+      orderCount: Number(item.orderCount),
+    })),
     events,
     generatedAt: now,
   };
