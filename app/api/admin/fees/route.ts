@@ -28,10 +28,11 @@ export async function PUT(request: Request) {
       typeof active !== "boolean") {
     return NextResponse.json({ error: "Devise ISO à 3 lettres, commission entière entre 0 et 1 000 000 et statut actif requis." }, { status: 400 });
   }
+  const normalizedAmount = Number(amountPerTicket);
   const setting = await prisma.$transaction(async (tx) => {
     const saved = await tx.platformFeeSetting.upsert({
       where: { currency },
-      create: { currency, amountPerTicket: Number(amountPerTicket), active },
+      create: { currency, amountPerTicket: normalizedAmount, active },
       update: { amountPerTicket: Number(amountPerTicket), active },
     });
     await tx.auditLog.create({
@@ -40,7 +41,7 @@ export async function PUT(request: Request) {
         action: "PLATFORM_FEE_SETTING_UPDATED",
         entityType: "PlatformFeeSetting",
         entityId: saved.id,
-        metadata: { currency, amountPerTicket, active },
+        metadata: { currency, amountPerTicket: normalizedAmount, active },
       },
     });
     return saved;
