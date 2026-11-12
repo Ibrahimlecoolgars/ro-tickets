@@ -86,7 +86,7 @@ export default function NewEventPage() {
       !form.title.trim() ||
       !form.city.trim() ||
       !form.venue.trim() ||
-      !form.date.includes("T") ||
+      !/^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(form.date) ||
       !form.description.trim()
     ) {
       setError("Complète tous les champs obligatoires.");
