@@ -190,7 +190,15 @@ export default async function Home() {
         </div>
       </section>
 
-      <section id="organizers" className="scroll-mt-20 px-5 py-20 sm:px-8 sm:py-24">
+      <section id="about" className="scroll-mt-24 border-y border-slate-200 bg-white py-12">
+        <div className="mx-auto grid max-w-7xl gap-8 px-5 sm:px-8 md:grid-cols-3">
+          <div><p className="text-sm font-black text-violet-700">01 / DÉCOUVRIR</p><h3 className="mt-2 text-lg font-black">Les événements qui comptent.</h3><p className="mt-2 text-sm leading-6 text-slate-500">Un espace pour repérer les sorties et expériences à ne pas manquer.</p></div>
+          <div><p className="text-sm font-black text-violet-700">02 / RÉSERVER</p><h3 className="mt-2 text-lg font-black">Un parcours simple et clair.</h3><p className="mt-2 text-sm leading-6 text-slate-500">Choisissez votre tarif et retrouvez les informations de votre commande.</p></div>
+          <div><p className="text-sm font-black text-violet-700">03 / PROFITER</p><h3 className="mt-2 text-lg font-black">Un billet, une entrée.</h3><p className="mt-2 text-sm leading-6 text-slate-500">Présentez votre billet numérique à l'entrée de l'événement.</p></div>
+        </div>
+      </section>
+
+      <section id="organizers" className="scroll-mt-24 px-5 py-20 sm:px-8 sm:py-24">
         <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-[#111326] px-7 py-12 text-white sm:px-12 sm:py-16 lg:px-16">
           <div aria-hidden="true" className="absolute -right-24 -top-32 h-96 w-96 rounded-full border-[54px] border-violet-500/20" />
           <div aria-hidden="true" className="absolute bottom-0 right-1/4 h-2 w-40 rounded-full bg-[#d9f36a]" />
@@ -202,14 +210,6 @@ export default async function Home() {
             </div>
             <Link href="/organizer" className="inline-flex w-fit items-center gap-3 rounded-full bg-[#d9f36a] px-7 py-4 text-sm font-black text-[#111326] transition hover:-translate-y-1 hover:bg-white">Accéder à l'espace pro <span aria-hidden="true">↗</span></Link>
           </div>
-        </div>
-      </section>
-
-      <section id="about" className="border-y border-slate-200 bg-white py-12">
-        <div className="mx-auto grid max-w-7xl gap-8 px-5 sm:px-8 md:grid-cols-3">
-          <div><p className="text-sm font-black text-violet-700">01 / DÉCOUVRIR</p><h3 className="mt-2 text-lg font-black">Les événements qui comptent.</h3><p className="mt-2 text-sm leading-6 text-slate-500">Un espace pour repérer les sorties et expériences à ne pas manquer.</p></div>
-          <div><p className="text-sm font-black text-violet-700">02 / RÉSERVER</p><h3 className="mt-2 text-lg font-black">Un parcours simple et clair.</h3><p className="mt-2 text-sm leading-6 text-slate-500">Choisissez votre tarif et retrouvez les informations de votre commande.</p></div>
-          <div><p className="text-sm font-black text-violet-700">03 / PROFITER</p><h3 className="mt-2 text-lg font-black">Un billet, une entrée.</h3><p className="mt-2 text-sm leading-6 text-slate-500">Présentez votre billet numérique à l'entrée de l'événement.</p></div>
         </div>
       </section>
 
