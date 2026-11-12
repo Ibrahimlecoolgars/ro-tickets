@@ -4,6 +4,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { EventDateTimePicker } from "./event-date-time-picker";
+import { ModernSelect } from "@/components/ui/modern-select";
+import { ModernSelect } from "@/components/ui/modern-select";
 
 type EventForm = {
   title: string;
@@ -207,9 +209,7 @@ export default function NewEventPage() {
                       <input className={input} value={form.city} onChange={(e) => update("city", e.target.value)} required />
                     </label>
                     <label className={label}>Pays
-                      <select className={input} value={form.country} onChange={(e) => update("country", e.target.value)}>
-                        <option>Sénégal</option><option>Côte d’Ivoire</option><option>Guinée</option><option>Mali</option><option>Bénin</option><option>Togo</option><option>Nigeria</option><option>Ghana</option><option>Burkina Faso</option><option>Niger</option>
-                      </select>
+                      <div className="mt-2"><ModernSelect value={form.country} onChange={(value) => update("country", value)} options={["Sénégal","Côte d’Ivoire","Guinée","Mali","Bénin","Togo","Nigeria","Ghana","Burkina Faso","Niger"].map((country) => ({ value: country, label: country }))} /></div>
                     </label>
                   </div>
                   <label className={label}>Lieu / adresse *
@@ -244,10 +244,10 @@ export default function NewEventPage() {
                           <input className={input} maxLength={80} value={tier.name} onChange={(e) => setTicketTiers((tiers) => tiers.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} required />
                         </label>
                         <label className={label}>Prix (FCFA)
-                          <input type="number" min="0" step="1" className={input} value={tier.price} onChange={(e) => setTicketTiers((tiers) => tiers.map((item, i) => i === index ? { ...item, price: e.target.value } : item))} required />
+                          <input inputMode="numeric" pattern="[0-9]*" min="0" step="1" className={input+" [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"} value={tier.price} onChange={(e) => setTicketTiers((tiers) => tiers.map((item, i) => i === index ? { ...item, price: e.target.value } : item))} required />
                         </label>
                         <label className={label}>Quantité disponible
-                          <input type="number" min="1" step="1" className={input} value={tier.quantity} onChange={(e) => setTicketTiers((tiers) => tiers.map((item, i) => i === index ? { ...item, quantity: e.target.value } : item))} required />
+                          <input inputMode="numeric" pattern="[0-9]*" min="1" step="1" className={input+" [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"} value={tier.quantity} onChange={(e) => setTicketTiers((tiers) => tiers.map((item, i) => i === index ? { ...item, quantity: e.target.value } : item))} required />
                         </label>
                       </div>
                       <div className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
@@ -273,7 +273,14 @@ export default function NewEventPage() {
                 <div className="space-y-5">
                   <div>
                     <label className={label}>Affiche de l'événement
-                      <input type="file" accept="image/jpeg,image/png,image/webp" className={input} onChange={handleImageChange} />
+                      <span className="mt-2 flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-4 transition hover:border-violet-300 hover:bg-violet-50/40">
+                        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-violet-700 shadow-sm">↑</span>
+                        <span className="min-w-0 flex-1 text-sm font-semibold text-slate-700">{coverImage?.name || "Aucune affiche sélectionnée"}</span>
+                        <span className="relative inline-flex cursor-pointer items-center rounded-lg bg-[#17152b] px-4 py-2.5 text-xs font-bold text-white hover:bg-violet-800">
+                          {coverImage ? "Changer l'affiche" : "Choisir une affiche"}
+                          <input type="file" accept="image/jpeg,image/png,image/webp" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={handleImageChange} aria-label="Choisir une affiche" />
+                        </span>
+                      </span>
                     </label>
                     <p className="mt-2 text-xs text-slate-400">JPG, PNG ou WebP · 5 Mo maximum · Facultatif</p>
                     {coverImage && <p className="mt-2 flex items-center gap-2 text-xs font-semibold text-emerald-700"><span>✓</span> {coverImage.name}</p>}
