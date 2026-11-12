@@ -329,6 +329,8 @@ model PaymentReconciliationCase {
   details           Json?
   createdAt         DateTime @default(now())
   resolvedAt        DateTime?
+  resolutionNote    String?   @db.Text
+  refundStartedAt   DateTime?
 
   @@index([status, createdAt])
   @@index([orderId, createdAt])
