@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requirePageRole } from "@/lib/auth-guard";
+import { ScrollDownButton } from "@/components/navigation/scroll-down-button";
 
 export const dynamic = "force-dynamic";
 
@@ -82,6 +83,7 @@ export default async function OrganizerEventsPage() {
 
   return (
     <main className="min-h-screen bg-[#f7f7fb]">
+      <ScrollDownButton />
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
