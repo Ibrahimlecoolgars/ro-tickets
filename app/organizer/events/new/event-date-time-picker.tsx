@@ -110,8 +110,11 @@ export function EventDateTimePicker({ value, onChange, placeholder = "Choisir un
     setOpen(false);
   }
 
-  function changeTime(time: string) {
-    if (datePart) onChange(datePart + "T" + time);
+  function changeTime(raw: string) {
+    if (!datePart) return;
+    const digits = raw.replace(/\\D/g, "").slice(0, 4);
+    const formatted = digits.length > 2 ? digits.slice(0, 2) + ":" + digits.slice(2) : digits;
+    onChange(datePart + "T" + formatted);
   }
 
   const calendar = open && position && mounted ? createPortal(
@@ -146,7 +149,24 @@ export function EventDateTimePicker({ value, onChange, placeholder = "Choisir un
         <span className="mb-2 block text-[10px] font-bold uppercase tracking-[.12em] text-slate-400">Heure</span>
         <span className="flex min-h-[56px] min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 transition focus-within:border-violet-400 focus-within:ring-4 focus-within:ring-violet-500/10">
           <Clock3 size={17} className="shrink-0 text-slate-400" />
-          <input type="time" value={timePart || ""} disabled={!datePart} onChange={(event) => changeTime(event.target.value)} aria-label="Heure de l'événement" className="min-w-0 w-full border-0 bg-transparent p-0 text-sm font-semibold text-slate-900 outline-none disabled:cursor-not-allowed disabled:text-slate-300" />
+          <input
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={5}
+            placeholder="18:30"
+            value={timePart || ""}
+            disabled={!datePart}
+            onChange={(event) => changeTime(event.target.value)}
+            onBlur={() => {
+              if (!datePart || !timePart) return;
+              const match = /^(\\d{1,2}):(\\d{2})$/.exec(timePart);
+              if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) onChange(datePart + "T");
+              else onChange(datePart + "T" + match[1].padStart(2, "0") + ":" + match[2]);
+            }}
+            aria-label="Heure de l'événement au format heures minutes"
+            className="min-w-0 w-full border-0 bg-transparent p-0 text-base font-semibold tabular-nums text-slate-900 outline-none placeholder:text-slate-300 focus:ring-0 disabled:cursor-not-allowed disabled:text-slate-300"
+          />
         </span>
         {!datePart && <span className="mt-1 block text-[10px] text-slate-400">Choisis d'abord une date</span>}
       </label>
