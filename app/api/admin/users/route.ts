@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { authorizeApiRole } from "@/lib/auth-guard";
+import { authorizeAdminPermission } from "@/lib/admin-permissions";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
-  const access = await authorizeApiRole(["ADMIN"], request);
+  const access = await authorizeAdminPermission("USERS_MANAGE", request);
   if ("response" in access) return access.response;
   const url = new URL(request.url);
   const search = (url.searchParams.get("q") ?? "").trim().slice(0, 100);
