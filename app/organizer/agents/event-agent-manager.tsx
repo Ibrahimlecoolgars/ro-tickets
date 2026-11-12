@@ -73,7 +73,7 @@ export function EventAgentManager({ events }: { events: EventOption[] }) {
     <section className="mt-8 space-y-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
       <div>
         <label htmlFor="agent-event" className="block text-sm font-bold">Événement</label>
-        <div className="mt-2"><ModernSelect value={eventId} onChange={setEventId} ariaLabel="Événement" options={events.map((event) => ({ value: event.id, label: event.title + " · " + event.status }))} /></div>
+        <div className="mt-2"><ModernSelect id="agent-event" value={eventId} onChange={setEventId} ariaLabel="Événement" options={events.map((event) => ({ value: event.id, label: event.title + " · " + event.status }))} /></div>
       </div>
 
       <form onSubmit={assign} className="rounded-2xl bg-violet-50 p-5">
