@@ -49,9 +49,9 @@ export default async function CheckoutStatusPage({
   const isCash = order.payment?.provider === "CASH";
 
   return (
-    <main className="relative min-h-screen overflow-x-hidden bg-[#080914] px-4 py-5 text-white sm:px-6 sm:py-6 lg:h-[100svh] lg:min-h-0 lg:overflow-hidden">
+    <main className="relative min-h-screen overflow-x-hidden bg-[#080914] px-4 py-5 text-white sm:px-6 sm:py-6">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-96 bg-[radial-gradient(ellipse_at_top,rgba(109,66,232,.18),transparent_68%)]" />
-      <div className="relative mx-auto flex min-h-[calc(100svh-2.5rem)] max-w-6xl flex-col lg:h-full lg:min-h-0">
+      <div className="relative mx-auto flex min-h-[calc(100svh-2.5rem)] max-w-6xl flex-col">
         <header className="flex items-center justify-between">
           <Link href="/" className="text-lg font-black tracking-tight">RO TICKETS<span className="text-orange-400">.</span></Link>
           <Link href="/" className="text-sm font-semibold text-white/55 transition hover:text-white">Retour aux événements</Link>
