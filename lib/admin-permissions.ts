@@ -29,13 +29,13 @@ async function getAdminContext(request?: Request) {
   if (!user) {
     return { response: NextResponse.json({ error: "Compte administrateur introuvable." }, { status: 403 }) } as const;
   }
-  return { session, isSuperAdmin: user.isSuperAdmin } as const;
+  return { user: session.user, isSuperAdmin: user.isSuperAdmin } as const;
 }
 
 export async function authorizeAdminPermission(permission: AdminPermissionCode, request?: Request) {
   const context = await getAdminContext(request);
   if ("response" in context) return context;
-  if (context.isSuperAdmin) return { user: context.session.user } as const;
+  if (context.isSuperAdmin) return { user: context.user } as const;
 
   const grant = await prisma.adminPermission.findUnique({
     where: { userId_permission: { userId: context.session.user.id, permission } },
