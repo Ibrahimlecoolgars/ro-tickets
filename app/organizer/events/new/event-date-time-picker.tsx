@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
 
 type Props = {
@@ -26,6 +26,9 @@ function parseDate(value: string) {
 
 export function EventDateTimePicker({ value, onChange, placeholder = "Choisir une date", optional = false }: Props) {
   const [open, setOpen] = useState(false);
+  const [placement, setPlacement] = useState<"above" | "below">("below");
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const [visibleMonth, setVisibleMonth] = useState(() => {
     const selected = parseDate(value.split("T")[0]);
     return selected ? new Date(selected.getFullYear(), selected.getMonth(), 1) : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -39,6 +42,36 @@ export function EventDateTimePicker({ value, onChange, placeholder = "Choisir un
     const count = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 0).getDate();
     return [...Array(offset).fill(null), ...Array.from({ length: count }, (_, i) => new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), i + 1))];
   }, [visibleMonth]);
+
+  useEffect(() => {
+    if (!open) return;
+    const updatePlacement = () => {
+      const rect = triggerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const estimatedHeight = 360;
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+      setPlacement(spaceBelow < estimatedHeight + 16 && spaceAbove > spaceBelow ? "above" : "below");
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!triggerRef.current?.contains(target) && !popoverRef.current?.contains(target)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    updatePlacement();
+    window.addEventListener("resize", updatePlacement);
+    window.addEventListener("scroll", updatePlacement, true);
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("resize", updatePlacement);
+      window.removeEventListener("scroll", updatePlacement, true);
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
 
   const todayKey = dateKey(new Date());
   const displayDate = selectedDate ? dateFormatter.format(selectedDate) : "";
@@ -59,6 +92,7 @@ export function EventDateTimePicker({ value, onChange, placeholder = "Choisir un
       <div className="relative min-w-0">
         <button
           type="button"
+          ref={triggerRef}
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => setOpen((current) => !current)}
@@ -73,7 +107,7 @@ export function EventDateTimePicker({ value, onChange, placeholder = "Choisir un
         </button>
 
         {open && (
-          <div role="dialog" aria-label="Choisir une date" className="absolute left-0 top-[calc(100%+10px)] z-50 w-[min(340px,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_20px_60px_rgba(20,20,50,0.18)]">
+          <div ref={popoverRef} role="dialog" aria-label="Choisir une date" className={`absolute left-0 z-[80] w-[min(340px,calc(100vw-2rem))] max-h-[min(420px,calc(100dvh-2rem))] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_20px_60px_rgba(20,20,50,0.18)] ${placement === "above" ? "bottom-[calc(100%+10px)]" : "top-[calc(100%+10px)]"}`}>
             <div className="flex items-center justify-between gap-3">
               <button type="button" aria-label="Mois précédent" onClick={() => setVisibleMonth((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))} className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100"><ChevronLeft size={18} /></button>
               <p className="text-sm font-bold capitalize text-slate-900">{monthFormatter.format(visibleMonth)}</p>
