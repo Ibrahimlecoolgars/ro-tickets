@@ -15,6 +15,7 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
     { label: "Événements", href: "/admin/review" },
     ...(can("USERS_MANAGE") ? [{ label: "Personnes", href: "/admin/people" }] : []),
     ...(can("FINANCE_VIEW") ? [{ label: "Finances", href: "/admin/fees" }] : []),
+    ...(can("REFUNDS_MANAGE") ? [{ label: "Réconciliation", href: "/admin/reconciliation" }] : []),
     ...(account?.isSuperAdmin ? [{ label: "Permissions", href: "/admin/permissions" }] : []),
   ];
   return (
