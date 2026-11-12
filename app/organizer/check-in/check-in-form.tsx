@@ -287,20 +287,25 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
   }
 
   return (
-    <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-      <div className={`rounded-xl p-4 text-sm font-semibold ${online ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-950"}`} role="status">
+    <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <div className={`rounded-xl px-4 py-3 text-sm font-semibold ${online ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-950"}`} role="status">
         {online ? "En ligne · les contrôles sont confirmés immédiatement." : "Hors ligne · seuls les billets du manifeste téléchargé peuvent être reconnus; les contrôles resteront provisoires jusqu’à la synchronisation."}
       </div>
 
-      <div className="mt-4 rounded-2xl border border-violet-200 bg-violet-50 p-4">
-        <p className="font-black text-violet-950">Préparer le contrôle hors ligne</p>
-        <p className="mt-1 text-sm leading-5 text-violet-900">Télécharge les empreintes des billets valides et paies de cet événement. Le manifeste expire après 24 h.</p>
-        <p className="mt-2 text-xs leading-5 text-violet-900">La clé d’accès et le manifeste sont conservés dans le navigateur. Utilise un appareil contrôlé par ton équipe et révoque-le après l’événement.</p>
-        <button type="button" onClick={() => void prepareOffline()} disabled={!online || preparing || !eventId} className="mt-3 rounded-xl bg-violet-800 px-4 py-3 text-sm font-black text-white disabled:opacity-50">
-          {preparing ? "Téléchargement…" : "Autoriser cet appareil et télécharger"}
-        </button>
-        {preparation && <p className="mt-3 text-sm font-semibold text-emerald-900">{preparation} <a href="/offline-checkin.html" className="underline">Ouvrir l’écran de contrôle autonome</a></p>}
-      </div>
+      <details className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 text-sm font-bold text-slate-800">
+          <span>Préparer un appareil pour le contrôle hors ligne</span>
+          <span className="text-violet-700">＋</span>
+        </summary>
+        <div className="border-t border-slate-200 bg-white p-4">
+          <p className="text-sm leading-6 text-slate-600">Télécharge les empreintes des billets valides et payés de cet événement. Le manifeste expire après 24 h.</p>
+          <p className="mt-2 text-xs leading-5 text-slate-500">La clé d’accès et le manifeste sont conservés dans ce navigateur. Utilise un appareil contrôlé par ton équipe et révoque-le après l’événement.</p>
+          <button type="button" onClick={() => void prepareOffline()} disabled={!online || preparing || !eventId} className="mt-4 w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white transition hover:bg-slate-700 disabled:opacity-50 sm:w-auto">
+            {preparing ? "Téléchargement…" : "Autoriser cet appareil et télécharger"}
+          </button>
+          {preparation && <p className="mt-3 text-sm font-semibold text-emerald-900">{preparation} <a href="/offline-checkin.html" className="underline">Ouvrir l’écran autonome</a></p>}
+        </div>
+      </details>
 
       {devices.length > 0 && <div className="mt-4 space-y-2">
         {devices.map((device) => <div key={device.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-4 py-3 text-sm">
