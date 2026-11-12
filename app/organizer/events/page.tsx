@@ -37,6 +37,18 @@ function formatNumber(value: number) {
   return new Intl.NumberFormat("fr-FR").format(value);
 }
 
+function formatMoney(value: number, currency: string) {
+  try {
+    return new Intl.NumberFormat("fr-FR", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 0,
+    }).format(value);
+  } catch {
+    return formatNumber(value) + " " + currency;
+  }
+}
+
 export default async function OrganizerEventsPage() {
   const user = await requirePageRole(["ORGANIZER", "ADMIN"]);
 
@@ -44,7 +56,15 @@ export default async function OrganizerEventsPage() {
     where: user.role === "ADMIN" ? {} : { organizerId: user.id },
     include: {
       ticketTypes: {
-        select: { quantity: true, sold: true, price: true },
+        select: {
+          quantity: true,
+          sold: true,
+          price: true,
+          orderItems: {
+            where: { order: { is: { status: "PAID" } } },
+            select: { quantity: true, unitPrice: true },
+          },
+        },
       },
     },
     orderBy: [{ startsAt: "desc" }, { createdAt: "desc" }],
@@ -79,14 +99,31 @@ export default async function OrganizerEventsPage() {
 
         <section aria-label="Résumé des événements" className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
-            { label: "Total événements", value: events.length },
-            { label: "Publiés", value: totals.published },
-            { label: "En attente", value: totals.pending },
-            { label: "Billets vendus", value: totals.sold },
+            { label: "Total événements", value: formatNumber(events.length) },
+            { label: "Publiés", value: formatNumber(totals.published) },
+            { label: "En attente", value: formatNumber(totals.pending) },
+            { label: "Billets vendus", value: formatNumber(totals.sold) },
+            {
+              label: "Chiffre d'affaires encaissé",
+              value: Array.from(
+                events.reduce((amounts, event) => {
+                  const revenue = event.ticketTypes.reduce(
+                    (sum, tier) =>
+                      sum + tier.orderItems.reduce(
+                        (tierSum, item) => tierSum + item.quantity * item.unitPrice,
+                        0
+                      ),
+                    0
+                  );
+                  amounts.set(event.currency, (amounts.get(event.currency) ?? 0) + revenue);
+                  return amounts;
+                }, new Map<string, number>())
+              ).map(([currency, amount]) => formatMoney(amount, currency)).join(" · ") || "0 FCFA",
+            },
           ].map((item) => (
             <div key={item.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <p className="text-sm font-medium text-slate-500">{item.label}</p>
-              <p className="mt-2 text-3xl font-black tabular-nums text-slate-950">{formatNumber(item.value)}</p>
+              <p className="mt-2 break-words text-2xl font-black tabular-nums text-slate-950">{item.value}</p>
             </div>
           ))}
         </section>
@@ -117,6 +154,14 @@ export default async function OrganizerEventsPage() {
             <div className="divide-y divide-slate-100">
               {events.map((event) => {
                 const sold = event.ticketTypes.reduce((sum, tier) => sum + tier.sold, 0);
+                const revenue = event.ticketTypes.reduce(
+                  (sum, tier) =>
+                    sum + tier.orderItems.reduce(
+                      (tierSum, item) => tierSum + item.quantity * item.unitPrice,
+                      0
+                    ),
+                  0
+                );
                 const capacity = event.ticketTypes.reduce((sum, tier) => sum + tier.quantity, 0);
                 const remaining = Math.max(capacity - sold, 0);
                 const progress = capacity > 0 ? Math.min(100, Math.round((sold / capacity) * 100)) : 0;
@@ -152,8 +197,9 @@ export default async function OrganizerEventsPage() {
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 sm:justify-end">
-                      <span className="text-xs font-semibold text-slate-500">{event.currency}</span>
+                    <div className="flex flex-col items-start gap-1 sm:items-end sm:justify-center">
+                      <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Montant encaissé</span>
+                      <span className="text-lg font-black tabular-nums text-slate-950">{formatMoney(revenue, event.currency)}</span>
                       {event.status === "REJECTED" && event.rejectionReason ? (
                         <span title={event.rejectionReason} className="max-w-40 truncate text-xs text-red-700">
                           Motif : {event.rejectionReason}
