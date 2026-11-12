@@ -41,7 +41,8 @@ const PHONE_COUNTRIES: PhoneCountry[] = [
   { code: "MA", name: "Maroc", dial: "+212", flag: "🇲🇦" },
   { code: "CM", name: "Cameroun", dial: "+237", flag: "🇨🇲" },
 ];
-\ntype EventOption = { id: string; title: string; city: string; startsAt: string };
+
+type EventOption = { id: string; title: string; city: string; startsAt: string };
 type Outcome = { ok: boolean; message: string; checkedInAt?: string; provisional?: boolean };
 type PhoneTicket = { id: string; status: string; checkedInAt: string | null; ticketType: string; reference: string; customerName: string };
 type DeviceListItem = { id: string; eventId: string | null; label: string; lastSyncAt: string | null; createdAt: string };
@@ -57,12 +58,12 @@ function normalizePhoneInput(raw: string, selectedCountry: PhoneCountry) {
   const trimmed = raw.trim();
   const international = trimmed.startsWith("+") || trimmed.startsWith("00");
   if (international) {
-    const digits = trimmed.replace(/\\D/g, "").replace(/^00/, "");
+    const digits = trimmed.replace(/\D/g, "").replace(/^00/, "");
     const country = [...PHONE_COUNTRIES].sort((a, b) => b.dial.length - a.dial.length)
       .find((item) => digits.startsWith(item.dial.slice(1)));
     if (country) return { countryCode: country.code, local: digits.slice(country.dial.length - 1) };
   }
-  let local = trimmed.replace(/\\D/g, "");
+  let local = trimmed.replace(/\D/g, "");
   const dialDigits = selectedCountry.dial.slice(1);
   if (local.startsWith(dialDigits) && local.length > 9) local = local.slice(dialDigits.length);
   if (local.startsWith("0") && local.length > 9) local = local.slice(1);
