@@ -1,8 +1,10 @@
-import { requirePageRole } from "@/lib/auth-guard";
+import { redirect } from "next/navigation";
+import { authorizeAdminPermission } from "@/lib/admin-permissions";
 import { PaymentReconciliationManager } from "./payment-reconciliation-manager";
 
 export default async function PaymentReconciliationPage() {
-  await requirePageRole(["ADMIN"], "/admin/reconciliation");
+  const access = await authorizeAdminPermission("REFUNDS_MANAGE");
+  if ("response" in access) redirect("/organizer");
   return (
     <main className="min-h-screen bg-[#f7f7fb] px-5 py-10 text-slate-900 sm:px-8">
       <div className="mx-auto max-w-6xl">
