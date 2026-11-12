@@ -11,26 +11,26 @@ const icons = [LayoutDashboard, CalendarDays, Users, Ticket, ScanLine, Wallet, S
 export function AppNavigation({ items, userName, role }: { items: NavigationItem[]; userName: string; role?: string | null }) {
   const pathname = usePathname();
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:flex-nowrap sm:gap-4 sm:px-6">
-        <Link href="/organizer" className="shrink-0 text-lg font-black tracking-tight text-slate-950">
+    <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/90 shadow-[0_1px_0_rgba(15,23,42,.02)] backdrop-blur-xl supports-[backdrop-filter]:bg-white/85">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:flex-nowrap sm:px-6 sm:py-3">
+        <Link href="/organizer" className="flex min-h-11 shrink-0 items-center rounded-lg pr-2 text-lg font-black tracking-tight text-slate-950 focus-visible:outline-offset-2">
           <span className="text-violet-700">RO</span> TICKETS<span className="text-orange-500">.</span>
         </Link>
-        <nav aria-label="Navigation principale" className="order-3 flex w-full min-w-0 items-center gap-1 overflow-x-auto pb-1 sm:order-2 sm:w-auto sm:pb-0">
+        <nav aria-label="Navigation principale" className="order-3 -mx-3 flex w-[calc(100%+1.5rem)] min-w-0 snap-x snap-mandatory items-center gap-1 overflow-x-auto overscroll-x-contain px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:order-2 sm:mx-0 sm:w-auto sm:flex-1 sm:justify-center sm:overflow-visible sm:px-0 sm:pb-0">
           {items.map((item, index) => {
             const Icon = icons[index % icons.length];
             const active = pathname === item.href || (item.href !== "/organizer" && pathname.startsWith(item.href + "/"));
             return (
               <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition ${active ? "bg-violet-50 text-violet-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}>
+                className={`inline-flex min-h-11 shrink-0 snap-start items-center gap-2 rounded-xl px-3 text-sm font-semibold transition-colors focus-visible:outline-offset-[-2px] ${active ? "bg-violet-100 text-violet-900" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}>
                 <Icon size={16} aria-hidden="true" />{item.label}
               </Link>
             );
           })}
         </nav>
-        <div className="order-2 flex shrink-0 items-center gap-3 sm:order-3">
-          <div className="hidden text-right sm:block">
-            <p className="max-w-36 truncate text-sm font-bold text-slate-900">{userName}</p>
+        <div className="ml-auto flex min-h-11 shrink-0 items-center gap-2 sm:ml-0 sm:gap-3">
+          <div className="hidden max-w-36 text-right sm:block">
+            <p className="truncate text-sm font-bold text-slate-900">{userName}</p>
             <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{(role || "MEMBRE").replaceAll("_", " ")}</p>
           </div>
           <SignOutButton />
