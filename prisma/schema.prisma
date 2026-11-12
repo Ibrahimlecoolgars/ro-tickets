@@ -89,6 +89,9 @@ model User {
   id                    String       @id @default(cuid())
   email                 String       @unique
   fullName              String
+  firstName             String?
+  lastName              String?
+  phoneE164             String?      @unique
   emailVerified         Boolean      @default(false)
   image                 String?
   role                  UserRole     @default(CUSTOMER)
@@ -98,6 +101,7 @@ model User {
   updatedAt             DateTime     @default(now()) @updatedAt
   events                Event[]      @relation("OrganizerEvents")
   orders                Order[]
+  customerProfile       Customer?
   auditLogs             AuditLog[]
   eventAgentAssignments EventAgent[] @relation("EventAgentUser")
   eventAgentInvitations EventAgent[] @relation("EventAgentAssignedBy")
@@ -171,6 +175,8 @@ model Customer {
   id          String            @id @default(cuid())
   fullName    String?
   phoneE164   String            @unique
+  userId      String?           @unique
+  user        User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
   email       String?
   countryCode String            @default("SN")
   source      String            @default("CHECKOUT")
