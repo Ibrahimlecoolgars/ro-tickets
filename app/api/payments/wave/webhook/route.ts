@@ -93,13 +93,16 @@ export async function POST(request: Request) {
 
       const orderedItems = [...targetOrder.items].sort((a, b) => a.ticketTypeId.localeCompare(b.ticketTypeId));
       const lockedTypes = new Map<string, { id: string; sold: number; quantity: number }>();
+      const requiredQuantities = new Map<string, number>();
       for (const item of orderedItems) {
-        if (lockedTypes.has(item.ticketTypeId)) continue;
+        requiredQuantities.set(item.ticketTypeId, (requiredQuantities.get(item.ticketTypeId) ?? 0) + item.quantity);
+      }
+      for (const [ticketTypeId, requestedQuantity] of requiredQuantities) {
         const rows = await tx.$queryRaw<Array<{ id: string; sold: number; quantity: number }>>`
-          SELECT "id", "sold", "quantity" FROM "TicketType" WHERE "id" = ${item.ticketTypeId} FOR UPDATE
+          SELECT "id", "sold", "quantity" FROM "TicketType" WHERE "id" = ${ticketTypeId} FOR UPDATE
         `;
         const ticketType = rows[0];
-        if (!ticketType || ticketType.sold + item.quantity > ticketType.quantity) {
+        if (!ticketType || ticketType.sold + requestedQuantity > ticketType.quantity) {
           await tx.payment.update({
             where: { id: payment.id },
             data: { status: "SUCCEEDED", verifiedAt: now, rawEvent: JSON.parse(rawBody) },
@@ -114,8 +117,8 @@ export async function POST(request: Request) {
               amount: event.amount,
               currency: event.currency,
               details: {
-                ticketTypeId: item.ticketTypeId,
-                requestedQuantity: item.quantity,
+                ticketTypeId,
+                requestedQuantity,
                 sold: ticketType?.sold ?? null,
                 capacity: ticketType?.quantity ?? null,
               },
@@ -126,7 +129,7 @@ export async function POST(request: Request) {
               action: "WAVE_PAYMENT_CAPTURED_INVENTORY_CONFLICT",
               entityType: "Payment",
               entityId: payment.id,
-              metadata: { orderId: targetOrder.id, ticketTypeId: item.ticketTypeId },
+              metadata: { orderId: targetOrder.id, ticketTypeId },
             },
           });
           return "reconciliation_required" as const;
