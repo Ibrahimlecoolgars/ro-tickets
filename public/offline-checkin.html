@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#211047">
+    <title>Contrôle hors ligne · RO TICKETS</title>
+    <style>
+      :root { color-scheme: light; font-family: system-ui, sans-serif; background: #f7f7fb; color: #151426; }
+      body { margin: 0; padding: 24px; }
+      main { max-width: 620px; margin: 0 auto; }
+      section { margin-top: 18px; padding: 20px; border: 1px solid #e0deeb; border-radius: 20px; background: white; box-shadow: 0 8px 30px #2013330b; }
+      h1 { margin: 8px 0 0; font-size: 2rem; }
+      p { line-height: 1.5; }
+      label { display: block; margin-top: 16px; font-weight: 700; }
+      input, select, button { box-sizing: border-box; width: 100%; margin-top: 8px; padding: 14px; border: 1px solid #c9c6d5; border-radius: 12px; font: inherit; }
+      input { font-family: ui-monospace, monospace; }
+      button { border: 0; background: #5728a4; color: white; font-weight: 800; cursor: pointer; }
+      button:disabled { opacity: .5; cursor: not-allowed; }
+      .notice { padding: 12px; border-radius: 12px; background: #fff6d9; color: #674500; }
+      .status { min-height: 24px; font-weight: 700; }
+      .pending { border-top: 1px solid #eee; padding-top: 12px; margin-top: 12px; font-size: .9rem; }
+      a { color: #5728a4; font-weight: 700; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a href="/organizer/check-in">← Revenir à RO TICKETS</a>
+      <p><strong>RO TICKETS · ACCUEIL</strong></p>
+      <h1>Contrôle hors ligne</h1>
+      <p class="notice">Les contrôles hors ligne sont provisoires. Le manifeste local expire après 24 h. Les appareils déconnectés ne peuvent pas se prévenir instantanément des scans faits ailleurs. Cet appareil conserve une clé d’accès : réserve-le à ton équipe.</p>
+      <section>
+        <label for="event">Événement préparé</label>
+        <select id="event" required></select>
+        <label for="code">Code QR du billet</label>
+        <input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="512" placeholder="Scanner ou saisir le code">
+        <button id="scan" type="button">Vérifier localement</button>
+        <p id="status" class="status" role="status"></p>
+      </section>
+      <section>
+        <p><strong>Contrôles à synchroniser</strong></p>
+        <div id="pending"></div>
+        <button id="sync" type="button">Synchroniser quand le réseau revient</button>
+      </section>
+    </main>
+    <script src="/offline-checkin.js" defer></script>
+  </body>
+</html>

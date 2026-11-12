@@ -1,0 +1,14 @@
+RO TICKETS — Phase 1
+
+Fichiers inclus :
+- app/events/[slug]/page.tsx : fiche événement connectée à PostgreSQL via Prisma, affichage des vraies informations et des types de billets.
+- app/not-found.tsx : page 404 dédiée.
+
+Installation :
+1. Faire une copie de sauvegarde des deux fichiers existants.
+2. Extraire cette archive à la racine du projet ro-tickets en autorisant le remplacement des deux fichiers correspondants.
+3. Depuis le dossier du projet, exécuter : npx tsc --noEmit
+4. Exécuter : npm run build
+5. Démarrer le serveur et ouvrir la page d'un événement dont le statut est PUBLISHED.
+
+Important : cette phase ne contient pas encore le parcours d'achat. Le bouton de prévente reste volontairement désactivé tant que les commandes et les confirmations de paiement ne sont pas implémentées et testées.

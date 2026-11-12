@@ -1,0 +1,363 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  ORGANIZER
+  SCANNER
+  ADMIN
+}
+
+enum EventStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum PaymentProvider {
+  WAVE
+  ORANGE_MONEY
+  CASH
+}
+
+enum TicketStatus {
+  VALID
+  USED
+  CANCELLED
+  REFUNDED
+}
+
+enum MessageChannel {
+  WHATSAPP
+  SMS
+}
+
+enum MessageStatus {
+  QUEUED
+  SENDING
+  SENT
+  DELIVERED
+  FAILED
+}
+
+enum ConsentPurpose {
+  TRANSACTIONAL
+  MARKETING
+}
+
+enum OfflineOperationStatus {
+  QUEUED
+  SYNCED
+  REJECTED
+}
+
+model User {
+  id                    String       @id @default(cuid())
+  email                 String       @unique
+  fullName              String
+  emailVerified         Boolean      @default(false)
+  image                 String?
+  role                  UserRole     @default(CUSTOMER)
+  countryCode           String       @default("SN")
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @default(now()) @updatedAt
+  events                Event[]      @relation("OrganizerEvents")
+  orders                Order[]
+  auditLogs             AuditLog[]
+  eventAgentAssignments EventAgent[] @relation("EventAgentUser")
+  eventAgentInvitations EventAgent[] @relation("EventAgentAssignedBy")
+  sessions              Session[]
+  accounts              Account[]
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?   @db.Text
+  refreshToken          String?   @db.Text
+  idToken               String?   @db.Text
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?   @db.Text
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String   @db.Text
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rateLimit")
+}
+
+// Fiche CRM indépendante d'un compte utilisateur : un achat invité peut créer un client.
+model Customer {
+  id          String            @id @default(cuid())
+  fullName    String?
+  phoneE164   String            @unique
+  email       String?
+  countryCode String            @default("SN")
+  source      String            @default("CHECKOUT")
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  orders      Order[]
+  consents    CustomerConsent[]
+  messages    MessageLog[]
+
+  @@index([email])
+  @@index([createdAt])
+}
+
+model CustomerConsent {
+  id         String          @id @default(cuid())
+  customerId String
+  customer   Customer        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  purpose    ConsentPurpose
+  channel    MessageChannel?
+  granted    Boolean         @default(false)
+  capturedAt DateTime        @default(now())
+  source     String
+  revokedAt  DateTime?
+
+  @@index([customerId, purpose, channel])
+}
+
+model Event {
+  id          String @id @default(cuid())
+  organizerId String
+  organizer   User   @relation("OrganizerEvents", fields: [organizerId], references: [id])
+
+  title       String
+  slug        String  @unique
+  description String
+  coverImage  String?
+
+  venue       String
+  city        String
+  countryCode String
+  currency    String
+  startsAt    DateTime
+  endsAt      DateTime?
+
+  status          EventStatus @default(DRAFT)
+  submittedAt     DateTime?
+  reviewedAt      DateTime?
+  reviewedBy      String?
+  rejectionReason String?
+
+  createdAt DateTime @default(now())
+
+  ticketTypes TicketType[]
+  agents      EventAgent[]
+}
+
+model EventAgent {
+  id         String    @id @default(cuid())
+  eventId    String
+  event      Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User      @relation("EventAgentUser", fields: [userId], references: [id], onDelete: Cascade)
+  assignedBy String
+  inviter    User      @relation("EventAgentAssignedBy", fields: [assignedBy], references: [id], onDelete: Restrict)
+  createdAt  DateTime  @default(now())
+  revokedAt  DateTime?
+
+  @@unique([eventId, userId])
+  @@index([userId, revokedAt])
+  @@index([eventId, revokedAt])
+}
+
+model TicketType {
+  id         String      @id @default(cuid())
+  eventId    String
+  event      Event       @relation(fields: [eventId], references: [id])
+  name       String
+  price      Int
+  quantity   Int
+  sold       Int         @default(0)
+  salesStart DateTime?
+  salesEnd   DateTime?
+  tickets    Ticket[]
+  orderItems OrderItem[]
+}
+
+model Order {
+  id         String      @id @default(cuid())
+  userId     String?
+  user       User?       @relation(fields: [userId], references: [id])
+  customerId String?
+  customer   Customer?   @relation(fields: [customerId], references: [id])
+  reference  String      @unique
+  requestFingerprint String? @db.Char(64)
+  status     OrderStatus @default(PENDING)
+  currency   String
+  subtotal   Int
+  serviceFee Int
+  total      Int
+  createdAt  DateTime    @default(now())
+  expiresAt  DateTime?
+  payment    Payment?
+  tickets    Ticket[]
+  items      OrderItem[]
+
+  @@index([customerId, createdAt])
+}
+
+model OrderItem {
+  id           String     @id @default(cuid())
+  orderId      String
+  order        Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  ticketTypeId String
+  ticketType   TicketType @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
+  quantity     Int
+  unitPrice    Int
+
+  @@index([orderId])
+  @@index([ticketTypeId])
+}
+
+model Payment {
+  id                String          @id @default(cuid())
+  orderId           String          @unique
+  order             Order           @relation(fields: [orderId], references: [id])
+  provider          PaymentProvider
+  providerReference String?         @unique
+  amount            Int
+  currency          String
+  status            String          @default("PENDING")
+  verifiedAt        DateTime?
+  rawEvent          Json?
+  createdAt         DateTime        @default(now())
+}
+
+model Ticket {
+  id           String       @id @default(cuid())
+  orderId      String
+  order        Order        @relation(fields: [orderId], references: [id])
+  ticketTypeId String
+  ticketType   TicketType   @relation(fields: [ticketTypeId], references: [id])
+  codeHash     String       @unique
+  status       TicketStatus @default(VALID)
+  checkedInAt  DateTime?
+  checkedInBy  String?
+  createdAt    DateTime     @default(now())
+}
+
+// Outbox transactionnel : la notification part après validation serveur du paiement.
+model MessageLog {
+  id             String         @id @default(cuid())
+  customerId     String
+  customer       Customer       @relation(fields: [customerId], references: [id])
+  channel        MessageChannel
+  template       String
+  destination    String
+  status         MessageStatus  @default(QUEUED)
+  providerId     String?
+  relatedOrderId String?
+  payload        Json
+  attempts       Int            @default(0)
+  lastError      String?
+  queuedAt       DateTime       @default(now())
+  sentAt         DateTime?
+  deliveredAt    DateTime?
+
+  @@index([status, queuedAt])
+  @@index([customerId, queuedAt])
+}
+
+// Registre des appareils autorisés à télécharger des listes de contrôle hors ligne.
+model OfflineDevice {
+  id            String    @id @default(cuid())
+  deviceKeyHash String    @unique
+  userId        String
+  label         String
+  eventId       String?
+  lastSyncAt    DateTime?
+  revokedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([userId, revokedAt])
+}
+
+// Les opérations locales sont provisoires jusqu'à leur validation côté serveur.
+model OfflineOperation {
+  id               String                 @id @default(cuid())
+  deviceKeyHash    String
+  localOperationId String
+  operationType    String
+  eventId          String
+  payload          Json
+  status           OfflineOperationStatus @default(QUEUED)
+  receivedAt       DateTime               @default(now())
+  processedAt      DateTime?
+  rejectionCode    String?
+
+  @@unique([deviceKeyHash, localOperationId])
+  @@index([status, receivedAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId, createdAt])
+}

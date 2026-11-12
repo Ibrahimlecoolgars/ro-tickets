@@ -1,0 +1,33 @@
+# Secrets et variables d'environnement
+.env
+.env.*
+!.env.example
+
+# Dépendances
+node_modules/
+
+# Next.js
+.next/
+out/
+.vercel/
+
+# Build et couverture
+build/
+dist/
+coverage/
+
+# Fichiers générés
+*.tsbuildinfo
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+
+# Journaux
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Fichiers téléversés localement
+public/uploads/events/*
+!public/uploads/events/.gitkeep
