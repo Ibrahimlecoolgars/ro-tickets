@@ -12,11 +12,11 @@ export function AppNavigation({ items, userName, role }: { items: NavigationItem
   const pathname = usePathname();
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:flex-nowrap sm:gap-4 sm:px-6">
         <Link href="/organizer" className="shrink-0 text-lg font-black tracking-tight text-slate-950">
           <span className="text-violet-700">RO</span> TICKETS<span className="text-orange-500">.</span>
         </Link>
-        <nav aria-label="Navigation principale" className="order-3 flex w-full items-center gap-1 overflow-x-auto pb-1 sm:order-2 sm:w-auto sm:pb-0">
+        <nav aria-label="Navigation principale" className="order-3 flex w-full min-w-0 items-center gap-1 overflow-x-auto pb-1 sm:order-2 sm:w-auto sm:pb-0">
           {items.map((item, index) => {
             const Icon = icons[index % icons.length];
             const active = pathname === item.href || (item.href !== "/organizer" && pathname.startsWith(item.href + "/"));
