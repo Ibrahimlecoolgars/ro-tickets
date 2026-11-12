@@ -31,28 +31,103 @@ export async function POST(request: Request) {
       const targetOrder = payment?.order;
       if (!payment || !targetOrder || payment.provider !== "WAVE") return "unknown" as const;
       if (event.clientReference && targetOrder.reference !== event.clientReference) return "mismatch" as const;
-      if (payment.providerReference && payment.providerReference !== event.providerReference) return "mismatch" as const;
-      if (payment.status !== "PENDING" || targetOrder.status !== "PENDING") return "duplicate" as const;
+      if (payment.providerReference !== event.providerReference) return "mismatch" as const;
+      if (payment.status !== "PENDING") return "duplicate" as const;
 
       if (event.status === "FAILED") {
-        await tx.payment.update({ where: { id: payment.id }, data: { status: "FAILED", providerReference: event.providerReference } });
-        await tx.order.update({ where: { id: targetOrder.id }, data: { status: "FAILED" } });
+        await tx.payment.update({
+          where: { id: payment.id },
+          data: { status: "FAILED", rawEvent: JSON.parse(rawBody) },
+        });
+        if (targetOrder.status === "PENDING") {
+          await tx.order.update({ where: { id: targetOrder.id }, data: { status: "FAILED" } });
+        }
         return "failed" as const;
       }
       if (event.amount !== targetOrder.total || event.currency !== targetOrder.currency) return "mismatch" as const;
-      if (!targetOrder.expiresAt || targetOrder.expiresAt <= new Date()) {
-        await tx.payment.update({ where: { id: payment.id }, data: { status: "EXPIRED", providerReference: event.providerReference } });
-        await tx.order.update({ where: { id: targetOrder.id }, data: { status: "FAILED" } });
-        return "expired" as const;
-      }
 
       const now = new Date();
+      const reservationExpired = !targetOrder.expiresAt || targetOrder.expiresAt <= now;
+      if (reservationExpired || targetOrder.status !== "PENDING") {
+        const reason = reservationExpired ? "ORDER_RESERVATION_EXPIRED" : "ORDER_NOT_PENDING";
+        await tx.payment.update({
+          where: { id: payment.id },
+          data: { status: "SUCCEEDED", verifiedAt: now, rawEvent: JSON.parse(rawBody) },
+        });
+        if (targetOrder.status === "PENDING") {
+          await tx.order.update({ where: { id: targetOrder.id }, data: { status: "FAILED" } });
+        }
+        await tx.paymentReconciliationCase.create({
+          data: {
+            paymentId: payment.id,
+            orderId: targetOrder.id,
+            providerReference: event.providerReference,
+            reason,
+            amount: event.amount,
+            currency: event.currency,
+            details: {
+              orderReference: targetOrder.reference,
+              reservationExpiresAt: targetOrder.expiresAt?.toISOString() ?? null,
+              orderStatusAtCapture: targetOrder.status,
+            },
+          },
+        });
+        await tx.auditLog.create({
+          data: {
+            action: "WAVE_LATE_PAYMENT_CAPTURED",
+            entityType: "Payment",
+            entityId: payment.id,
+            metadata: {
+              orderId: targetOrder.id,
+              orderReference: targetOrder.reference,
+              providerReference: event.providerReference,
+              reason,
+              amount: event.amount,
+              currency: event.currency,
+              ticketIssuance: "BLOCKED_PENDING_RECONCILIATION",
+            },
+          },
+        });
+        return "reconciliation_required" as const;
+      }
+
       for (const item of [...targetOrder.items].sort((a, b) => a.ticketTypeId.localeCompare(b.ticketTypeId))) {
-        const rows = await tx.$queryRaw<Array<{ id: string; sold: number }>>`
-          SELECT "id", "sold" FROM "TicketType" WHERE "id" = ${item.ticketTypeId} FOR UPDATE
+        const rows = await tx.$queryRaw<Array<{ id: string; sold: number; quantity: number }>>`
+          SELECT "id", "sold", "quantity" FROM "TicketType" WHERE "id" = ${item.ticketTypeId} FOR UPDATE
         `;
         const ticketType = rows[0];
-        if (!ticketType) throw new Error("Réservation de tarif introuvable.");
+        if (!ticketType || ticketType.sold + item.quantity > ticketType.quantity) {
+          await tx.payment.update({
+            where: { id: payment.id },
+            data: { status: "SUCCEEDED", verifiedAt: now, rawEvent: JSON.parse(rawBody) },
+          });
+          await tx.order.update({ where: { id: targetOrder.id }, data: { status: "FAILED" } });
+          await tx.paymentReconciliationCase.create({
+            data: {
+              paymentId: payment.id,
+              orderId: targetOrder.id,
+              providerReference: event.providerReference,
+              reason: "INVENTORY_UNAVAILABLE",
+              amount: event.amount,
+              currency: event.currency,
+              details: {
+                ticketTypeId: item.ticketTypeId,
+                requestedQuantity: item.quantity,
+                sold: ticketType?.sold ?? null,
+                capacity: ticketType?.quantity ?? null,
+              },
+            },
+          });
+          await tx.auditLog.create({
+            data: {
+              action: "WAVE_PAYMENT_CAPTURED_INVENTORY_CONFLICT",
+              entityType: "Payment",
+              entityId: payment.id,
+              metadata: { orderId: targetOrder.id, ticketTypeId: item.ticketTypeId },
+            },
+          });
+          return "reconciliation_required" as const;
+        }
         await tx.ticketType.update({ where: { id: ticketType.id }, data: { sold: { increment: item.quantity } } });
         const tickets = Array.from({ length: item.quantity }, () => {
           const id = randomUUID();
@@ -76,7 +151,7 @@ export async function POST(request: Request) {
             providerReference: event.providerReference,
             organizerFeeAmount: platformFee.amount,
             organizerFeeCurrency: platformFee.currency,
-            organizerFeePerTicket: platformFee.feePerTicket,
+            organizerFeePerTicket: platformFee.ticketCount,
             organizerFeeTicketCount: platformFee.ticketCount,
           },
         },
