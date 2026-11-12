@@ -5,7 +5,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { EventDateTimePicker } from "./event-date-time-picker";
 import { ModernSelect } from "@/components/ui/modern-select";
-import { ModernSelect } from "@/components/ui/modern-select";
 
 type EventForm = {
   title: string;
@@ -244,10 +243,10 @@ export default function NewEventPage() {
                           <input className={input} maxLength={80} value={tier.name} onChange={(e) => setTicketTiers((tiers) => tiers.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} required />
                         </label>
                         <label className={label}>Prix (FCFA)
-                          <input inputMode="numeric" pattern="[0-9]*" min="0" step="1" className={input+" [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"} value={tier.price} onChange={(e) => setTicketTiers((tiers) => tiers.map((item, i) => i === index ? { ...item, price: e.target.value } : item))} required />
+                          <input type="number" min="0" step="1" className={input+" [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"} value={tier.price} onChange={(e) => setTicketTiers((tiers) => tiers.map((item, i) => i === index ? { ...item, price: e.target.value } : item))} required />
                         </label>
                         <label className={label}>Quantité disponible
-                          <input inputMode="numeric" pattern="[0-9]*" min="1" step="1" className={input+" [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"} value={tier.quantity} onChange={(e) => setTicketTiers((tiers) => tiers.map((item, i) => i === index ? { ...item, quantity: e.target.value } : item))} required />
+                          <input type="number" min="1" step="1" className={input+" [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"} value={tier.quantity} onChange={(e) => setTicketTiers((tiers) => tiers.map((item, i) => i === index ? { ...item, quantity: e.target.value } : item))} required />
                         </label>
                       </div>
                       <div className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
