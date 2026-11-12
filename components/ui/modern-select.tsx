@@ -12,11 +12,12 @@ type Props = {
   placeholder?: string;
   disabled?: boolean;
   ariaLabel?: string;
+  id?: string;
   className?: string;
   compact?: boolean;
 };
 
-export function ModernSelect({ value, onChange, options, placeholder = "Sélectionner…", disabled = false, ariaLabel, className = "", compact = false }: Props) {
+export function ModernSelect({ value, onChange, options, placeholder = "Sélectionner…", disabled = false, ariaLabel, id: controlId, className = "", compact = false }: Props) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -113,7 +114,7 @@ export function ModernSelect({ value, onChange, options, placeholder = "Sélecti
   }
 
   const menu = open && rect && mounted ? createPortal(
-    <div ref={menuRef} id={id + "-listbox"} role="listbox" aria-label={ariaLabel || placeholder} aria-activedescendant={id + "-option-" + activeIndex} tabIndex={0} onKeyDown={onMenuKeyDown}
+    <div ref={menuRef} id={id + "-listbox"} role="listbox" aria-label={ariaLabel || placeholder} aria-activedescendant={enabledOptions.length ? id + "-option-" + activeIndex : undefined} tabIndex={0} onKeyDown={onMenuKeyDown}
       className="fixed z-[1100] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_55px_rgba(15,23,42,.2)] outline-none focus:ring-2 focus:ring-violet-500/30"
       style={{ top: rect.top, left: rect.left, width: rect.width, maxHeight: rect.maxHeight }}>
       {options.map((option, index) => (
@@ -131,7 +132,7 @@ export function ModernSelect({ value, onChange, options, placeholder = "Sélecti
 
   return (
     <>
-      <button ref={triggerRef} type="button" disabled={disabled} aria-label={ariaLabel} aria-haspopup="listbox" aria-controls={open ? id + "-listbox" : undefined} aria-expanded={open}
+      <button ref={triggerRef} id={controlId} type="button" disabled={disabled} aria-label={ariaLabel} aria-haspopup="listbox" aria-controls={open ? id + "-listbox" : undefined} aria-expanded={open}
         onClick={() => {
           if (open) close(false);
           else { setActiveIndex(selectedIndex >= 0 && !options[selectedIndex]?.disabled ? selectedIndex : enabledOptions[0] ?? 0); setOpen(true); }
