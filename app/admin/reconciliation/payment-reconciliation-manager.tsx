@@ -28,7 +28,7 @@ const money = (amount: number, currency: string) =>
 const date = (value: string) =>
   new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 const reasonLabel = (reason: string) => ({
-  ORDER_EXPIRED: "Réservation expirée",
+  ORDER_RESERVATION_EXPIRED: "Réservation expirée",
   ORDER_NOT_PENDING: "Commande déjà clôturée",
   INVENTORY_UNAVAILABLE: "Stock indisponible",
 }[reason] ?? reason.replaceAll("_", " ").toLowerCase());
@@ -61,9 +61,11 @@ export function PaymentReconciliationManager() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
-  const totals = useMemo(() => ({
-    count: cases.length, amount: cases.reduce((sum, item) => sum + item.amount, 0),
-  }), [cases]);
+  const totalsByCurrency = useMemo(() => {
+    const amounts = new Map<string, number>();
+    for (const item of cases) amounts.set(item.currency, (amounts.get(item.currency) ?? 0) + item.amount);
+    return Array.from(amounts.entries());
+  }, [cases]);
 
   async function act(item: ReconciliationCase, action: "REFUND" | "RESOLVE_MANUALLY") {
     if (action === "REFUND" && !window.confirm(
@@ -97,12 +99,16 @@ export function PaymentReconciliationManager() {
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Dossiers ouverts</p>
-          <p className="mt-2 text-3xl font-black tabular-nums">{totals.count}</p>
+          <p className="mt-2 text-3xl font-black tabular-nums">{cases.length}</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Montant concerné</p>
-          <p className="mt-2 text-3xl font-black tabular-nums">{money(totals.amount, cases[0]?.currency || "XOF")}</p>
-          <p className="mt-1 text-xs text-slate-500">Somme indicative des dossiers affichés (jusqu’à 100).</p>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            {totalsByCurrency.length ? totalsByCurrency.map(([currency, amount]) => (
+              <p key={currency} className="text-2xl font-black tabular-nums">{money(amount, currency)}</p>
+            )) : <p className="text-2xl font-black">—</p>}
+          </div>
+          <p className="mt-1 text-xs text-slate-500">Totaux séparés par devise · jusqu’à 100 dossiers.</p>
         </div>
       </div>
 
@@ -148,9 +154,9 @@ export function PaymentReconciliationManager() {
             <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:justify-end">
               <button type="button" onClick={() => void act(item, "RESOLVE_MANUALLY")} disabled={busyId === item.id || !["OPEN", "REFUND_FAILED"].includes(item.status)}
                 className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50">Clôturer manuellement</button>
-              <button type="button" onClick={() => void act(item, "REFUND")} disabled={busyId === item.id || item.status === "REFUNDING"}
+              <button type="button" onClick={() => void act(item, "REFUND")} disabled={busyId === item.id}
                 className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50">
-                {busyId === item.id ? "Traitement…" : "Rembourser via Wave"}
+                {busyId === item.id ? "Traitement…" : item.status === "REFUNDING" ? "Vérifier / relancer" : "Rembourser via Wave"}
               </button>
             </div>
           </div>
