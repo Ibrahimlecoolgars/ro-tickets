@@ -105,16 +105,15 @@ export function EventDateTimePicker({ value, onChange, placeholder = "Choisir un
   const displayDate = selectedDate ? dateFormatter.format(selectedDate) : "";
 
   function chooseDate(date: Date) {
-    onChange(dateKey(date));
+    onChange(dateKey(date) + (timePart ? "T" + timePart : ""));
     setVisibleMonth(new Date(date.getFullYear(), date.getMonth(), 1));
     setOpen(false);
   }
 
   function changeTime(raw: string) {
-    if (!datePart) return;
-    const digits = raw.replace(/\\D/g, "").slice(0, 4);
+    const digits = raw.replace(/\D/g, "").slice(0, 4);
     const formatted = digits.length > 2 ? digits.slice(0, 2) + ":" + digits.slice(2) : digits;
-    onChange(datePart + "T" + formatted);
+    onChange((datePart || "") + "T" + formatted);
   }
 
   const calendar = open && position && mounted ? createPortal(
@@ -156,19 +155,18 @@ export function EventDateTimePicker({ value, onChange, placeholder = "Choisir un
             maxLength={5}
             placeholder="18:30"
             value={timePart || ""}
-            disabled={!datePart}
             onChange={(event) => changeTime(event.target.value)}
             onBlur={() => {
-              if (!datePart || !timePart) return;
-              const match = /^(\\d{1,2}):(\\d{2})$/.exec(timePart);
-              if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) onChange(datePart + "T");
-              else onChange(datePart + "T" + match[1].padStart(2, "0") + ":" + match[2]);
+              if (!timePart) return;
+              const match = /^(\d{1,2}):(\d{2})$/.exec(timePart);
+              if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) onChange((datePart || "") + "T");
+              else onChange((datePart || "") + "T" + match[1].padStart(2, "0") + ":" + match[2]);
             }}
             aria-label="Heure de l'événement au format heures minutes"
-            className="min-w-0 w-full border-0 bg-transparent p-0 text-base font-semibold tabular-nums text-slate-900 outline-none placeholder:text-slate-300 focus:ring-0 disabled:cursor-not-allowed disabled:text-slate-300"
+            className="min-w-0 w-full border-0 bg-transparent p-0 text-base font-semibold tabular-nums text-slate-900 outline-none placeholder:text-slate-400 focus:ring-0"
           />
         </span>
-        {!datePart && <span className="mt-1 block text-[10px] text-slate-400">Choisis d'abord une date</span>}
+        {!datePart && <span className="mt-1 block text-[10px] font-medium text-violet-600">Tu peux saisir l’heure maintenant, puis choisir la date.</span>}
       </label>
       {calendar}
     </div>
