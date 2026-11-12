@@ -167,7 +167,7 @@ export default async function OrganizerEventsPage() {
                 const progress = capacity > 0 ? Math.min(100, Math.round((sold / capacity) * 100)) : 0;
 
                 return (
-                  <Link href={"/organizer/events/" + event.id} key={event.id} className="group grid gap-4 px-5 py-5 transition-colors hover:bg-violet-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-600 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-6">
+                  <Link href={"/organizer/events/" + event.id} key={event.id} className="group relative z-0 grid gap-4 px-5 py-5 transition-all duration-200 ease-out hover:z-10 hover:-translate-y-0.5 hover:scale-[1.002] hover:rounded-2xl hover:bg-white hover:shadow-[0_10px_30px_rgba(124,58,237,0.16)] hover:ring-1 hover:ring-violet-200 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-600 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-6">
                     <div className="flex min-w-0 gap-4">
                       <div className="hidden h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-slate-100 sm:block">
                         {event.coverImage ? (
