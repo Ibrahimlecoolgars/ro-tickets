@@ -20,6 +20,7 @@ import {
 
 type EventOption = { id: string; title: string; city: string; startsAt: string };
 type Outcome = { ok: boolean; message: string; checkedInAt?: string; provisional?: boolean };
+type PhoneTicket = { id: string; status: string; checkedInAt: string | null; ticketType: string; reference: string; customerName: string };
 type DeviceListItem = { id: string; eventId: string | null; label: string; lastSyncAt: string | null; createdAt: string };
 type QueuedCheckIn = QueuedOfflineOperation & { payload: { deviceId: string; ticketCodeHash: string } };
 
@@ -37,6 +38,12 @@ async function hashToken(token: string) {
 export function CheckInForm({ events }: { events: EventOption[] }) {
   const [eventId, setEventId] = useState(events[0]?.id ?? "");
   const [token, setToken] = useState("");
+  const [mode, setMode] = useState<"QR" | "PHONE">("QR");
+  const [phone, setPhone] = useState("");
+  const [phoneTickets, setPhoneTickets] = useState<PhoneTicket[]>([]);
+  const [phoneSearched, setPhoneSearched] = useState(false);
+  const [phoneBusy, setPhoneBusy] = useState(false);
+  const [phoneMessage, setPhoneMessage] = useState("");
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [busy, setBusy] = useState(false);
   const [online, setOnline] = useState(true);
@@ -245,6 +252,53 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
     setToken("");
   }
 
+  async function lookupByPhone(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!eventId || !phone.trim() || phoneBusy || !online) return;
+    setPhoneBusy(true);
+    setPhoneMessage("");
+    setPhoneTickets([]);
+    setPhoneSearched(false);
+    try {
+      const response = await fetch("/api/organizer/check-in/phone", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ eventId, phone: phone.trim(), action: "LOOKUP" }),
+        cache: "no-store",
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Recherche impossible.");
+      const tickets = Array.isArray(payload.tickets) ? payload.tickets as PhoneTicket[] : [];
+      setPhoneTickets(tickets);
+      setPhoneSearched(true);
+      setPhoneMessage(tickets.length ? `${tickets.length} billet(s) retrouvé(s) pour ce numéro.` : "Aucun billet payé trouvé pour ce numéro et cet événement.");
+    } catch (cause) {
+      setPhoneMessage(cause instanceof Error ? cause.message : "Recherche impossible.");
+    } finally { setPhoneBusy(false); }
+  }
+
+  async function checkInPhoneTicket(ticket: PhoneTicket) {
+    if (phoneBusy || !online || ticket.status !== "VALID") return;
+    setPhoneBusy(true);
+    setPhoneMessage("");
+    try {
+      const response = await fetch("/api/organizer/check-in/phone", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ eventId, phone: phone.trim(), ticketId: ticket.id, action: "CHECK_IN" }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || payload.error || "Contrôle impossible.");
+      setPhoneTickets((current) => current.map((item) => item.id === ticket.id ? { ...item, status: "USED", checkedInAt: new Date().toISOString() } : item));
+      setPhoneMessage(payload.message || "Billet contrôlé avec succès.");
+    } catch (cause) {
+      setPhoneMessage(cause instanceof Error ? cause.message : "Contrôle impossible.");
+      if (cause instanceof Error && cause.message.includes("déjà été contrôlé")) {
+        setPhoneTickets((current) => current.map((item) => item.id === ticket.id ? { ...item, status: "USED" } : item));
+      }
+    } finally { setPhoneBusy(false); }
+  }
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!eventId || !token.trim() || busy) return;
@@ -325,18 +379,57 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
       </div>}
       {syncMessages.map((message, index) => <p key={`${index}-${message}`} role="status" className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">{message}</p>)}
 
-      <form onSubmit={submit} className="mt-6">
+      <div className="mt-6">
         <label htmlFor="event" className="block text-sm font-bold">Événement</label>
-        <div className="mt-2"><ModernSelect value={eventId} onChange={(value) => { setEventId(value); setOutcome(null); }} ariaLabel="Événement" options={events.map((event) => ({ value: event.id, label: event.title + " · " + event.city }))} /></div>
+        <div className="mt-2"><ModernSelect value={eventId} onChange={(value) => { setEventId(value); setOutcome(null); setPhoneTickets([]); setPhoneSearched(false); setPhoneMessage(""); }} ariaLabel="Événement" options={events.map((event) => ({ value: event.id, label: event.title + " · " + event.city }))} /></div>
 
-        <label htmlFor="ticket-code" className="mt-6 block text-sm font-bold">Code QR du billet</label>
-        <input id="ticket-code" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={512} placeholder="Scanne le QR ou saisis son code" className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-4 font-mono text-lg outline-none focus:border-violet-600 focus:ring-2 focus:ring-violet-100" required />
-        <p className="mt-2 text-xs leading-5 text-slate-500">Un scanner QR Bluetooth qui saisit le contenu comme un clavier peut être utilisé avec ce champ.</p>
+        <div className="mt-6 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
+          <button type="button" onClick={() => setMode("QR")} className={`rounded-lg px-3 py-3 text-sm font-bold transition ${mode === "QR" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>Scanner un QR</button>
+          <button type="button" onClick={() => setMode("PHONE")} className={`rounded-lg px-3 py-3 text-sm font-bold transition ${mode === "PHONE" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>Rechercher par téléphone</button>
+        </div>
 
-        <button type="submit" disabled={busy || !token.trim()} className="mt-6 w-full rounded-full bg-violet-700 px-6 py-4 text-sm font-black text-white disabled:opacity-50">
-          {busy ? "Vérification…" : online ? "Vérifier et contrôler le billet" : "Vérifier localement et enregistrer provisoirement"}
-        </button>
-      </form>
+        {mode === "QR" ? (
+          <form onSubmit={submit} className="mt-5">
+            <label htmlFor="ticket-code" className="block text-sm font-bold">Code QR du billet</label>
+            <input id="ticket-code" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={512} placeholder="Scanne le QR ou saisis son code" className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-4 font-mono text-lg outline-none focus:border-violet-600 focus:ring-2 focus:ring-violet-100" required />
+            <p className="mt-2 text-xs leading-5 text-slate-500">Un scanner QR Bluetooth qui saisit le contenu comme un clavier peut être utilisé avec ce champ.</p>
+            <button type="submit" disabled={busy || !token.trim()} className="mt-6 w-full rounded-full bg-violet-700 px-6 py-4 text-sm font-black text-white disabled:opacity-50">
+              {busy ? "Vérification…" : online ? "Vérifier et contrôler le billet" : "Vérifier localement et enregistrer provisoirement"}
+            </button>
+          </form>
+        ) : (
+          <div className="mt-5">
+            <form onSubmit={lookupByPhone}>
+              <label htmlFor="buyer-phone" className="block text-sm font-bold">Numéro utilisé lors de l'achat</label>
+              <input id="buyer-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={32} placeholder="+221 77 123 45 67" className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-4 text-base outline-none transition focus:border-violet-600 focus:ring-2 focus:ring-violet-100" required />
+              <p className="mt-2 text-xs leading-5 text-slate-500">Saisis le numéro communiqué au moment de l'achat. La recherche vérifie uniquement les billets payés de l'événement sélectionné.</p>
+              <button type="submit" disabled={phoneBusy || !phone.trim() || !online} className="mt-4 w-full rounded-xl bg-violet-700 px-5 py-3.5 text-sm font-black text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50">
+                {phoneBusy ? "Recherche…" : "Rechercher les achats"}
+              </button>
+              {!online && <p className="mt-2 text-xs font-semibold text-amber-800">La recherche par téléphone nécessite une connexion Internet. Le mode QR hors ligne reste disponible.</p>}
+            </form>
+
+            {phoneMessage && <p role="status" className="mt-4 rounded-xl bg-slate-50 p-3 text-sm font-semibold text-slate-700">{phoneMessage}</p>}
+            {phoneSearched && phoneTickets.length > 0 && <div className="mt-4 space-y-3">
+              {phoneTickets.map((ticket, index) => (
+                <div key={ticket.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-bold text-slate-900">{ticket.ticketType} · Billet {index + 1}</p>
+                      <p className="mt-1 text-xs text-slate-500">{ticket.customerName} · Commande {ticket.reference}</p>
+                    </div>
+                    <span className={`rounded-full px-3 py-1 text-xs font-bold ${ticket.status === "VALID" ? "bg-emerald-50 text-emerald-700" : ticket.status === "USED" ? "bg-slate-100 text-slate-600" : "bg-rose-50 text-rose-700"}`}>
+                      {ticket.status === "VALID" ? "Valide" : ticket.status === "USED" ? "Déjà contrôlé" : ticket.status}
+                    </span>
+                  </div>
+                  {ticket.checkedInAt && <p className="mt-2 text-xs text-slate-500">Contrôlé le {new Date(ticket.checkedInAt).toLocaleString("fr-FR")}</p>}
+                  {ticket.status === "VALID" && <button type="button" disabled={phoneBusy} onClick={() => void checkInPhoneTicket(ticket)} className="mt-4 w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white transition hover:bg-violet-800 disabled:opacity-50">Contrôler ce billet</button>}
+                </div>
+              ))}
+            </div>}
+          </div>
+        )}
+      </div>
 
       {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-800">{error}</p>}
       {outcome && <div aria-live="assertive" className={`mt-5 rounded-2xl p-5 ${outcome.ok ? (outcome.provisional ? "bg-amber-50 text-amber-950" : "bg-emerald-50 text-emerald-900") : "bg-rose-50 text-rose-900"}`}>
