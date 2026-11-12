@@ -73,7 +73,7 @@ export function UserRoleManager() {
           <div className="min-w-0"><p className="font-bold">{user.fullName}</p><p className="break-all text-sm text-slate-600">{user.email}</p><p className="mt-1 text-xs text-slate-500">Compte créé le {new Date(user.createdAt).toLocaleDateString("fr-FR")}</p></div>
           <div className="flex items-center gap-2">
             <label htmlFor={`role-${user.id}`} className="sr-only">Rôle de {user.email}</label>
-            <div className="w-40"><ModernSelect ariaLabel={`Rôle de ${user.email}`} compact value={roles[user.id] ?? user.role} disabled={user.role === "ADMIN" || Boolean(busyId)} onChange={(value) => setRoles((current) => ({ ...current, [user.id]: value }))} options={[...ROLES.map((role) => ({ value: role, label: role })), ...(user.role === "ADMIN" ? [{ value: "ADMIN", label: "ADMIN (protégé)" }] : [])]} /></div>
+            <div className="w-40"><ModernSelect id={`role-${user.id}`} ariaLabel={`Rôle de ${user.email}`} compact value={roles[user.id] ?? user.role} disabled={user.role === "ADMIN" || Boolean(busyId)} onChange={(value) => setRoles((current) => ({ ...current, [user.id]: value }))} options={[...ROLES.map((role) => ({ value: role, label: role })), ...(user.role === "ADMIN" ? [{ value: "ADMIN", label: "ADMIN (protégé)" }] : [])]} /></div>
             <button type="button" disabled={user.role === "ADMIN" || Boolean(busyId) || roles[user.id] === user.role} onClick={() => void saveRole(user)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold disabled:opacity-40">{busyId === user.id ? "…" : "Enregistrer"}</button>
           </div>
         </article>)}
