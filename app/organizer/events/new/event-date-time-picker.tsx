@@ -73,7 +73,7 @@ export function EventDateTimePicker({ value, onChange, placeholder = "Choisir un
         </button>
 
         {open && (
-          <div role="dialog" aria-label="Choisir une date" className="absolute left-0 top-[calc(100%+10px)] z-50 w-[min( min( calc(100vw-2rem), 340px), 340px)] rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_20px_60px_rgba(20,20,50,0.18)]">
+          <div role="dialog" aria-label="Choisir une date" className="absolute left-0 top-[calc(100%+10px)] z-50 w-[min(340px,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_20px_60px_rgba(20,20,50,0.18)]">
             <div className="flex items-center justify-between gap-3">
               <button type="button" aria-label="Mois précédent" onClick={() => setVisibleMonth((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))} className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100"><ChevronLeft size={18} /></button>
               <p className="text-sm font-bold capitalize text-slate-900">{monthFormatter.format(visibleMonth)}</p>
