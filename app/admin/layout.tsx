@@ -13,7 +13,7 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
   const items: NavigationItem[] = [
     { label: "Vue d’ensemble", href: "/organizer" },
     { label: "Événements", href: "/admin/review" },
-    ...(can("USERS_MANAGE") ? [{ label: "Personnes", href: "/admin/users" }] : []),
+    ...(can("USERS_MANAGE") ? [{ label: "Personnes", href: "/admin/people" }] : []),
     ...(can("FINANCE_VIEW") ? [{ label: "Finances", href: "/admin/fees" }] : []),
     ...(account?.isSuperAdmin ? [{ label: "Permissions", href: "/admin/permissions" }] : []),
   ];
