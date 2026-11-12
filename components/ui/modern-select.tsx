@@ -89,7 +89,7 @@ export function ModernSelect({ value, onChange, options, placeholder = "Sélecti
     const current = enabledOptions.indexOf(activeIndex);
     const next = current < 0 ? (direction === 1 ? enabledOptions[0] : enabledOptions[enabledOptions.length - 1]) : enabledOptions[(current + direction + enabledOptions.length) % enabledOptions.length];
     setActiveIndex(next);
-    requestAnimationFrame(() => document.getElementById(\`${id}-option-\${next}\`)?.scrollIntoView({ block: "nearest" }));
+    requestAnimationFrame(() => document.getElementById(id + "-option-" + next)?.scrollIntoView({ block: "nearest" }));
   }
 
   function onTriggerKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
@@ -98,9 +98,7 @@ export function ModernSelect({ value, onChange, options, placeholder = "Sélecti
       if (!open) {
         setActiveIndex(selectedIndex >= 0 && !options[selectedIndex]?.disabled ? selectedIndex : enabledOptions[0] ?? 0);
         setOpen(true);
-      } else if (event.key === "ArrowDown") moveActive(1);
-      else if (event.key === "ArrowUp") moveActive(-1);
-      else choose(activeIndex);
+      }
     }
   }
 
@@ -115,13 +113,13 @@ export function ModernSelect({ value, onChange, options, placeholder = "Sélecti
   }
 
   const menu = open && rect && mounted ? createPortal(
-    <div ref={menuRef} id={\`${id}-listbox\`} role="listbox" aria-label={ariaLabel || placeholder} aria-activedescendant={\`${id}-option-\${activeIndex}\`} tabIndex={0} onKeyDown={onMenuKeyDown}
+    <div ref={menuRef} id={id + "-listbox"} role="listbox" aria-label={ariaLabel || placeholder} aria-activedescendant={id + "-option-" + activeIndex} tabIndex={0} onKeyDown={onMenuKeyDown}
       className="fixed z-[1100] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_55px_rgba(15,23,42,.2)] outline-none focus:ring-2 focus:ring-violet-500/30"
       style={{ top: rect.top, left: rect.left, width: rect.width, maxHeight: rect.maxHeight }}>
       {options.map((option, index) => (
-        <div key={option.value} id={\`${id}-option-\${index}\`} role="option" aria-selected={option.value === value} aria-disabled={option.disabled || undefined}
+        <div key={option.value} id={id + "-option-" + index} role="option" aria-selected={option.value === value} aria-disabled={option.disabled || undefined}
           onPointerMove={() => !option.disabled && setActiveIndex(index)} onClick={() => choose(index)}
-          className={\`flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 text-left text-sm transition \${option.disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"} \${option.value === value ? "bg-violet-50 font-bold text-violet-800" : index === activeIndex ? "bg-slate-100 text-slate-950" : "text-slate-700 hover:bg-slate-50"}\`}>
+          className={"flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 text-left text-sm transition " + (option.disabled ? "cursor-not-allowed opacity-40 " : "cursor-pointer ") + (option.value === value ? "bg-violet-50 font-bold text-violet-800" : index === activeIndex ? "bg-slate-100 text-slate-950" : "text-slate-700 hover:bg-slate-50")}>
           <span className="min-w-0 break-words">{option.label}</span>
           {option.value === value && <Check size={16} aria-hidden="true" className="shrink-0" />}
         </div>
@@ -133,15 +131,15 @@ export function ModernSelect({ value, onChange, options, placeholder = "Sélecti
 
   return (
     <>
-      <button ref={triggerRef} type="button" disabled={disabled} aria-label={ariaLabel} aria-haspopup="listbox" aria-controls={open ? \`${id}-listbox\` : undefined} aria-expanded={open}
+      <button ref={triggerRef} type="button" disabled={disabled} aria-label={ariaLabel} aria-haspopup="listbox" aria-controls={open ? id + "-listbox" : undefined} aria-expanded={open}
         onClick={() => {
           if (open) close(false);
           else { setActiveIndex(selectedIndex >= 0 && !options[selectedIndex]?.disabled ? selectedIndex : enabledOptions[0] ?? 0); setOpen(true); }
         }}
         onKeyDown={onTriggerKeyDown}
-        className={\`flex min-h-12 w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 text-left text-sm text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,.03)] outline-none transition hover:border-slate-300 focus-visible:border-violet-500 focus-visible:ring-4 focus-visible:ring-violet-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 \${compact ? "min-h-10 px-3" : "py-2.5"} \${className}\`}>
-        <span className={\`min-w-0 truncate \${selected ? "font-semibold" : "text-slate-400"}\`}>{selected?.label || placeholder}</span>
-        <ChevronDown size={16} aria-hidden="true" className={\`shrink-0 text-slate-400 transition \${open ? "rotate-180" : ""}\`} />
+        className={"flex min-h-12 w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 text-left text-sm text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,.03)] outline-none transition hover:border-slate-300 focus-visible:border-violet-500 focus-visible:ring-4 focus-visible:ring-violet-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 " + (compact ? "min-h-10 px-3 " : "py-2.5 ") + className}>
+        <span className={"min-w-0 truncate " + (selected ? "font-semibold" : "text-slate-400")}>{selected?.label || placeholder}</span>
+        <ChevronDown size={16} aria-hidden="true" className={"shrink-0 text-slate-400 transition " + (open ? "rotate-180" : "")} />
       </button>
       {menu}
     </>
