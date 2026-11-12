@@ -179,7 +179,7 @@ export default async function OrganizerEventsPage() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="truncate text-base font-black text-slate-950">{event.title}</h3>
+                          <Link href={"/organizer/events/" + event.id} className="truncate text-base font-black text-slate-950 hover:text-violet-700">{event.title}</Link>
                           <span className={"rounded-full px-2.5 py-1 text-[11px] font-bold " + (statusStyles[event.status] ?? statusStyles.DRAFT)}>
                             {statusLabels[event.status] ?? event.status}
                           </span>
