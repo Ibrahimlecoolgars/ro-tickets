@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createTicketCode, hashTicketCode } from "@/lib/ticket-code";
 import { waveAdapter } from "@/src/lib/payments/wave";
+import { recordPlatformFeeForPaidOrder } from "@/src/lib/finance/platform-fees";
 
 export const runtime = "nodejs";
 
@@ -64,12 +65,20 @@ export async function POST(request: Request) {
         data: { status: "SUCCEEDED", providerReference: event.providerReference, verifiedAt: now, rawEvent: JSON.parse(rawBody) },
       });
       await tx.order.update({ where: { id: targetOrder.id }, data: { status: "PAID" } });
+      const platformFee = await recordPlatformFeeForPaidOrder(tx, targetOrder.id);
       await tx.auditLog.create({
         data: {
           action: "WAVE_PAYMENT_CONFIRMED",
           entityType: "Order",
           entityId: targetOrder.id,
-          metadata: { reference: targetOrder.reference, providerReference: event.providerReference },
+          metadata: {
+            reference: targetOrder.reference,
+            providerReference: event.providerReference,
+            organizerFeeAmount: platformFee.amount,
+            organizerFeeCurrency: platformFee.currency,
+            organizerFeePerTicket: platformFee.feePerTicket,
+            organizerFeeTicketCount: platformFee.ticketCount,
+          },
         },
       });
       return "paid" as const;
