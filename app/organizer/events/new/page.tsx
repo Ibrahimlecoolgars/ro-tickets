@@ -202,7 +202,7 @@ export default function NewEventPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f7f7fb] px-6 py-10">
+    <main className="min-h-screen bg-[#f7f7fb] px-4 py-6 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-3xl">
         <Link
           href="/organizer"
@@ -211,12 +211,12 @@ export default function NewEventPage() {
           ← Tableau de bord
         </Link>
 
-        <div className="mt-6 rounded-3xl border border-slate-100 bg-white p-7 shadow-sm sm:p-9">
+        <div className="mt-5 rounded-3xl border border-slate-100 bg-white p-5 shadow-sm sm:mt-6 sm:p-9">
           <p className="text-xs font-black tracking-[.2em] text-violet-600">
             ESPACE ORGANISATEUR
           </p>
 
-          <h1 className="mt-2 text-3xl font-black">
+          <h1 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
             Créer un événement
           </h1>
 
@@ -225,7 +225,7 @@ export default function NewEventPage() {
             toute publication.
           </p>
 
-          <form onSubmit={submit} className="mt-8 space-y-5">
+          <form onSubmit={submit} className="mt-7 space-y-5 sm:mt-8">
             <div>
               <label className={label}>
                 Nom de l'événement *
@@ -293,7 +293,7 @@ export default function NewEventPage() {
               />
             </div>
 
-            <section className="rounded-2xl border border-slate-200 p-5">
+            <section className="rounded-2xl border border-slate-200 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="font-bold">Tarifs et quotas</h2>
@@ -310,12 +310,12 @@ export default function NewEventPage() {
               </div>
               <div className="mt-4 space-y-4">
                 {ticketTiers.map((tier, index) => (
-                  <fieldset key={index} className="rounded-xl bg-slate-50 p-4">
+                  <fieldset key={index} className="min-w-0 rounded-xl bg-slate-50 p-3 sm:p-4">
                     <div className="flex items-center justify-between gap-3">
                       <legend className="font-bold">Tarif {index + 1}</legend>
                       {ticketTiers.length > 1 && <button type="button" onClick={() => setTicketTiers((tiers) => tiers.filter((_, i) => i !== index))} className="text-xs font-semibold text-red-700">Supprimer</button>}
                     </div>
-                    <div className="mt-2 grid gap-3 sm:grid-cols-3">
+                    <div className="mt-2 grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       <label className={label}>Nom
                         <input className={input} maxLength={80} value={tier.name} onChange={(e) => setTicketTiers((tiers) => tiers.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} required />
                       </label>
@@ -326,7 +326,7 @@ export default function NewEventPage() {
                         <input type="number" min="1" step="1" className={input} value={tier.quantity} onChange={(e) => setTicketTiers((tiers) => tiers.map((item, i) => i === index ? { ...item, quantity: e.target.value } : item))} required />
                       </label>
                     </div>
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
                       <label className={label}>Ouverture des ventes (facultatif)
                         <input type="datetime-local" className={input} value={tier.salesStart} onChange={(e) => setTicketTiers((tiers) => tiers.map((item, i) => i === index ? { ...item, salesStart: e.target.value } : item))} />
                       </label>
@@ -393,12 +393,6 @@ export default function NewEventPage() {
             </button>
           </form>
         </div>
-
-        <p className="mt-4 text-xs leading-5 text-slate-500">
-          Version de développement : stockage local des affiches et
-          enregistrement via PostgreSQL. L'authentification et les
-          protections administratives restent à implémenter.
-        </p>
       </div>
     </main>
   );
