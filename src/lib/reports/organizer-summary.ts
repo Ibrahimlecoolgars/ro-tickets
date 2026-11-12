@@ -69,11 +69,16 @@ export async function getOrganizerSummary(user: ReportUser) {
       scanRate: soldTicketCount ? Math.round((usedTicketCount / soldTicketCount) * 100) : 0,
     },
     revenue,
-    dailySales: dailySales.map((item) => ({
-      day: item.day,
-      ticketCount: Number(item.ticketCount),
-      orderCount: Number(item.orderCount),
-    })),
+    dailySales: Array.from({ length: 90 }, (_, index) => {
+      const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 89 + index));
+      const day = date.toISOString().slice(0, 10);
+      const point = dailySales.find((item) => item.day === day);
+      return {
+        day,
+        ticketCount: Number(point?.ticketCount ?? 0),
+        orderCount: Number(point?.orderCount ?? 0),
+      };
+    }),
     events,
     generatedAt: now,
   };
