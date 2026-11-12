@@ -91,7 +91,10 @@ export async function POST(request: Request) {
         return "reconciliation_required" as const;
       }
 
-      for (const item of [...targetOrder.items].sort((a, b) => a.ticketTypeId.localeCompare(b.ticketTypeId))) {
+      const orderedItems = [...targetOrder.items].sort((a, b) => a.ticketTypeId.localeCompare(b.ticketTypeId));
+      const lockedTypes = new Map<string, { id: string; sold: number; quantity: number }>();
+      for (const item of orderedItems) {
+        if (lockedTypes.has(item.ticketTypeId)) continue;
         const rows = await tx.$queryRaw<Array<{ id: string; sold: number; quantity: number }>>`
           SELECT "id", "sold", "quantity" FROM "TicketType" WHERE "id" = ${item.ticketTypeId} FOR UPDATE
         `;
@@ -128,6 +131,13 @@ export async function POST(request: Request) {
           });
           return "reconciliation_required" as const;
         }
+        lockedTypes.set(item.ticketTypeId, ticketType);
+      }
+
+      // All inventory rows are locked and validated before changing stock or issuing
+      // any ticket, so a conflict cannot leave a partially fulfilled order.
+      for (const item of orderedItems) {
+        const ticketType = lockedTypes.get(item.ticketTypeId)!;
         await tx.ticketType.update({ where: { id: ticketType.id }, data: { sold: { increment: item.quantity } } });
         const tickets = Array.from({ length: item.quantity }, () => {
           const id = randomUUID();
@@ -151,7 +161,7 @@ export async function POST(request: Request) {
             providerReference: event.providerReference,
             organizerFeeAmount: platformFee.amount,
             organizerFeeCurrency: platformFee.currency,
-            organizerFeePerTicket: platformFee.ticketCount,
+            organizerFeePerTicket: platformFee.feePerTicket,
             organizerFeeTicketCount: platformFee.ticketCount,
           },
         },
