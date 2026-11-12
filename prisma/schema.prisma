@@ -311,7 +311,27 @@ model Payment {
   status            String          @default("PENDING")
   verifiedAt        DateTime?
   rawEvent          Json?
+  reconciliationCase PaymentReconciliationCase?
   createdAt         DateTime        @default(now())
+}
+
+// A provider may capture funds after the order reservation has expired.
+model PaymentReconciliationCase {
+  id                String   @id @default(cuid())
+  paymentId         String   @unique
+  payment           Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  orderId           String
+  providerReference String
+  reason            String
+  status            String   @default("OPEN")
+  amount            Int
+  currency          String
+  details           Json?
+  createdAt         DateTime @default(now())
+  resolvedAt        DateTime?
+
+  @@index([status, createdAt])
+  @@index([orderId, createdAt])
 }
 
 model Ticket {
