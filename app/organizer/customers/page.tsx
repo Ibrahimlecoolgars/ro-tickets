@@ -15,11 +15,12 @@ function formatCurrency(amount: number, currency: string) {
 
 export default async function CustomersPage() {
   const user = await requirePageRole(["ORGANIZER", "ADMIN"]);
+  const eventScope = user.role === "ADMIN" ? {} : { organizerId: user.id };
   const paidOrdersForOrganizer = {
     status: "PAID" as const,
     tickets: {
       some: {
-        ticketType: { event: { organizerId: user.id } },
+        ticketType: { event: eventScope },
       },
     },
   };
