@@ -8,7 +8,7 @@ import { SignOutButton } from "@/app/organizer/sign-out-button";
 export type NavigationItem = { label: string; href: string; description?: string };
 const icons = [LayoutDashboard, CalendarDays, Users, Ticket, ScanLine, Wallet, ShieldCheck, Settings];
 
-export function AppNavigation({ items, userName, role }: { items: NavigationItem[]; userName: string; role: string }) {
+export function AppNavigation({ items, userName, role }: { items: NavigationItem[]; userName: string; role?: string | null }) {
   const pathname = usePathname();
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -31,7 +31,7 @@ export function AppNavigation({ items, userName, role }: { items: NavigationItem
         <div className="order-2 flex shrink-0 items-center gap-3 sm:order-3">
           <div className="hidden text-right sm:block">
             <p className="max-w-36 truncate text-sm font-bold text-slate-900">{userName}</p>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{role.replace("_", " ")}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{(role || "MEMBRE").replaceAll("_", " ")}</p>
           </div>
           <SignOutButton />
         </div>
