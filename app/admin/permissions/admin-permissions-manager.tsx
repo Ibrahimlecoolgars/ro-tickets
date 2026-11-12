@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ModernSelect } from "@/components/ui/modern-select";
 
 const permissions = [
   ["EVENTS_REVIEW", "Valider les événements"],
@@ -75,13 +76,7 @@ export function AdminPermissionsManager() {
         <h2 className="text-lg font-black">Administrateurs délégués</h2>
         <label className="mt-4 block text-sm font-semibold">
           Choisir un compte administrateur
-          <select value={userId} onChange={(e) => setUserId(e.target.value)}
-            className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-3">
-            <option value="">Sélectionner un administrateur</option>
-            {admins.filter((admin) => !admin.isSuperAdmin).map((admin) => (
-              <option key={admin.id} value={admin.id}>{admin.fullName} — {admin.email}</option>
-            ))}
-          </select>
+          <div className="mt-2"><ModernSelect value={userId} onChange={setUserId} placeholder="Sélectionner un administrateur" options={[{ value: "", label: "Sélectionner un administrateur" }, ...admins.filter((admin) => !admin.isSuperAdmin).map((admin) => ({ value: admin.id, label: admin.fullName + " — " + admin.email }))]} /></div>
         </label>
         {!admins.some((admin) => !admin.isSuperAdmin) && (
           <p className="mt-4 text-sm text-slate-500">Aucun administrateur délégué. Crée d'abord un compte puis attribue-lui le rôle ADMIN par une procédure opérateur sécurisée.</p>
