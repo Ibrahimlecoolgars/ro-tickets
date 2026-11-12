@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, CalendarDays, Users, ScanLine, Wallet, ShieldCheck, Settings, Ticket, LogOut } from "lucide-react";
+import { LayoutDashboard, CalendarDays, Users, ScanLine, Wallet, ShieldCheck, Settings, Ticket } from "lucide-react";
 import { SignOutButton } from "@/app/organizer/sign-out-button";
 
 export type NavigationItem = { label: string; href: string; description?: string };
