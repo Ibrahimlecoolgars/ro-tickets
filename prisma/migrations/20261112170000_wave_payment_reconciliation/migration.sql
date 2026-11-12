@@ -19,3 +19,7 @@ CREATE INDEX "PaymentReconciliationCase_orderId_createdAt_idx" ON "PaymentReconc
 ALTER TABLE "PaymentReconciliationCase"
 ADD CONSTRAINT "PaymentReconciliationCase_paymentId_fkey"
 FOREIGN KEY ("paymentId") REFERENCES "Payment"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "PaymentReconciliationCase"
+ADD CONSTRAINT "PaymentReconciliationCase_orderId_fkey"
+FOREIGN KEY ("orderId") REFERENCES "Order"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
