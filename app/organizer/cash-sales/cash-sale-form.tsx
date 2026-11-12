@@ -267,9 +267,7 @@ export function CashSaleForm({ events }: { events: EventOption[] }) {
         <form onSubmit={submit} className="mt-8 space-y-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <div>
             <label htmlFor="cash-event" className={label}>Événement</label>
-            <select id="cash-event" value={eventId} onChange={(e) => { setEventId(e.target.value); setQuantities({}); }} className={input}>
-              {events.map((event) => <option key={event.id} value={event.id}>{event.title}</option>)}
-            </select>
+            <ModernSelect value={eventId} onChange={(value) => { setEventId(value); setQuantities({}); }} ariaLabel="Événement" className="mt-2" options={events.map((event) => ({ value: event.id, label: event.title }))} />
           </div>
 
           <section>
@@ -282,9 +280,7 @@ export function CashSaleForm({ events }: { events: EventOption[] }) {
                     <div key={ticket.id} className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 p-4">
                       <div><p className="font-bold">{ticket.name}</p><p className="mt-1 text-sm text-slate-600">{money(ticket.price, selectedEvent?.currency ?? "XOF")} · {remaining} restant(s)</p></div>
                       <label className="text-xs text-slate-600">Quantité
-                        <select value={quantities[ticket.id] ?? 0} onChange={(e) => setQuantities((current) => ({ ...current, [ticket.id]: Number(e.target.value) }))} className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
-                          {Array.from({ length: Math.min(remaining, 20) + 1 }, (_, count) => <option key={count} value={count}>{count}</option>)}
-                        </select>
+                        <div className="mt-1 w-24"><ModernSelect compact value={String(quantities[ticket.id] ?? 0)} onChange={(value) => setQuantities((current) => ({ ...current, [ticket.id]: Number(value) }))} ariaLabel={`Quantité ${ticket.name}`} options={Array.from({ length: Math.min(remaining, 20) + 1 }, (_, count) => ({ value: String(count), label: String(count) }))} /></div>
                       </label>
                     </div>
                   );
