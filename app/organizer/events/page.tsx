@@ -167,7 +167,7 @@ export default async function OrganizerEventsPage() {
                 const progress = capacity > 0 ? Math.min(100, Math.round((sold / capacity) * 100)) : 0;
 
                 return (
-                  <article key={event.id} className="grid gap-4 px-5 py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-6">
+                  <Link href={"/organizer/events/" + event.id} key={event.id} className="group grid gap-4 px-5 py-5 transition-colors hover:bg-violet-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-600 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-6">
                     <div className="flex min-w-0 gap-4">
                       <div className="hidden h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-slate-100 sm:block">
                         {event.coverImage ? (
@@ -179,7 +179,7 @@ export default async function OrganizerEventsPage() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <Link href={"/organizer/events/" + event.id} className="truncate text-base font-black text-slate-950 hover:text-violet-700">{event.title}</Link>
+                          <h3 className="truncate text-base font-black text-slate-950 transition-colors group-hover:text-violet-800">{event.title}</h3>
                           <span className={"rounded-full px-2.5 py-1 text-[11px] font-bold " + (statusStyles[event.status] ?? statusStyles.DRAFT)}>
                             {statusLabels[event.status] ?? event.status}
                           </span>
@@ -206,7 +206,7 @@ export default async function OrganizerEventsPage() {
                         </span>
                       ) : null}
                     </div>
-                  </article>
+                  </Link>
                 );
               })}
             </div>
