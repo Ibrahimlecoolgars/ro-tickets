@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ModernSelect } from "@/components/ui/modern-select";
 
 type TicketOption = {
   id: string;
@@ -89,19 +90,7 @@ export function TicketSelector({
               </div>
               <label className="text-xs text-white/60">
                 Quantité
-                <select
-                  aria-label={`Quantité ${ticket.name}`}
-                  value={quantities[ticket.id] ?? 0}
-                  onChange={(event) => {
-                    setSaved(false);
-                    setQuantities((current) => ({ ...current, [ticket.id]: Number(event.target.value) }));
-                  }}
-                  className="mt-1 block rounded-lg border border-white/15 bg-[#111326] px-3 py-2 text-sm text-white"
-                >
-                  {Array.from({ length: Math.min(ticket.remaining, 10) + 1 }, (_, count) => (
-                    <option key={count} value={count}>{count}</option>
-                  ))}
-                </select>
+                <div className="mt-1 w-24"><ModernSelect compact ariaLabel={`Quantité ${ticket.name}`} value={String(quantities[ticket.id] ?? 0)} onChange={(value) => { setSaved(false); setQuantities((current) => ({ ...current, [ticket.id]: Number(value) })); }} className="border-white/15 bg-[#111326] text-white" options={Array.from({ length: Math.min(ticket.remaining, 10) + 1 }, (_, count) => ({ value: String(count), label: String(count) }))} /></div>
               </label>
             </div>
           </div>
