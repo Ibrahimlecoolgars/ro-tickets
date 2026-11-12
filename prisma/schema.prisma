@@ -361,3 +361,68 @@ model AuditLog {
 
   @@index([entityType, entityId, createdAt])
 }
+
+
+// Permissions explicites des administrateurs délégués. Le SUPER ADMIN est autorisé
+// implicitement et ne dépend pas de lignes dans cette table.
+model AdminPermission {
+  id          String              @id @default(cuid())
+  userId      String
+  user        User                @relation("AdminPermissionUser", fields: [userId], references: [id], onDelete: Cascade)
+  permission  AdminPermissionCode
+  grantedById String?
+  grantedBy   User?               @relation("AdminPermissionGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime            @default(now())
+  revokedAt   DateTime?
+
+  @@unique([userId, permission])
+  @@index([permission, revokedAt])
+}
+
+// Invitation à l'administration. Le jeton brut n'est jamais conservé, seulement son hash.
+model AdminInvitation {
+  id          String   @id @default(cuid())
+  email       String
+  tokenHash   String   @unique
+  permissions String[] @default([])
+  invitedById String
+  invitedBy   User     @relation("AdminInvitationInviter", fields: [invitedById], references: [id], onDelete: Restrict)
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime @default(now())
+
+  @@index([email, acceptedAt])
+  @@index([expiresAt])
+}
+
+// Configuration par devise : montant fixe prélevé sur l'organisateur pour chaque billet payé.
+model PlatformFeeSetting {
+  id             String   @id @default(cuid())
+  currency       String   @unique
+  amountPerTicket Int
+  active         Boolean  @default(false)
+  updatedAt      DateTime @updatedAt
+  createdAt      DateTime @default(now())
+}
+
+// Grand livre append-only des commissions et contre-écritures.
+model PlatformLedgerEntry {
+  id             String                  @id @default(cuid())
+  type           PlatformLedgerEntryType
+  orderId        String
+  order          Order                   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  eventId        String
+  event          Event                   @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  organizerId    String
+  organizer      User                    @relation("OrganizerPlatformLedger", fields: [organizerId], references: [id], onDelete: Restrict)
+  ticketCount    Int
+  feePerTicket   Int
+  amount         Int
+  currency       String
+  idempotencyKey String                  @unique
+  createdAt      DateTime                @default(now())
+
+  @@index([organizerId, createdAt])
+  @@index([eventId, createdAt])
+  @@index([orderId, type])
+}
