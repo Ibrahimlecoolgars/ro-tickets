@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { isAllowedMutationOrigin } from "@/lib/api-origin-guard.mjs";
 
 export type AppRole = "CUSTOMER" | "ORGANIZER" | "SCANNER" | "ADMIN";
 
@@ -27,22 +28,18 @@ export async function requirePageRole(
 }
 
 export async function authorizeApiRole(roles: AppRole[], request?: Request) {
-  if (request && !["GET", "HEAD"].includes(request.method)) {
-    const origin = request.headers.get("origin");
-    const appOrigin = new URL(
-      process.env.BETTER_AUTH_URL ??
-        process.env.APP_URL ??
-        "http://localhost:3000"
-    ).origin;
-
-    if (origin && origin !== appOrigin) {
-      return {
-        response: NextResponse.json(
-          { error: "Origine de requête non autorisée." },
-          { status: 403 }
-        ),
-      } as const;
-    }
+  if (request && !isAllowedMutationOrigin(
+    request,
+    process.env.BETTER_AUTH_URL ??
+      process.env.APP_URL ??
+      "http://localhost:3000"
+  )) {
+    return {
+      response: NextResponse.json(
+        { error: "Origine de requête non autorisée." },
+        { status: 403 }
+      ),
+    } as const;
   }
 
   const session = await getSession();
