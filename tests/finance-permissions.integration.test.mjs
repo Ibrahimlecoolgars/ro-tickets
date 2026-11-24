@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { PrismaClient } from "@prisma/client";
 import { recordPlatformFeeForPaidOrder, recordPlatformFeeReversalForRefundedOrder } from "../src/lib/finance/platform-fees.mjs";
+import { hasAdminPermission } from "../lib/admin-permission-check.mjs";
 
 const databaseUrl = process.env.DATABASE_URL;
 const integration = databaseUrl ? test : test.skip;
@@ -102,6 +103,9 @@ integration("PostgreSQL persists idempotent platform charges/reversals and admin
       where: { userId_permission: { userId: user.id, permission: "REFUNDS_MANAGE" } },
     });
     assert.equal(persistedGrant.revokedAt, null, "a new grant must be active");
+    assert.equal(hasAdminPermission(false, persistedGrant), true, "an active delegated grant must authorize the permission");
+    assert.equal(hasAdminPermission(true, null), true, "Super Admin must bypass delegated grants");
+    assert.equal(hasAdminPermission(false, null), false, "a missing grant must deny the permission");
 
     await prisma.adminPermission.update({
       where: { id: grant.id },
@@ -111,6 +115,7 @@ integration("PostgreSQL persists idempotent platform charges/reversals and admin
       where: { userId_permission: { userId: user.id, permission: "REFUNDS_MANAGE" } },
     });
     assert.ok(persistedGrant.revokedAt, "revocation must persist and be distinguishable from an active grant");
+    assert.equal(hasAdminPermission(false, persistedGrant), false, "a revoked grant must deny the permission");
   } finally {
     if (orderId) await prisma.platformLedgerEntry.deleteMany({ where: { orderId } });
     await prisma.platformFeeSetting.deleteMany({ where: { currency: testCurrency } });
