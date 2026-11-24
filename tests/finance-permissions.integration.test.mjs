@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PrismaClient } from "@prisma/client";
+import { recordPlatformFeeForPaidOrder, recordPlatformFeeReversalForRefundedOrder } from "../src/lib/finance/platform-fees.mjs";
 
 const databaseUrl = process.env.DATABASE_URL;
 const integration = databaseUrl ? test : test.skip;
@@ -66,37 +67,10 @@ integration("PostgreSQL persists idempotent platform charges/reversals and admin
       data: { currency: testCurrency, amountPerTicket: 150, active: true },
     });
 
-    const chargeKey = `platform-fee:charge:${order.id}`;
-    await prisma.$transaction(async (tx) => {
-      await tx.platformLedgerEntry.createMany({
-        data: [{
-          type: "CHARGE",
-          orderId: order.id,
-          eventId: event.id,
-          organizerId: user.id,
-          ticketCount: 2,
-          feePerTicket: 150,
-          amount: 300,
-          currency: testCurrency,
-          idempotencyKey: chargeKey,
-        }],
-        skipDuplicates: true,
-      });
-      await tx.platformLedgerEntry.createMany({
-        data: [{
-          type: "CHARGE",
-          orderId: order.id,
-          eventId: event.id,
-          organizerId: user.id,
-          ticketCount: 2,
-          feePerTicket: 150,
-          amount: 300,
-          currency: testCurrency,
-          idempotencyKey: chargeKey,
-        }],
-        skipDuplicates: true,
-      });
-    });
+    const chargeResult = await prisma.$transaction((tx) => recordPlatformFeeForPaidOrder(tx, order.id));
+    assert.deepEqual(chargeResult, { ticketCount: 2, feePerTicket: 150, amount: 300, currency: testCurrency });
+    // Repeating the production helper must not duplicate the immutable charge.
+    await prisma.$transaction((tx) => recordPlatformFeeForPaidOrder(tx, order.id));
 
     const charges = await prisma.platformLedgerEntry.findMany({
       where: { orderId: order.id, type: "CHARGE" },
@@ -104,38 +78,10 @@ integration("PostgreSQL persists idempotent platform charges/reversals and admin
     assert.equal(charges.length, 1, "a repeated charge must remain idempotent");
     assert.equal(charges[0].amount, 300);
 
-    const reversalKey = `platform-fee:reversal:${order.id}`;
-    await prisma.$transaction(async (tx) => {
-      const charge = await tx.platformLedgerEntry.findUniqueOrThrow({ where: { idempotencyKey: chargeKey } });
-      await tx.platformLedgerEntry.createMany({
-        data: [{
-          type: "REVERSAL",
-          orderId: charge.orderId,
-          eventId: charge.eventId,
-          organizerId: charge.organizerId,
-          ticketCount: charge.ticketCount,
-          feePerTicket: charge.feePerTicket,
-          amount: charge.amount,
-          currency: charge.currency,
-          idempotencyKey: reversalKey,
-        }],
-        skipDuplicates: true,
-      });
-      await tx.platformLedgerEntry.createMany({
-        data: [{
-          type: "REVERSAL",
-          orderId: charge.orderId,
-          eventId: charge.eventId,
-          organizerId: charge.organizerId,
-          ticketCount: charge.ticketCount,
-          feePerTicket: charge.feePerTicket,
-          amount: charge.amount,
-          currency: charge.currency,
-          idempotencyKey: reversalKey,
-        }],
-        skipDuplicates: true,
-      });
-    });
+    const reversalResult = await prisma.$transaction((tx) => recordPlatformFeeReversalForRefundedOrder(tx, order.id));
+    assert.deepEqual(reversalResult, { reversed: true, amount: 300, currency: testCurrency });
+    // A retry uses the same idempotency key and remains a single reversal.
+    await prisma.$transaction((tx) => recordPlatformFeeReversalForRefundedOrder(tx, order.id));
 
     const entries = await prisma.platformLedgerEntry.findMany({
       where: { orderId: order.id },
