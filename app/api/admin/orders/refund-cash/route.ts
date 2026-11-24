@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { authorizeApiRole } from "@/lib/auth-guard";
+import { authorizeAdminPermission } from "@/lib/admin-permissions";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  const access = await authorizeApiRole(["ADMIN"], request);
+  const access = await authorizeAdminPermission("REFUNDS_MANAGE", request);
   if ("response" in access) return access.response;
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Requête invalide." }, { status: 400 }); }
