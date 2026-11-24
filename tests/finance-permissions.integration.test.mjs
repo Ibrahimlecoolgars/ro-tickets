@@ -12,6 +12,7 @@ integration("PostgreSQL persists idempotent platform charges/reversals and admin
   let eventId;
   let orderId;
   let permissionId;
+  const testCurrency = "TST";
 
   try {
     const user = await prisma.user.create({
@@ -33,7 +34,7 @@ integration("PostgreSQL persists idempotent platform charges/reversals and admin
         venue: "Test venue",
         city: "Dakar",
         countryCode: "SN",
-        currency: "XOF",
+        currency: testCurrency,
         startsAt: new Date(Date.now() + 86_400_000),
       },
     });
@@ -52,7 +53,7 @@ integration("PostgreSQL persists idempotent platform charges/reversals and admin
       data: {
         reference: suffix,
         status: "PAID",
-        currency: "XOF",
+        currency: testCurrency,
         subtotal: 10000,
         serviceFee: 0,
         total: 10000,
@@ -62,13 +63,7 @@ integration("PostgreSQL persists idempotent platform charges/reversals and admin
     orderId = order.id;
 
     await prisma.platformFeeSetting.create({
-      data: { currency: "XOF", amountPerTicket: 150, active: true },
-    }).catch(async (error) => {
-      if (error?.code !== "P2002") throw error;
-      await prisma.platformFeeSetting.update({
-        where: { currency: "XOF" },
-        data: { amountPerTicket: 150, active: true },
-      });
+      data: { currency: testCurrency, amountPerTicket: 150, active: true },
     });
 
     const chargeKey = `platform-fee:charge:${order.id}`;
@@ -82,7 +77,7 @@ integration("PostgreSQL persists idempotent platform charges/reversals and admin
           ticketCount: 2,
           feePerTicket: 150,
           amount: 300,
-          currency: "XOF",
+          currency: testCurrency,
           idempotencyKey: chargeKey,
         }],
         skipDuplicates: true,
@@ -96,7 +91,7 @@ integration("PostgreSQL persists idempotent platform charges/reversals and admin
           ticketCount: 2,
           feePerTicket: 150,
           amount: 300,
-          currency: "XOF",
+          currency: testCurrency,
           idempotencyKey: chargeKey,
         }],
         skipDuplicates: true,
@@ -172,6 +167,7 @@ integration("PostgreSQL persists idempotent platform charges/reversals and admin
     assert.ok(persistedGrant.revokedAt, "revocation must persist and be distinguishable from an active grant");
   } finally {
     if (orderId) await prisma.platformLedgerEntry.deleteMany({ where: { orderId } });
+    await prisma.platformFeeSetting.deleteMany({ where: { currency: testCurrency } });
     if (permissionId) await prisma.adminPermission.delete({ where: { id: permissionId } }).catch(() => undefined);
     if (orderId) await prisma.orderItem.deleteMany({ where: { orderId } });
     if (orderId) await prisma.order.delete({ where: { id: orderId } });
