@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { authorizeAdminPermission } from "@/lib/admin-permissions";
 import { prisma } from "@/lib/prisma";
-import { recordPlatformFeeReversalForRefundedOrder } from "@/lib/finance/platform-fees";
+import { recordPlatformFeeReversalForRefundedOrder } from "@/src/lib/finance/platform-fees";
 
 export const runtime = "nodejs";
 
