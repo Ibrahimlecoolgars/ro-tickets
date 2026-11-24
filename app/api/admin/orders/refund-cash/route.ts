@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { authorizeAdminPermission } from "@/lib/admin-permissions";
 import { prisma } from "@/lib/prisma";
+import { recordPlatformFeeReversalForRefundedOrder } from "@/lib/finance/platform-fees";
 
 export const runtime = "nodejs";
 
@@ -39,6 +40,7 @@ export async function POST(request: Request) {
       await tx.ticket.updateMany({ where: { orderId: order.id, status: "VALID" }, data: { status: "REFUNDED" } });
       await tx.payment.update({ where: { id: order.payment.id }, data: { status: "REFUNDED", verifiedAt: new Date() } });
       await tx.order.update({ where: { id: order.id }, data: { status: "REFUNDED" } });
+      await recordPlatformFeeReversalForRefundedOrder(tx, order.id);
       await tx.auditLog.create({
         data: { actorId: access.user.id, action: "CASH_REFUND_RECORDED", entityType: "Order", entityId: order.id, metadata: { reference: order.reference, amount: order.total, currency: order.currency, reason } },
       });
