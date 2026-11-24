@@ -1,6 +1,6 @@
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const PHONE_PATTERN = /^\\+[1-9]\\d{7,14}$/;
-const EMAIL_PATTERN = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const PHONE_PATTERN = /^\+[1-9]\d{7,14}$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Validate and normalize a cash-sale request before any database work.
@@ -71,7 +71,7 @@ export function parseCashSaleInput(value) {
       requestId,
       customer: { phoneE164, fullName, email },
       items,
-      reference: `RT-${requestId}`,
+      reference: \`RT-\${requestId}\`,
     },
   };
 }
