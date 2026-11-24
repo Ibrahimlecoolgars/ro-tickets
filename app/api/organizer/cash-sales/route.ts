@@ -8,7 +8,6 @@ import { parseCashSaleInput } from "@/src/lib/cash-sale-input.mjs";
 
 export const runtime = "nodejs";
 
-type SaleLine = { ticketTypeId: string; quantity: number };
 type LockedTicketType = {
   id: string;
   name: string;
@@ -48,7 +47,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: message }, { status: 400 });
   }
 
-  const { eventId, requestId, customer, items: lines, reference } = parsed.value;
+  const { eventId, customer, items: lines, reference } = parsed.value;
   const { phoneE164, fullName, email } = customer;
 
   const existingOrder = await prisma.order.findUnique({
