@@ -81,3 +81,35 @@ export async function recordPlatformFeeForPaidOrder(
 
   return { ticketCount, feePerTicket, amount, currency: order.currency };
 }
+
+
+/**
+ * Writes an immutable reversal for a previously recorded platform fee.
+ * Legacy orders without a charge are intentionally left untouched.
+ */
+export async function recordPlatformFeeReversalForRefundedOrder(
+  tx: Prisma.TransactionClient,
+  orderId: string,
+) {
+  const charge = await tx.platformLedgerEntry.findUnique({
+    where: { idempotencyKey: `platform-fee:charge:${orderId}` },
+  });
+  if (!charge) return { reversed: false };
+
+  await tx.platformLedgerEntry.createMany({
+    data: [{
+      type: "REVERSAL",
+      orderId: charge.orderId,
+      eventId: charge.eventId,
+      organizerId: charge.organizerId,
+      ticketCount: charge.ticketCount,
+      feePerTicket: charge.feePerTicket,
+      amount: charge.amount,
+      currency: charge.currency,
+      idempotencyKey: `platform-fee:reversal:${orderId}`,
+    }],
+    skipDuplicates: true,
+  });
+
+  return { reversed: true, amount: charge.amount, currency: charge.currency };
+}
