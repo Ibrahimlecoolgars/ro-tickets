@@ -23,6 +23,14 @@ export async function POST(request: Request) {
 
   try {
     const outcome = await prisma.$transaction(async (tx) => {
+      // Acquire the row lock before reading mutable order/payment state. This
+      // prevents concurrent confirmations/cancellations from acting on a stale
+      // snapshot fetched before the lock was granted.
+      const lockedOrder = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "Order" WHERE "id" = ${input.orderId as string} FOR UPDATE
+      `;
+      if (!lockedOrder.length) return { kind: "not-found" as const };
+
       const order = await tx.order.findUnique({
         where: { id: input.orderId as string },
         include: { payment: true, items: { include: { ticketType: { include: { event: { select: { id: true, title: true, organizerId: true } } } } } } },
@@ -35,7 +43,6 @@ export async function POST(request: Request) {
       if (order.status !== "PENDING" || order.payment.status !== "PENDING") return { kind: "not-pending" as const };
 
       const now = new Date();
-      await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${order.id} FOR UPDATE`;
       if (!order.expiresAt || order.expiresAt <= now) {
         await tx.order.update({ where: { id: order.id }, data: { status: "FAILED" } });
         await tx.payment.update({ where: { id: order.payment.id }, data: { status: "EXPIRED" } });
