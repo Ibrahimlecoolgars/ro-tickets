@@ -27,8 +27,8 @@ export function AppNavigation({ items, userName, role }: { items: NavigationItem
           <span className="text-violet-700">RO</span> TICKETS<span className="text-orange-500">.</span>
         </Link>
         <nav aria-label="Navigation principale" className="order-3 -mx-3 flex w-[calc(100%+1.5rem)] min-w-0 snap-x snap-mandatory items-center gap-1 overflow-x-auto overscroll-x-contain px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:order-2 sm:mx-0 sm:w-auto sm:flex-1 sm:justify-center sm:overflow-visible sm:px-0 sm:pb-0">
-          {items.map((item, index) => {
-            const Icon = icons[index % icons.length];
+          {items.map((item) => {
+            const Icon = navigationIcon(item);
             const active = pathname === item.href || (item.href !== "/organizer" && pathname.startsWith(item.href + "/"));
             return (
               <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined}

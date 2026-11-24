@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { authorizeApiRole } from "@/lib/auth-guard";
+import { authorizeAdminPermission } from "@/lib/admin-permissions";
 import { prisma } from "@/lib/prisma";
+import { recordPlatformFeeReversalForRefundedOrder } from "@/src/lib/finance/platform-fees";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  const access = await authorizeApiRole(["ADMIN"], request);
+  const access = await authorizeAdminPermission("REFUNDS_MANAGE", request);
   if ("response" in access) return access.response;
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Requête invalide." }, { status: 400 }); }
@@ -39,6 +40,7 @@ export async function POST(request: Request) {
       await tx.ticket.updateMany({ where: { orderId: order.id, status: "VALID" }, data: { status: "REFUNDED" } });
       await tx.payment.update({ where: { id: order.payment.id }, data: { status: "REFUNDED", verifiedAt: new Date() } });
       await tx.order.update({ where: { id: order.id }, data: { status: "REFUNDED" } });
+      await recordPlatformFeeReversalForRefundedOrder(tx, order.id);
       await tx.auditLog.create({
         data: { actorId: access.user.id, action: "CASH_REFUND_RECORDED", entityType: "Order", entityId: order.id, metadata: { reference: order.reference, amount: order.total, currency: order.currency, reason } },
       });

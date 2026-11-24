@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { authorizeApiRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { createTicketCode, hashTicketCode } from "@/lib/ticket-code";
+import { recordPlatformFeeForPaidOrder } from "@/src/lib/finance/platform-fees";
 
 export const runtime = "nodejs";
 
@@ -195,6 +196,7 @@ export async function POST(request: Request) {
         }
       }
       await tx.ticket.createMany({ data: tickets });
+      await recordPlatformFeeForPaidOrder(tx, order.id);
       await tx.auditLog.create({
         data: {
           actorId: access.user.id,

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import type { AdminPermissionCode } from "@prisma/client";
+import { hasAdminPermission } from "@/lib/admin-permission-check.mjs";
 
 async function getAdminContext(request?: Request) {
   if (request && !["GET", "HEAD"].includes(request.method)) {
@@ -41,7 +42,7 @@ export async function authorizeAdminPermission(permission: AdminPermissionCode, 
     where: { userId_permission: { userId: context.user.id, permission } },
     select: { revokedAt: true },
   });
-  if (!grant || grant.revokedAt) {
+  if (!hasAdminPermission(context.isSuperAdmin, grant)) {
     return { response: NextResponse.json({ error: "Permission administrative insuffisante." }, { status: 403 }) } as const;
   }
   return { user: context.user } as const;
