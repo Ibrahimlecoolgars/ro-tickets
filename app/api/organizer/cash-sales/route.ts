@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { authorizeApiRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { createTicketCode, hashTicketCode } from "@/lib/ticket-code";
-import { recordPlatformFeeForPaidOrder } from "@/lib/finance/platform-fees";
+import { recordPlatformFeeForPaidOrder } from "@/src/lib/finance/platform-fees";
 
 export const runtime = "nodejs";
 
