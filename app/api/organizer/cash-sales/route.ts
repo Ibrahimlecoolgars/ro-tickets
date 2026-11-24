@@ -4,6 +4,7 @@ import { authorizeApiRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { createTicketCode, hashTicketCode } from "@/lib/ticket-code";
 import { recordPlatformFeeForPaidOrder } from "@/src/lib/finance/platform-fees";
+import { parseCashSaleInput } from "@/src/lib/cash-sale-input.mjs";
 
 export const runtime = "nodejs";
 
@@ -36,55 +37,20 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
   }
-  if (!body || typeof body !== "object") {
-    return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
+
+  const parsed = parseCashSaleInput(body);
+  if (!parsed.ok) {
+    const message = parsed.error === "CUSTOMER_INVALID"
+      ? "Vérifie le nom, le téléphone E.164 et l’adresse e-mail."
+      : parsed.error === "ITEM_INVALID"
+        ? "Vérifie les tarifs et les quantités."
+        : "Informations de vente incomplètes.";
+    return NextResponse.json({ error: message }, { status: 400 });
   }
 
-  const input = body as Record<string, unknown>;
-  const eventId = input.eventId;
-  const confirmation = input.cashReceived;
-  const customer = input.customer;
-  const rawLines = input.items;
-  const requestId = input.requestId;
-  if (
-    typeof eventId !== "string" || !eventId || confirmation !== true ||
-    typeof requestId !== "string" || !/^[0-9a-f-]{36}$/i.test(requestId) ||
-    !customer || typeof customer !== "object" || !Array.isArray(rawLines) ||
-    rawLines.length < 1 || rawLines.length > 20
-  ) {
-    return NextResponse.json({ error: "Informations de vente incomplètes." }, { status: 400 });
-  }
+  const { eventId, requestId, customer, items: lines, reference } = parsed.value;
+  const { phoneE164, fullName, email } = customer;
 
-  const customerInput = customer as Record<string, unknown>;
-  const phoneE164 = typeof customerInput.phoneE164 === "string" ? customerInput.phoneE164.trim() : "";
-  const fullName = typeof customerInput.fullName === "string" ? customerInput.fullName.trim() : "";
-  const email = typeof customerInput.email === "string" ? customerInput.email.trim().toLowerCase() : "";
-  if (
-    !/^\+[1-9]\d{7,14}$/.test(phoneE164) || fullName.length > 120 ||
-    email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-  ) {
-    return NextResponse.json({ error: "Vérifie le nom, le téléphone E.164 et l’adresse e-mail." }, { status: 400 });
-  }
-
-  const lines: SaleLine[] = [];
-  const seen = new Set<string>();
-  for (const raw of rawLines) {
-    if (!raw || typeof raw !== "object") {
-      return NextResponse.json({ error: "Une ligne de vente est invalide." }, { status: 400 });
-    }
-    const line = raw as Record<string, unknown>;
-    if (
-      typeof line.ticketTypeId !== "string" || !line.ticketTypeId ||
-      !Number.isSafeInteger(line.quantity) || Number(line.quantity) < 1 || Number(line.quantity) > 20 ||
-      seen.has(line.ticketTypeId)
-    ) {
-      return NextResponse.json({ error: "Vérifie les tarifs et les quantités." }, { status: 400 });
-    }
-    seen.add(line.ticketTypeId);
-    lines.push({ ticketTypeId: line.ticketTypeId, quantity: Number(line.quantity) });
-  }
-
-  const reference = `RT-${requestId}`;
   const existingOrder = await prisma.order.findUnique({
     where: { reference },
     select: { userId: true, total: true, currency: true },
