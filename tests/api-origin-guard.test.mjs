@@ -32,9 +32,12 @@ test("does not apply mutation-origin rejection to safe methods", () => {
   }
 });
 
-test("compares normalized origins rather than URL paths", () => {
+test("normalizes configured URL paths and default ports when comparing origins", () => {
   const request = new Request("https://tickets.example.com/api/admin/orders/cancel", {
-    method: "POST", headers: { origin: "https://tickets.example.com/" },
+    method: "POST", headers: { origin: "https://tickets.example.com" },
   });
-  assert.equal(isAllowedMutationOrigin(request, appUrl), true);
+  assert.equal(
+    isAllowedMutationOrigin(request, "https://tickets.example.com:443/base-path/"),
+    true
+  );
 });
