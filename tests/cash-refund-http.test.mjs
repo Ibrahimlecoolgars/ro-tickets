@@ -175,8 +175,8 @@ test("records one cash refund, restores grouped stock, invalidates tickets and w
   assert.deepEqual(harness.calls.stock, [{ id: "type-a", quantity: 2 }, { id: "type-b", quantity: 1 }]);
   assert.deepEqual(harness.calls.reversals, ["order-1"]);
   assert.equal(harness.calls.audits.length, 1);
-  assert.equal(harness.calls.audits[0].data.action, "CASH_REFUND_RECORDED");
-  assert.equal(harness.calls.audits[0].data.actorId, "admin-1");
+  assert.equal(harness.calls.audits[0].action, "CASH_REFUND_RECORDED");
+  assert.equal(harness.calls.audits[0].actorId, "admin-1");
   assert.equal(harness.calls.transactionOptions[0].isolationLevel, "Serializable");
 });
 
