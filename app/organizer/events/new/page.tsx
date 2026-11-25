@@ -86,7 +86,7 @@ export default function NewEventPage() {
       !form.title.trim() ||
       !form.city.trim() ||
       !form.venue.trim() ||
-      !/^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(form.date) ||
+      !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(form.date) ||
       !form.description.trim()
     ) {
       setError("Complète tous les champs obligatoires.");
@@ -159,6 +159,21 @@ export default function NewEventPage() {
   const input = "mt-2 block w-full min-w-0 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-[15px] text-slate-900 shadow-[0_1px_2px_rgba(16,17,38,0.03)] outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10";
   const label = "block text-[13px] font-semibold tracking-[.01em] text-slate-700";
 
+  const sections = [
+    { label: "Informations", complete: Boolean(form.title.trim() && form.city.trim() && form.venue.trim() && form.date) },
+    { label: "Tarifs", complete: ticketTiers.length > 0 && ticketTiers.every((tier) => tier.name.trim() && tier.price !== "" && Number.isSafeInteger(Number(tier.price)) && Number(tier.price) >= 0 && tier.quantity !== "" && Number.isSafeInteger(Number(tier.quantity)) && Number(tier.quantity) > 0) },
+    { label: "Description", complete: Boolean(form.description.trim()) },
+  ];
+  const completedSections = sections.filter((section) => section.complete).length;
+  const completionPercent = Math.round((completedSections / sections.length) * 100);
+  const totalQuota = ticketTiers.reduce((sum, tier) => sum + (Number(tier.quantity) > 0 ? Number(tier.quantity) : 0), 0);
+  const potentialRevenue = ticketTiers.reduce((sum, tier) => {
+    const price = Number(tier.price);
+    const quantity = Number(tier.quantity);
+    return Number.isSafeInteger(price) && price >= 0 && Number.isSafeInteger(quantity) && quantity > 0 ? sum + price * quantity : sum;
+  }, 0);
+  const formatFcfa = (amount: number) => `${amount.toLocaleString("fr-FR")} F CFA`;
+
   if (sent) {
     return (
       <main className="min-h-screen bg-[#f5f5fa] px-4 py-10 sm:px-6">
@@ -191,6 +206,23 @@ export default function NewEventPage() {
               </div>
               <h1 className="mt-4 text-3xl font-black tracking-[-.04em] text-[#111326] sm:text-4xl">Créer un événement<span className="text-[#ff713d]">.</span></h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500 sm:text-base">Renseigne les informations de ton événement. Il sera envoyé à notre équipe pour validation avant sa mise en ligne.</p>
+              <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-label={`Formulaire complété à ${completionPercent} pour cent`}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-sm font-bold text-[#111326]">Préparation de ton événement</p>
+                  <p className="text-xs font-bold tabular-nums text-violet-700">{completedSections}/3 étapes · {completionPercent}%</p>
+                </div>
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
+                  <div className="h-full rounded-full bg-violet-600 transition-all duration-300" style={{ width: `${completionPercent}%` }} />
+                </div>
+                <div className="mt-4 grid grid-cols-3 gap-2">
+                  {sections.map((section, index) => (
+                    <div key={section.label} className="flex min-w-0 items-center gap-2 text-[11px] font-semibold">
+                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${section.complete ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{section.complete ? "✓" : String(index + 1).padStart(2, "0")}</span>
+                      <span className={section.complete ? "truncate text-emerald-700" : "truncate text-slate-500"}>{section.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
 
             <form onSubmit={submit} className="space-y-5">
@@ -309,7 +341,12 @@ export default function NewEventPage() {
               <p className="mt-1 text-xs text-white/40">{form.venue || "Lieu de l'événement"}</p>
               <div className="my-6 h-px bg-white/10" />
               <div className="flex items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-widest text-white/40">À partir de</p><p className="mt-1 text-2xl font-black">{ticketTiers[0]?.price ? Number(ticketTiers[0].price).toLocaleString("fr-FR") + " F" : "—"}</p></div><p className="text-right text-xs text-white/50">{ticketTiers.reduce((sum, tier) => sum + (Number(tier.quantity) || 0), 0).toLocaleString("fr-FR")} billets</p></div>
-              <p className="mt-6 text-[11px] leading-5 text-white/40">L'aperçu se met à jour pendant que tu complètes le formulaire.</p>
+              <div className="mt-5 rounded-2xl border border-white/10 bg-white/[.05] p-4">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-white/40">Potentiel brut si tous les billets sont vendus</p>
+                <p className="mt-2 text-xl font-black text-[#d9f36a]">{formatFcfa(potentialRevenue)}</p>
+                <p className="mt-1 text-[10px] leading-4 text-white/40">Estimation indicative, avant frais et commissions. Ce n'est pas un chiffre d'affaires encaissé.</p>
+              </div>
+              <p className="mt-5 text-[11px] leading-5 text-white/40">L'aperçu se met à jour pendant que tu complètes le formulaire.</p>
             </div>
           </aside>
         </div>
