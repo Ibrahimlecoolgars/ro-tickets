@@ -183,6 +183,33 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true, ...result }, { status: 201 });
   } catch (error) {
+    // A concurrent retry can win the unique Order.reference constraint after
+    // both requests pass the initial lookup. Recover the committed order rather
+    // than returning a false failure for a sale that was already recorded.
+    const prismaCode =
+      error && typeof error === "object" && "code" in error
+        ? (error as { code?: unknown }).code
+        : undefined;
+    if (prismaCode === "P2002") {
+      const concurrentOrder = await prisma.order.findUnique({
+        where: { reference },
+        select: { userId: true, total: true, currency: true },
+      });
+      if (concurrentOrder) {
+        if (concurrentOrder.userId !== access.user.id && access.user.role !== "ADMIN") {
+          return NextResponse.json({ error: "Accès refusé." }, { status: 403 });
+        }
+        return NextResponse.json({
+          ok: true,
+          reference,
+          total: concurrentOrder.total,
+          currency: concurrentOrder.currency,
+          statusUrl: `/checkout/status?reference=${encodeURIComponent(reference)}`,
+          alreadyRecorded: true,
+        });
+      }
+    }
+
     const code = error instanceof Error ? error.message : "";
     if (["EVENT_UNAVAILABLE", "TICKET_TYPE_UNAVAILABLE", "TICKETS_UNAVAILABLE"].includes(code)) {
       return NextResponse.json({ error: "Événement ou billets indisponibles aux quantités demandées." }, { status: 409 });
