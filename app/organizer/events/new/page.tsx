@@ -166,7 +166,6 @@ export default function NewEventPage() {
   ];
   const completedSections = sections.filter((section) => section.complete).length;
   const completionPercent = Math.round((completedSections / sections.length) * 100);
-  const totalQuota = ticketTiers.reduce((sum, tier) => sum + (Number(tier.quantity) > 0 ? Number(tier.quantity) : 0), 0);
   const potentialRevenue = ticketTiers.reduce((sum, tier) => {
     const price = Number(tier.price);
     const quantity = Number(tier.quantity);
