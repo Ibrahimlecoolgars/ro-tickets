@@ -71,7 +71,7 @@ export function parseCashSaleInput(value) {
       requestId,
       customer: { phoneE164, fullName, email },
       items,
-      reference: \`RT-\${requestId}\`,
+      reference: `RT-${requestId}`,
     },
   };
 }
