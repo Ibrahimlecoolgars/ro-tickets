@@ -51,6 +51,10 @@ export function TicketSelector({
   const [saved, setSaved] = useState(false);
   const [inCart, setInCart] = useState(0);
 
+  const selectedTickets = tickets.filter((ticket) => (quantities[ticket.id] ?? 0) > 0);
+  const selectedCount = selectedTickets.reduce((sum, ticket) => sum + Math.min(quantities[ticket.id] ?? 0, ticket.remaining), 0);
+  const selectedTotal = selectedTickets.reduce((sum, ticket) => sum + ticket.price * Math.min(quantities[ticket.id] ?? 0, ticket.remaining), 0);
+
   useEffect(() => {
     const event = readCart().find((item) => item.slug === slug);
     if (event) {
@@ -96,13 +100,24 @@ export function TicketSelector({
           </div>
         ))}
       </div>
+      <div className="mt-5 rounded-2xl border border-white/10 bg-white/[.05] p-4">
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <span className="text-white/55">Ta sélection</span>
+          <strong className="tabular-nums">{selectedCount} billet{selectedCount > 1 ? "s" : ""}</strong>
+        </div>
+        <div className="mt-3 flex items-end justify-between gap-3">
+          <span className="text-xs font-semibold text-white/45">Total estimé</span>
+          <strong className="text-2xl font-black tabular-nums">{formatPrice(selectedTotal, currency)}</strong>
+        </div>
+        <p className="mt-2 text-[11px] leading-5 text-white/40">Le montant et la disponibilité seront revérifiés au moment du paiement.</p>
+      </div>
       <button
         type="button"
         onClick={persistSelection}
-        disabled={!Object.values(quantities).some((quantity) => quantity > 0)}
-        className="mt-5 w-full rounded-full bg-orange-400 px-6 py-4 text-sm font-black text-[#171019] transition hover:bg-orange-300 disabled:cursor-not-allowed disabled:opacity-40"
+        disabled={selectedCount === 0}
+        className="mt-4 w-full rounded-full bg-orange-400 px-6 py-4 text-sm font-black text-[#171019] transition hover:bg-orange-300 disabled:cursor-not-allowed disabled:opacity-40"
       >
-        {saved ? "Sélection enregistrée" : "Enregistrer ma sélection"}
+        {saved ? "✓ Panier mis à jour" : inCart > 0 ? "Mettre à jour mon panier" : "Ajouter au panier"}
       </button>
       <p aria-live="polite" className="mt-3 text-center text-xs text-white/50">
         {saved
