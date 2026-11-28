@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { authorizeApiRole } from "@/lib/auth-guard";
+import { authorizeAdminPermission } from "@/lib/admin-permissions";
 import { prisma } from "@/lib/prisma";
 import { expireWaveCheckout } from "@/src/lib/payments/wave";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  const access = await authorizeApiRole(["ADMIN"], request);
+  const access = await authorizeAdminPermission("REFUNDS_MANAGE", request);
   if ("response" in access) return access.response;
 
   let body: unknown;

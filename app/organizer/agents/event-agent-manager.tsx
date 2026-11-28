@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ModernSelect } from "@/components/ui/modern-select";
 
 type EventOption = { id: string; title: string; status: string; startsAt: string };
 type Agent = { id: string; createdAt: string; user: { id: string; email: string; fullName: string; role: string } };
@@ -72,9 +73,7 @@ export function EventAgentManager({ events }: { events: EventOption[] }) {
     <section className="mt-8 space-y-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
       <div>
         <label htmlFor="agent-event" className="block text-sm font-bold">Événement</label>
-        <select id="agent-event" value={eventId} onChange={(event) => setEventId(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3">
-          {events.map((event) => <option key={event.id} value={event.id}>{event.title} · {event.status}</option>)}
-        </select>
+        <div className="mt-2"><ModernSelect id="agent-event" value={eventId} onChange={setEventId} ariaLabel="Événement" options={events.map((event) => ({ value: event.id, label: event.title + " · " + event.status }))} /></div>
       </div>
 
       <form onSubmit={assign} className="rounded-2xl bg-violet-50 p-5">

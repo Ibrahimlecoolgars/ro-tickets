@@ -1,5 +1,6 @@
 "use client";
 
+import { ModernSelect } from "@/components/ui/modern-select";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   enqueueOfflineOperation,
@@ -17,8 +18,33 @@ import {
   saveOfflineManifest,
 } from "@/src/lib/offline/queue";
 
+type PhoneCountry = { code: string; name: string; dial: string; flag: string };
+const PHONE_COUNTRIES: PhoneCountry[] = [
+  { code: "SN", name: "Sénégal", dial: "+221", flag: "🇸🇳" },
+  { code: "GN", name: "Guinée", dial: "+224", flag: "🇬🇳" },
+  { code: "CI", name: "Côte d’Ivoire", dial: "+225", flag: "🇨🇮" },
+  { code: "ML", name: "Mali", dial: "+223", flag: "🇲🇱" },
+  { code: "GM", name: "Gambie", dial: "+220", flag: "🇬🇲" },
+  { code: "MR", name: "Mauritanie", dial: "+222", flag: "🇲🇷" },
+  { code: "BF", name: "Burkina Faso", dial: "+226", flag: "🇧🇫" },
+  { code: "NE", name: "Niger", dial: "+227", flag: "🇳🇪" },
+  { code: "TG", name: "Togo", dial: "+228", flag: "🇹🇬" },
+  { code: "BJ", name: "Bénin", dial: "+229", flag: "🇧🇯" },
+  { code: "NG", name: "Nigeria", dial: "+234", flag: "🇳🇬" },
+  { code: "GH", name: "Ghana", dial: "+233", flag: "🇬🇭" },
+  { code: "LR", name: "Liberia", dial: "+231", flag: "🇱🇷" },
+  { code: "SL", name: "Sierra Leone", dial: "+232", flag: "🇸🇱" },
+  { code: "GW", name: "Guinée-Bissau", dial: "+245", flag: "🇬🇼" },
+  { code: "FR", name: "France", dial: "+33", flag: "🇫🇷" },
+  { code: "US", name: "États-Unis", dial: "+1", flag: "🇺🇸" },
+  { code: "GB", name: "Royaume-Uni", dial: "+44", flag: "🇬🇧" },
+  { code: "MA", name: "Maroc", dial: "+212", flag: "🇲🇦" },
+  { code: "CM", name: "Cameroun", dial: "+237", flag: "🇨🇲" },
+];
+
 type EventOption = { id: string; title: string; city: string; startsAt: string };
 type Outcome = { ok: boolean; message: string; checkedInAt?: string; provisional?: boolean };
+type PhoneTicket = { id: string; status: string; checkedInAt: string | null; ticketType: string; reference: string; customerName: string };
 type DeviceListItem = { id: string; eventId: string | null; label: string; lastSyncAt: string | null; createdAt: string };
 type QueuedCheckIn = QueuedOfflineOperation & { payload: { deviceId: string; ticketCodeHash: string } };
 
@@ -26,6 +52,22 @@ function isCheckIn(operation: QueuedOfflineOperation): operation is QueuedCheckI
   return operation.operationType === "CHECK_IN" &&
     typeof operation.payload.deviceId === "string" &&
     typeof operation.payload.ticketCodeHash === "string";
+}
+
+function normalizePhoneInput(raw: string, selectedCountry: PhoneCountry) {
+  const trimmed = raw.trim();
+  const international = trimmed.startsWith("+") || trimmed.startsWith("00");
+  if (international) {
+    const digits = trimmed.replace(/\D/g, "").replace(/^00/, "");
+    const country = [...PHONE_COUNTRIES].sort((a, b) => b.dial.length - a.dial.length)
+      .find((item) => digits.startsWith(item.dial.slice(1)));
+    if (country) return { countryCode: country.code, local: digits.slice(country.dial.length - 1) };
+  }
+  let local = trimmed.replace(/\D/g, "");
+  const dialDigits = selectedCountry.dial.slice(1);
+  if (local.startsWith(dialDigits) && local.length > 9) local = local.slice(dialDigits.length);
+  if (local.startsWith("0") && local.length > 9) local = local.slice(1);
+  return { countryCode: selectedCountry.code, local };
 }
 
 async function hashToken(token: string) {
@@ -36,6 +78,13 @@ async function hashToken(token: string) {
 export function CheckInForm({ events }: { events: EventOption[] }) {
   const [eventId, setEventId] = useState(events[0]?.id ?? "");
   const [token, setToken] = useState("");
+  const [mode, setMode] = useState<"QR" | "PHONE">("QR");
+  const [phone, setPhone] = useState("");
+  const [phoneCountry, setPhoneCountry] = useState("SN");
+  const [phoneTickets, setPhoneTickets] = useState<PhoneTicket[]>([]);
+  const [phoneSearched, setPhoneSearched] = useState(false);
+  const [phoneBusy, setPhoneBusy] = useState(false);
+  const [phoneMessage, setPhoneMessage] = useState("");
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [busy, setBusy] = useState(false);
   const [online, setOnline] = useState(true);
@@ -244,6 +293,57 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
     setToken("");
   }
 
+  async function lookupByPhone(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const country = PHONE_COUNTRIES.find((item) => item.code === phoneCountry) ?? PHONE_COUNTRIES[0];
+    const normalized = normalizePhoneInput(phone, country);
+    if (!eventId || normalized.local.length < 6 || phoneBusy || !online) return;
+    setPhoneBusy(true);
+    setPhoneMessage("");
+    setPhoneTickets([]);
+    setPhoneSearched(false);
+    try {
+      const response = await fetch("/api/organizer/check-in/phone", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ eventId, phone: country.dial + normalized.local, action: "LOOKUP" }),
+        cache: "no-store",
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Recherche impossible.");
+      const tickets = Array.isArray(payload.tickets) ? payload.tickets as PhoneTicket[] : [];
+      setPhoneTickets(tickets);
+      setPhoneSearched(true);
+      setPhoneMessage(tickets.length ? `${tickets.length} billet(s) retrouvé(s) pour ce numéro.` : "Aucun billet payé trouvé pour ce numéro et cet événement.");
+    } catch (cause) {
+      setPhoneMessage(cause instanceof Error ? cause.message : "Recherche impossible.");
+    } finally { setPhoneBusy(false); }
+  }
+
+  async function checkInPhoneTicket(ticket: PhoneTicket) {
+    const country = PHONE_COUNTRIES.find((item) => item.code === phoneCountry) ?? PHONE_COUNTRIES[0];
+    const normalized = normalizePhoneInput(phone, country);
+    if (phoneBusy || !online || ticket.status !== "VALID") return;
+    setPhoneBusy(true);
+    setPhoneMessage("");
+    try {
+      const response = await fetch("/api/organizer/check-in/phone", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ eventId, phone: country.dial + normalized.local, ticketId: ticket.id, action: "CHECK_IN" }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || payload.error || "Contrôle impossible.");
+      setPhoneTickets((current) => current.map((item) => item.id === ticket.id ? { ...item, status: "USED", checkedInAt: new Date().toISOString() } : item));
+      setPhoneMessage(payload.message || "Billet contrôlé avec succès.");
+    } catch (cause) {
+      setPhoneMessage(cause instanceof Error ? cause.message : "Contrôle impossible.");
+      if (cause instanceof Error && cause.message.includes("déjà été contrôlé")) {
+        setPhoneTickets((current) => current.map((item) => item.id === ticket.id ? { ...item, status: "USED" } : item));
+      }
+    } finally { setPhoneBusy(false); }
+  }
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!eventId || !token.trim() || busy) return;
@@ -287,20 +387,25 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
   }
 
   return (
-    <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-      <div className={`rounded-xl p-4 text-sm font-semibold ${online ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-950"}`} role="status">
+    <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <div className={`rounded-xl px-4 py-3 text-sm font-semibold ${online ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-950"}`} role="status">
         {online ? "En ligne · les contrôles sont confirmés immédiatement." : "Hors ligne · seuls les billets du manifeste téléchargé peuvent être reconnus; les contrôles resteront provisoires jusqu’à la synchronisation."}
       </div>
 
-      <div className="mt-4 rounded-2xl border border-violet-200 bg-violet-50 p-4">
-        <p className="font-black text-violet-950">Préparer le contrôle hors ligne</p>
-        <p className="mt-1 text-sm leading-5 text-violet-900">Télécharge les empreintes des billets valides et paies de cet événement. Le manifeste expire après 24 h.</p>
-        <p className="mt-2 text-xs leading-5 text-violet-900">La clé d’accès et le manifeste sont conservés dans le navigateur. Utilise un appareil contrôlé par ton équipe et révoque-le après l’événement.</p>
-        <button type="button" onClick={() => void prepareOffline()} disabled={!online || preparing || !eventId} className="mt-3 rounded-xl bg-violet-800 px-4 py-3 text-sm font-black text-white disabled:opacity-50">
-          {preparing ? "Téléchargement…" : "Autoriser cet appareil et télécharger"}
-        </button>
-        {preparation && <p className="mt-3 text-sm font-semibold text-emerald-900">{preparation} <a href="/offline-checkin.html" className="underline">Ouvrir l’écran de contrôle autonome</a></p>}
-      </div>
+      <details className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 text-sm font-bold text-slate-800">
+          <span>Préparer un appareil pour le contrôle hors ligne</span>
+          <span className="text-violet-700">＋</span>
+        </summary>
+        <div className="border-t border-slate-200 bg-white p-4">
+          <p className="text-sm leading-6 text-slate-600">Télécharge les empreintes des billets valides et payés de cet événement. Le manifeste expire après 24 h.</p>
+          <p className="mt-2 text-xs leading-5 text-slate-500">La clé d’accès et le manifeste sont conservés dans ce navigateur. Utilise un appareil contrôlé par ton équipe et révoque-le après l’événement.</p>
+          <button type="button" onClick={() => void prepareOffline()} disabled={!online || preparing || !eventId} className="mt-4 w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white transition hover:bg-slate-700 disabled:opacity-50 sm:w-auto">
+            {preparing ? "Téléchargement…" : "Autoriser cet appareil et télécharger"}
+          </button>
+          {preparation && <p className="mt-3 text-sm font-semibold text-emerald-900">{preparation} <a href="/offline-checkin.html" className="underline">Ouvrir l’écran autonome</a></p>}
+        </div>
+      </details>
 
       {devices.length > 0 && <div className="mt-4 space-y-2">
         {devices.map((device) => <div key={device.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-4 py-3 text-sm">
@@ -319,20 +424,73 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
       </div>}
       {syncMessages.map((message, index) => <p key={`${index}-${message}`} role="status" className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">{message}</p>)}
 
-      <form onSubmit={submit} className="mt-6">
+      <div className="mt-6">
         <label htmlFor="event" className="block text-sm font-bold">Événement</label>
-        <select id="event" value={eventId} onChange={(event) => { setEventId(event.target.value); setOutcome(null); }} className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3" required>
-          {events.map((event) => <option key={event.id} value={event.id}>{event.title} · {event.city}</option>)}
-        </select>
+        <div className="mt-2"><ModernSelect value={eventId} onChange={(value) => { setEventId(value); setOutcome(null); setPhoneTickets([]); setPhoneSearched(false); setPhoneMessage(""); }} ariaLabel="Événement" options={events.map((event) => ({ value: event.id, label: event.title + " · " + event.city }))} /></div>
 
-        <label htmlFor="ticket-code" className="mt-6 block text-sm font-bold">Code QR du billet</label>
-        <input id="ticket-code" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={512} placeholder="Scanne le QR ou saisis son code" className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-4 font-mono text-lg outline-none focus:border-violet-600 focus:ring-2 focus:ring-violet-100" required />
-        <p className="mt-2 text-xs leading-5 text-slate-500">Un scanner QR Bluetooth qui saisit le contenu comme un clavier peut être utilisé avec ce champ.</p>
+        <div className="mt-6 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
+          <button type="button" onClick={() => setMode("QR")} className={`rounded-lg px-3 py-3 text-sm font-bold transition ${mode === "QR" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>Scanner un QR</button>
+          <button type="button" onClick={() => setMode("PHONE")} className={`rounded-lg px-3 py-3 text-sm font-bold transition ${mode === "PHONE" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>Rechercher par téléphone</button>
+        </div>
 
-        <button type="submit" disabled={busy || !token.trim()} className="mt-6 w-full rounded-full bg-violet-700 px-6 py-4 text-sm font-black text-white disabled:opacity-50">
-          {busy ? "Vérification…" : online ? "Vérifier et contrôler le billet" : "Vérifier localement et enregistrer provisoirement"}
-        </button>
-      </form>
+        {mode === "QR" ? (
+          <form onSubmit={submit} className="mt-5">
+            <label htmlFor="ticket-code" className="block text-sm font-bold">Code QR du billet</label>
+            <input id="ticket-code" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={512} placeholder="Scanne le QR ou saisis son code" className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-4 font-mono text-lg outline-none focus:border-violet-600 focus:ring-2 focus:ring-violet-100" required />
+            <p className="mt-2 text-xs leading-5 text-slate-500">Un scanner QR Bluetooth qui saisit le contenu comme un clavier peut être utilisé avec ce champ.</p>
+            <button type="submit" disabled={busy || !token.trim()} className="mt-6 w-full rounded-full bg-violet-700 px-6 py-4 text-sm font-black text-white disabled:opacity-50">
+              {busy ? "Vérification…" : online ? "Vérifier et contrôler le billet" : "Vérifier localement et enregistrer provisoirement"}
+            </button>
+          </form>
+        ) : (
+          <div className="mt-5">
+            <form onSubmit={lookupByPhone}>
+              <label htmlFor="buyer-phone" className="block text-sm font-bold">Numéro utilisé lors de l'achat</label>
+              <div className="mt-2 flex min-w-0 items-stretch overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition focus-within:border-violet-400 focus-within:ring-4 focus-within:ring-violet-500/10">
+                <div className="w-[148px] shrink-0 border-r border-slate-100 p-1.5">
+                  <ModernSelect compact ariaLabel="Indicatif du pays" value={phoneCountry} onChange={setPhoneCountry} options={PHONE_COUNTRIES.map((country) => ({ value: country.code, label: country.flag + "  " + country.dial }))} className="h-full border-0 bg-slate-50 shadow-none hover:bg-slate-100 focus:ring-0" />
+                </div>
+                <input id="buyer-phone" type="tel" inputMode="tel" autoComplete="tel-national" value={phone} onChange={(event) => {
+                  const value = event.target.value;
+                  const country = PHONE_COUNTRIES.find((item) => item.code === phoneCountry) ?? PHONE_COUNTRIES[0];
+                  const normalized = normalizePhoneInput(value, country);
+                  if (normalized.countryCode !== phoneCountry) setPhoneCountry(normalized.countryCode);
+                  setPhone(normalized.local);
+                }} maxLength={24} placeholder="77 123 45 67" className="min-w-0 flex-1 bg-transparent px-4 py-4 text-base font-semibold tracking-wide text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-300" required />
+              </div>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs leading-5 text-slate-500">Le Sénégal 🇸🇳 (+221) est sélectionné par défaut. Un indicatif international saisi ou collé est détecté automatiquement.</p>
+                <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-bold text-violet-700">{(PHONE_COUNTRIES.find((item) => item.code === phoneCountry) ?? PHONE_COUNTRIES[0]).dial} · {(PHONE_COUNTRIES.find((item) => item.code === phoneCountry) ?? PHONE_COUNTRIES[0]).name}</span>
+              </div>
+              <p className="mt-2 text-xs leading-5 text-slate-500">La recherche vérifie uniquement les billets payés de l'événement sélectionné.</p>
+              <button type="submit" disabled={phoneBusy || normalizePhoneInput(phone, PHONE_COUNTRIES.find((item) => item.code === phoneCountry) ?? PHONE_COUNTRIES[0]).local.length < 6 || !online} className="mt-4 w-full rounded-xl bg-gradient-to-r from-violet-700 to-indigo-600 px-5 py-3.5 text-sm font-black text-white shadow-lg shadow-violet-700/15 transition hover:from-violet-800 hover:to-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">
+                {phoneBusy ? "Recherche…" : "Rechercher les achats"}
+              </button>
+              {!online && <p className="mt-2 text-xs font-semibold text-amber-800">La recherche par téléphone nécessite une connexion Internet. Le mode QR hors ligne reste disponible.</p>}
+            </form>
+
+            {phoneMessage && <p role="status" className={`mt-4 rounded-xl border p-3 text-sm font-bold ${phoneSearched && phoneTickets.length > 0 ? "border-emerald-200 bg-emerald-50 text-emerald-800" : phoneSearched ? "border-amber-200 bg-amber-50 text-amber-900" : phoneMessage.includes("succès") ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-slate-50 text-slate-700"}`}>{phoneMessage}</p>}
+            {phoneSearched && phoneTickets.length > 0 && <div className="mt-4 space-y-3">
+              {phoneTickets.map((ticket, index) => (
+                <div key={ticket.id} className={`overflow-hidden rounded-2xl border bg-white p-4 shadow-sm ${ticket.status === "VALID" ? "border-emerald-200 border-l-4 border-l-emerald-500" : ticket.status === "USED" ? "border-amber-200 border-l-4 border-l-amber-500" : "border-rose-200 border-l-4 border-l-rose-500"}`}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-bold text-slate-900">{ticket.ticketType} · Billet {index + 1}</p>
+                      <p className="mt-1 text-xs text-slate-500">{ticket.customerName} · Commande {ticket.reference}</p>
+                    </div>
+                    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide ${ticket.status === "VALID" ? "bg-emerald-100 text-emerald-800 ring-1 ring-emerald-200" : ticket.status === "USED" ? "bg-amber-100 text-amber-800 ring-1 ring-amber-200" : "bg-rose-100 text-rose-800 ring-1 ring-rose-200"}`}>
+                      <span className={`h-2 w-2 rounded-full ${ticket.status === "VALID" ? "bg-emerald-500" : ticket.status === "USED" ? "bg-amber-500" : "bg-rose-500"}`} />
+                      {ticket.status === "VALID" ? "Prêt à entrer" : ticket.status === "USED" ? "Déjà contrôlé" : ticket.status}
+                    </span>
+                  </div>
+                  {ticket.checkedInAt && <p className="mt-2 text-xs text-slate-500">Contrôlé le {new Date(ticket.checkedInAt).toLocaleString("fr-FR")}</p>}
+                  {ticket.status === "VALID" && <button type="button" disabled={phoneBusy} onClick={() => void checkInPhoneTicket(ticket)} className="mt-4 w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white transition hover:bg-violet-800 disabled:opacity-50">Contrôler ce billet</button>}
+                </div>
+              ))}
+            </div>}
+          </div>
+        )}
+      </div>
 
       {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-800">{error}</p>}
       {outcome && <div aria-live="assertive" className={`mt-5 rounded-2xl p-5 ${outcome.ok ? (outcome.provisional ? "bg-amber-50 text-amber-950" : "bg-emerald-50 text-emerald-900") : "bg-rose-50 text-rose-900"}`}>

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { authorizeApiRole } from "@/lib/auth-guard";
+import { authorizeAdminPermission } from "@/lib/admin-permissions";
 import { prisma } from "@/lib/prisma";
 import { isManagedUserRole } from "@/src/lib/security/roles.mjs";
 
@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ userId: string }> };
 
 export async function PATCH(request: Request, context: RouteContext) {
-  const access = await authorizeApiRole(["ADMIN"], request);
+  const access = await authorizeAdminPermission("USERS_MANAGE", request);
   if ("response" in access) return access.response;
   const { userId } = await context.params;
   if (!userId || userId === access.user.id) {

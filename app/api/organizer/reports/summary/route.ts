@@ -17,6 +17,7 @@ export async function GET(request: Request) {
         amount: (total ?? BigInt(0)).toString(),
       })),
       events: summary.events,
+      dailySales: summary.dailySales,
       generatedAt: summary.generatedAt.toISOString(),
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {

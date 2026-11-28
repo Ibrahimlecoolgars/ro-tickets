@@ -5,6 +5,7 @@ import { authorizeApiRole } from "@/lib/auth-guard";
 import { mkdir, writeFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { parseLocalDateTime, validateTicketSalesWindows } from "@/lib/events/schedule-validation.mjs";
 
 export const runtime = "nodejs";
 
@@ -60,9 +61,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const eventDate = new Date(date);
+    const eventDate = parseLocalDateTime(date);
 
-    if (Number.isNaN(eventDate.getTime())) {
+    if (!eventDate) {
       return NextResponse.json(
         { error: "La date de l’événement est invalide." },
         { status: 400 }
@@ -90,14 +91,14 @@ export async function POST(request: Request) {
         const name = typeof tier.name === "string" ? tier.name.trim() : "";
         const tierPrice = tier.price;
         const tierQuantity = tier.quantity;
-        const start = tier.salesStart === null || tier.salesStart === "" ? null : new Date(String(tier.salesStart));
-        const end = tier.salesEnd === null || tier.salesEnd === "" ? null : new Date(String(tier.salesEnd));
+        const start = tier.salesStart === null || tier.salesStart === "" ? null : parseLocalDateTime(tier.salesStart);
+        const end = tier.salesEnd === null || tier.salesEnd === "" ? null : parseLocalDateTime(tier.salesEnd);
         if (
           !name || name.length > 80 ||
           typeof tierPrice !== "number" || !Number.isSafeInteger(tierPrice) || tierPrice < 0 ||
           typeof tierQuantity !== "number" || !Number.isSafeInteger(tierQuantity) || tierQuantity < 1 ||
-          (start && Number.isNaN(start.getTime())) ||
-          (end && Number.isNaN(end.getTime())) ||
+          (tier.salesStart !== null && tier.salesStart !== "" && !start) ||
+          (tier.salesEnd !== null && tier.salesEnd !== "" && !end) ||
           (start && end && start >= end)
         ) {
           return NextResponse.json({ error: "Vérifie le nom, le prix, la quantité et les dates de vente de chaque tarif." }, { status: 400 });
@@ -109,6 +110,11 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Le prix ou la quantité est invalide." }, { status: 400 });
       }
       ticketTypes = [{ name: "Billet standard", price, quantity, salesStart: null, salesEnd: null }];
+    }
+
+    const scheduleValidation = validateTicketSalesWindows(eventDate, ticketTypes);
+    if (!scheduleValidation.valid) {
+      return NextResponse.json({ error: scheduleValidation.error }, { status: 400 });
     }
 
     const countryCodes: Record<string, string> = {
