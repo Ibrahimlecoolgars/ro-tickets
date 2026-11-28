@@ -2,11 +2,22 @@ name: RO TICKETS CI
 
 on:
   pull_request:
-    branches:
-      - fix/wave-late-payment-reconciliation
   push:
     branches:
-      - hardening/admin-refund-permissions-20261124
+      - main
+      - "feat/**"
+      - "fix/**"
+      - "hardening/**"
+      - "test/**"
+      - "integration/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ro-tickets-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate:
