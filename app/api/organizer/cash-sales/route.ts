@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { createTicketCode, hashTicketCode } from "@/lib/ticket-code";
 import { recordPlatformFeeForPaidOrder } from "@/src/lib/finance/platform-fees";
 import { parseCashSaleInput } from "@/src/lib/cash-sale-input.mjs";
+import { calculateTicketInventory } from "@/src/lib/tickets/inventory.mjs";
 
 export const runtime = "nodejs";
 
@@ -95,11 +96,17 @@ export async function POST(request: Request) {
           where: { ticketTypeId: ticketType.id, order: { status: "PENDING", expiresAt: { gt: new Date() } } },
           _sum: { quantity: true },
         });
-        if (
-          ticketType.quantity - ticketType.sold - (reserved._sum.quantity ?? 0) < line.quantity ||
-          (ticketType.salesStart && ticketType.salesStart > now) ||
-          (ticketType.salesEnd && ticketType.salesEnd <= now)
-        ) throw new Error("TICKETS_UNAVAILABLE");
+        const inventory = calculateTicketInventory({
+          quantity: ticketType.quantity,
+          sold: ticketType.sold,
+          reserved: reserved._sum.quantity ?? 0,
+          salesStart: ticketType.salesStart,
+          salesEnd: ticketType.salesEnd,
+          now,
+        });
+        if (inventory.remaining < line.quantity || !inventory.withinSalesWindow) {
+          throw new Error("TICKETS_UNAVAILABLE");
+        }
         locked.push(ticketType);
       }
 
