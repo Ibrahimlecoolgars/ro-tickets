@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requirePageRole } from "@/lib/auth-guard";
+import { calculateTicketInventory } from "@/src/lib/tickets/inventory.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -89,8 +90,38 @@ export default async function OrganizerEventDetailPage({
 
   if (!event) notFound();
 
+  const inventoryNow = new Date();
+  const reservations = await prisma.orderItem.groupBy({
+    by: ["ticketTypeId"],
+    where: {
+      ticketTypeId: { in: event.ticketTypes.map((tier) => tier.id) },
+      order: { status: "PENDING", expiresAt: { gt: inventoryNow } },
+    },
+    _sum: { quantity: true },
+  });
+  const reservedByTicketType = new Map(
+    reservations.map((reservation) => [reservation.ticketTypeId, reservation._sum.quantity ?? 0])
+  );
+  const inventoryByTicketType = new Map(
+    event.ticketTypes.map((tier) => [
+      tier.id,
+      calculateTicketInventory({
+        quantity: tier.quantity,
+        sold: tier.sold,
+        reserved: reservedByTicketType.get(tier.id) ?? 0,
+        salesStart: tier.salesStart,
+        salesEnd: tier.salesEnd,
+        now: inventoryNow,
+      }),
+    ])
+  );
+
   const sold = event.ticketTypes.reduce((sum, tier) => sum + tier.sold, 0);
   const capacity = event.ticketTypes.reduce((sum, tier) => sum + tier.quantity, 0);
+  const available = event.ticketTypes.reduce(
+    (sum, tier) => sum + (inventoryByTicketType.get(tier.id)?.remaining ?? 0),
+    0
+  );
   const scanned = event.ticketTypes.reduce(
     (sum, tier) => sum + tier.tickets.filter((ticket) => ticket.status === "USED" || ticket.checkedInAt !== null).length,
     0
@@ -178,7 +209,7 @@ export default async function OrganizerEventDetailPage({
         <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
             { label: "Billets vendus", value: sold.toLocaleString("fr-FR") },
-            { label: "Billets disponibles", value: Math.max(capacity - sold, 0).toLocaleString("fr-FR") },
+            { label: "Billets disponibles", value: available.toLocaleString("fr-FR") },
             { label: "Billets contrôlés", value: scanned.toLocaleString("fr-FR") },
             { label: "Taux de contrôle", value: sold ? Math.round((scanned / sold) * 100) + " %" : "0 %" },
           ].map((item) => (
@@ -207,7 +238,7 @@ export default async function OrganizerEventDetailPage({
                     </div>
                     <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-slate-500">
                       <span>{tier.sold.toLocaleString("fr-FR")} vendus</span>
-                      <span>{Math.max(tier.quantity - tier.sold, 0).toLocaleString("fr-FR")} restants / {tier.quantity.toLocaleString("fr-FR")}</span>
+                      <span>{(inventoryByTicketType.get(tier.id)?.remaining ?? 0).toLocaleString("fr-FR")} achetables · {(reservedByTicketType.get(tier.id) ?? 0).toLocaleString("fr-FR")} réservés / {tier.quantity.toLocaleString("fr-FR")}</span>
                     </div>
                     <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
                       <div className="h-full rounded-full bg-violet-600" style={{ width: (tier.quantity ? Math.min(100, tier.sold / tier.quantity * 100) : 0) + "%" }} />

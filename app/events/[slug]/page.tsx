@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { TicketSelector } from "./ticket-selector";
+import { calculateTicketInventory } from "@/src/lib/tickets/inventory.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -48,11 +49,32 @@ export default async function EventPage({
   if (!event) notFound();
 
   const now = new Date();
+  const reservations = await prisma.orderItem.groupBy({
+    by: ["ticketTypeId"],
+    where: {
+      ticketTypeId: { in: event.ticketTypes.map((ticket) => ticket.id) },
+      order: { status: "PENDING", expiresAt: { gt: now } },
+    },
+    _sum: { quantity: true },
+  });
+  const reservedByTicketType = new Map(
+    reservations.map((reservation) => [reservation.ticketTypeId, reservation._sum.quantity ?? 0])
+  );
+  const inventoryByTicketType = new Map(
+    event.ticketTypes.map((ticket) => [
+      ticket.id,
+      calculateTicketInventory({
+        quantity: ticket.quantity,
+        sold: ticket.sold,
+        reserved: reservedByTicketType.get(ticket.id) ?? 0,
+        salesStart: ticket.salesStart,
+        salesEnd: ticket.salesEnd,
+        now,
+      }),
+    ])
+  );
   const availableTicketTypes = event.ticketTypes.filter(
-    (ticket) =>
-      ticket.quantity > ticket.sold &&
-      (!ticket.salesStart || ticket.salesStart <= now) &&
-      (!ticket.salesEnd || ticket.salesEnd > now)
+    (ticket) => inventoryByTicketType.get(ticket.id)?.available
   );
 
   return (
@@ -148,7 +170,7 @@ export default async function EventPage({
                       id: ticket.id,
                       name: ticket.name,
                       price: ticket.price,
-                      remaining: ticket.quantity - ticket.sold,
+                      remaining: inventoryByTicketType.get(ticket.id)!.remaining,
                     }))}
                   />
                 </>

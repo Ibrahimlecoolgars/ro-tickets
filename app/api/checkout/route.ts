@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createCheckoutFingerprint } from "@/src/lib/payments/checkout-fingerprint.mjs";
 import { initiateWaveOrder } from "@/src/lib/payments/checkout-session";
+import { calculateTicketInventory } from "@/src/lib/tickets/inventory.mjs";
 
 export const runtime = "nodejs";
 
@@ -168,8 +169,15 @@ export async function POST(request: Request) {
           where: { ticketTypeId: ticket.id, order: { status: "PENDING", expiresAt: { gt: now } } },
           _sum: { quantity: true },
         });
-        const available = ticket.quantity - ticket.sold - (reserved._sum.quantity ?? 0);
-        if (available < item.quantity || (ticket.salesStart && ticket.salesStart > now) || (ticket.salesEnd && ticket.salesEnd <= now)) {
+        const inventory = calculateTicketInventory({
+          quantity: ticket.quantity,
+          sold: ticket.sold,
+          reserved: reserved._sum.quantity ?? 0,
+          salesStart: ticket.salesStart,
+          salesEnd: ticket.salesEnd,
+          now,
+        });
+        if (inventory.remaining < item.quantity || !inventory.withinSalesWindow) {
           throw new Error("TICKETS_UNAVAILABLE");
         }
         ticketRows.push(ticket);
