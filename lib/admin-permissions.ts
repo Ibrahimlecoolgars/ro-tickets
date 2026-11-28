@@ -2,17 +2,18 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import type { AdminPermissionCode } from "@prisma/client";
+import { isAllowedMutationOrigin } from "@/lib/api-origin-guard.mjs";
 import { hasAdminPermission } from "@/lib/admin-permission-check.mjs";
 
 async function getAdminContext(request?: Request) {
-  if (request && !["GET", "HEAD"].includes(request.method)) {
-    const origin = request.headers.get("origin");
-    const appOrigin = new URL(
+  if (
+    request &&
+    !isAllowedMutationOrigin(
+      request,
       process.env.BETTER_AUTH_URL ?? process.env.APP_URL ?? "http://localhost:3000",
-    ).origin;
-    if (origin && origin !== appOrigin) {
-      return { response: NextResponse.json({ error: "Origine de requête non autorisée." }, { status: 403 }) } as const;
-    }
+    )
+  ) {
+    return { response: NextResponse.json({ error: "Origine de requête non autorisée." }, { status: 403 }) } as const;
   }
 
   const session = await getSession();
