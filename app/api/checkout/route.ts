@@ -98,7 +98,7 @@ export async function POST(request: Request) {
 
   const ambassador = ambassadorCode
     ? await prisma.eventAmbassador.findFirst({
-        where: { eventId, referralCode: ambassadorCode, event: { status: "PUBLISHED" } },
+        where: { eventId, referralCode: ambassadorCode },
         select: { id: true, status: true },
       })
     : null;
