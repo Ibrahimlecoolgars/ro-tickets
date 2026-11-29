@@ -4,6 +4,7 @@ export type CashSaleInput = {
   requestId: string;
   customer: { phoneE164: string; fullName: string; email: string };
   items: CashSaleLine[];
+  ambassadorCode: string | null;
   reference: string;
 };
 export type CashSaleParseResult =
