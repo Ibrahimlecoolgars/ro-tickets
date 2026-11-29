@@ -4,6 +4,7 @@ import { authorizeApiRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { createTicketCode, hashTicketCode } from "@/lib/ticket-code";
 import { recordPlatformFeeForPaidOrder } from "@/src/lib/finance/platform-fees";
+import { recordAmbassadorCommissionForPaidOrder } from "@/src/lib/ambassadors/commission.mjs";
 
 export const runtime = "nodejs";
 
@@ -64,6 +65,7 @@ export async function POST(request: Request) {
       await tx.payment.update({ where: { id: order.payment.id }, data: { status: "SUCCEEDED", verifiedAt: now } });
       await tx.order.update({ where: { id: order.id }, data: { status: "PAID" } });
       await recordPlatformFeeForPaidOrder(tx, order.id);
+      await recordAmbassadorCommissionForPaidOrder(tx, order.id);
       await tx.auditLog.create({
         data: { actorId: access.user.id, action: "CASH_PAYMENT_CONFIRMED", entityType: "Order", entityId: order.id, metadata: { reference: order.reference, total: order.total, currency: order.currency } },
       });
