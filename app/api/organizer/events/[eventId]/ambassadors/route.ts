@@ -9,7 +9,7 @@ type RouteContext = { params: Promise<{ eventId: string }> };
 async function ownedEvent(eventId: string, userId: string, isAdmin: boolean) {
   return prisma.event.findFirst({
     where: { id: eventId, ...(isAdmin ? {} : { organizerId: userId }) },
-    select: { id: true, title: true, currency: true },
+    select: { id: true, title: true, slug: true, currency: true },
   });
 }
 
@@ -62,7 +62,7 @@ export async function GET(request: Request, context: RouteContext) {
       createdAt: ambassador.createdAt.toISOString(),
       revokedAt: ambassador.revokedAt?.toISOString() ?? null,
       metrics: totals.get(ambassador.id) ?? { accrued: 0, paid: 0, orders: 0 },
-      referralPath: `/events/${eventId}?ref=${encodeURIComponent(ambassador.referralCode)}`,
+      referralPath: `/events/${event.slug}?ref=${encodeURIComponent(ambassador.referralCode)}`,
     })),
   }, { headers: { "Cache-Control": "no-store, private" } });
 }
@@ -104,7 +104,7 @@ export async function POST(request: Request, context: RouteContext) {
         });
         return created;
       });
-      return NextResponse.json({ ambassador: { ...ambassador, createdAt: ambassador.createdAt.toISOString(), referralPath: `/events/${eventId}?ref=${encodeURIComponent(ambassador.referralCode)}` } }, { status: 201 });
+      return NextResponse.json({ ambassador: { ...ambassador, createdAt: ambassador.createdAt.toISOString(), referralPath: `/events/${event.slug}?ref=${encodeURIComponent(ambassador.referralCode)}` } }, { status: 201 });
     } catch (error) {
       const code = error && typeof error === "object" && "code" in error ? (error as { code?: unknown }).code : undefined;
       if (code !== "P2002" || attempt === 2) {
