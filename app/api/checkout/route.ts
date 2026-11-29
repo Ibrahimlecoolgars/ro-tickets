@@ -171,6 +171,13 @@ export async function POST(request: Request) {
     const order = await prisma.$transaction(async (tx) => {
       const event = await tx.event.findFirst({ where: { id: eventId, status: "PUBLISHED" }, select: { id: true, currency: true, countryCode: true } });
       if (!event) throw new Error("EVENT_UNAVAILABLE");
+      if (ambassador) {
+        const activeAmbassador = await tx.eventAmbassador.findFirst({
+          where: { id: ambassador.id, eventId, status: "ACTIVE" },
+          select: { id: true },
+        });
+        if (!activeAmbassador) throw new Error("AMBASSADOR_INVALID");
+      }
 
       const ticketRows: TicketRow[] = [];
       const now = new Date();
@@ -252,6 +259,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ reference: order.reference, checkoutUrl: checkout.checkoutUrl, expiresAt: order.expiresAt }, { status: 201 });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
+    if (code === "AMBASSADOR_INVALID") {
+      return NextResponse.json({ error: "Ce code ambassadeur vient d’être désactivé. Actualise la page avant de réessayer." }, { status: 409 });
+    }
     if (["EVENT_UNAVAILABLE", "TICKET_TYPE_UNAVAILABLE", "TICKETS_UNAVAILABLE"].includes(code)) {
       return NextResponse.json({ error: "Événement ou billets indisponibles aux quantités demandées." }, { status: 409 });
     }
