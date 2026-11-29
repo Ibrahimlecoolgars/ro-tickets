@@ -19,6 +19,7 @@ test("normalizes a valid cash sale and derives a stable idempotency reference", 
     requestId: "550e8400-e29b-41d4-a716-446655440000",
     customer: { phoneE164: "+221771234567", fullName: "Awa Diallo", email: "awa@example.com" },
     items: [{ ticketTypeId: "ticket-standard", quantity: 2 }],
+    ambassadorCode: null,
     reference: "RT-550e8400-e29b-41d4-a716-446655440000",
   });
 });
@@ -70,4 +71,16 @@ test("rejects empty or oversized item collections", () => {
     quantity: 1,
   }));
   assert.deepEqual(parseCashSaleInput(oversized), { ok: false, error: "INCOMPLETE" });
+});
+
+test("normalizes and validates an optional ambassador referral code", () => {
+  const input = valid();
+  input.ambassadorCode = "roabcdef1234";
+  const result = parseCashSaleInput(input);
+  assert.equal(result.ok, true);
+  if (result.ok) assert.equal(result.value.ambassadorCode, "ROABCDEF1234");
+
+  const invalid = valid();
+  invalid.ambassadorCode = "not-a-code";
+  assert.deepEqual(parseCashSaleInput(invalid), { ok: false, error: "AMBASSADOR_INVALID" });
 });
