@@ -122,7 +122,6 @@ export async function POST(request: Request) {
     include: {
       payment: { select: { provider: true, providerReference: true, rawEvent: true } },
       customer: { select: { phoneE164: true } },
-      ambassadorId: true,
       items: { select: { ticketTypeId: true, quantity: true, ticketType: { select: { eventId: true } } } },
     },
   });
