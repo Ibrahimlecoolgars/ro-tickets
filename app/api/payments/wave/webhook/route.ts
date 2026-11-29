@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { createTicketCode, hashTicketCode } from "@/lib/ticket-code";
 import { waveAdapter } from "@/src/lib/payments/wave";
 import { recordPlatformFeeForPaidOrder } from "@/src/lib/finance/platform-fees";
+import { recordAmbassadorCommissionForPaidOrder } from "@/src/lib/ambassadors/commission.mjs";
 
 export const runtime = "nodejs";
 
@@ -154,6 +155,7 @@ export async function POST(request: Request) {
       });
       await tx.order.update({ where: { id: targetOrder.id }, data: { status: "PAID" } });
       const platformFee = await recordPlatformFeeForPaidOrder(tx, targetOrder.id);
+      await recordAmbassadorCommissionForPaidOrder(tx, targetOrder.id);
       await tx.auditLog.create({
         data: {
           action: "WAVE_PAYMENT_CONFIRMED",
