@@ -98,13 +98,10 @@ export async function POST(request: Request) {
 
   const ambassador = ambassadorCode
     ? await prisma.eventAmbassador.findFirst({
-        where: { eventId, referralCode: ambassadorCode, status: "ACTIVE", event: { status: "PUBLISHED" } },
-        select: { id: true },
+        where: { eventId, referralCode: ambassadorCode, event: { status: "PUBLISHED" } },
+        select: { id: true, status: true },
       })
     : null;
-  if (ambassadorCode && !ambassador) {
-    return NextResponse.json({ error: "Ce code ambassadeur n’est pas actif pour cet événement." }, { status: 409 });
-  }
 
   let requestFingerprint: string;
   try {
@@ -129,6 +126,9 @@ export async function POST(request: Request) {
       items: { select: { ticketTypeId: true, quantity: true, ticketType: { select: { eventId: true } } } },
     },
   });
+  if (ambassadorCode && (!ambassador || (ambassador.status !== "ACTIVE" && previous?.ambassadorId !== ambassador.id))) {
+    return NextResponse.json({ error: "Ce code ambassadeur n’est pas actif pour cet événement." }, { status: 409 });
+  }
   if (previous) {
     const matchesRequest = previous.requestFingerprint
       ? previous.requestFingerprint === requestFingerprint
