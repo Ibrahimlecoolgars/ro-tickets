@@ -16,6 +16,9 @@ export function createCheckoutFingerprint(input, secret) {
       .map((item) => ({ ticketTypeId: item.ticketTypeId, quantity: item.quantity }))
       .sort((a, b) => a.ticketTypeId.localeCompare(b.ticketTypeId)),
   };
+  // Keep fingerprints for pre-ambassador orders backward-compatible when no
+  // referral code is supplied, while binding any supplied code to the request.
+  if (input.ambassadorCode) canonical.ambassadorCode = input.ambassadorCode;
   return createHmac("sha256", secret)
     .update(JSON.stringify(canonical))
     .digest("hex");
