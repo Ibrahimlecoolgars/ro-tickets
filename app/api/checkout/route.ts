@@ -60,7 +60,7 @@ export async function POST(request: Request) {
   const rawItems = input.items;
   const rawAmbassadorCode = input.ambassadorCode;
   const ambassadorCode = typeof rawAmbassadorCode === "string" ? rawAmbassadorCode.trim().toUpperCase() : "";
-  if (rawAmbassadorCode !== undefined && (typeof rawAmbassadorCode !== "string" || !/^RO[A-F0-9]{10}$/.test(ambassadorCode))) {
+  if (rawAmbassadorCode !== undefined && rawAmbassadorCode !== null && (typeof rawAmbassadorCode !== "string" || !/^RO[A-F0-9]{10}$/.test(ambassadorCode))) {
     return NextResponse.json({ error: "Code ambassadeur invalide." }, { status: 400 });
   }
   if ((method !== "WAVE" && method !== "CASH") ||
