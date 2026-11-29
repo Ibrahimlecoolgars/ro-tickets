@@ -7,6 +7,7 @@ export type CheckoutFingerprintInput = {
     email: string;
   };
   items: Array<{ ticketTypeId: string; quantity: number }>;
+  ambassadorCode?: string;
 };
 
 export function createCheckoutFingerprint(
