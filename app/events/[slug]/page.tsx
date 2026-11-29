@@ -29,10 +29,14 @@ function formatDate(date: Date) {
 
 export default async function EventPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ ref?: string }>;
 }) {
   const { slug } = await params;
+  const { ref } = await searchParams;
+  const referralCode = typeof ref === "string" && /^RO[A-F0-9]{10}$/i.test(ref) ? ref.toUpperCase() : null;
 
   const event = await prisma.event.findFirst({
     where: {
@@ -164,6 +168,7 @@ export default async function EventPage({
                   <TicketSelector
                     slug={event.slug}
                     eventId={event.id}
+                    referralCode={referralCode}
                     title={event.title}
                     currency={event.currency}
                     tickets={availableTicketTypes.map((ticket) => ({
