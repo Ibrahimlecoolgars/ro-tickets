@@ -45,7 +45,9 @@ export async function POST(request: Request) {
       ? "Vérifie le nom, le téléphone E.164 et l’adresse e-mail."
       : parsed.error === "ITEM_INVALID"
         ? "Vérifie les tarifs et les quantités."
-        : "Informations de vente incomplètes.";
+        : parsed.error === "AMBASSADOR_INVALID"
+          ? "Le code ambassadeur est invalide."
+          : "Informations de vente incomplètes.";
     return NextResponse.json({ error: message }, { status: 400 });
   }
 
