@@ -85,6 +85,18 @@ enum PlatformLedgerEntryType {
   REVERSAL
 }
 
+enum AmbassadorStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum AmbassadorCommissionStatus {
+  PENDING
+  APPROVED
+  PAID
+  VOID
+}
+
 model User {
   id                    String       @id @default(cuid())
   email                 String       @unique
@@ -111,6 +123,7 @@ model User {
   permissionsGranted    AdminPermission[] @relation("AdminPermissionGrantedBy")
   adminInvitationsSent  AdminInvitation[] @relation("AdminInvitationInviter")
   platformLedgerEntries PlatformLedgerEntry[] @relation("OrganizerPlatformLedger")
+  createdAmbassadors EventAmbassador[] @relation("AmbassadorCreatedBy")
 }
 
 model Session {
@@ -232,6 +245,8 @@ model Event {
   ticketTypes TicketType[]
   agents      EventAgent[]
   platformLedgerEntries PlatformLedgerEntry[]
+  ambassadors EventAmbassador[]
+  ambassadorCommissions AmbassadorCommission[]
 }
 
 model EventAgent {
@@ -248,6 +263,49 @@ model EventAgent {
   @@unique([eventId, userId])
   @@index([userId, revokedAt])
   @@index([eventId, revokedAt])
+}
+
+model EventAmbassador {
+  id                String           @id @default(cuid())
+  eventId           String
+  event             Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdById       String
+  createdBy         User             @relation("AmbassadorCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  name              String
+  email             String?
+  phoneE164         String?
+  referralCode      String           @unique
+  commissionRateBps Int
+  status            AmbassadorStatus @default(ACTIVE)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  revokedAt         DateTime?
+  orders            Order[]
+  commissions       AmbassadorCommission[]
+
+  @@index([eventId, status, createdAt])
+  @@index([createdById, createdAt])
+}
+
+model AmbassadorCommission {
+  id             String                     @id @default(cuid())
+  eventId        String
+  event          Event                      @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  ambassadorId   String
+  ambassador     EventAmbassador            @relation(fields: [ambassadorId], references: [id], onDelete: Restrict)
+  orderId        String                     @unique
+  order          Order                      @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  amount         Int
+  currency       String
+  rateBps        Int
+  status         AmbassadorCommissionStatus @default(PENDING)
+  idempotencyKey String                     @unique
+  createdAt      DateTime                   @default(now())
+  approvedAt     DateTime?
+  paidAt         DateTime?
+
+  @@index([eventId, status, createdAt])
+  @@index([ambassadorId, status, createdAt])
 }
 
 model TicketType {
@@ -272,6 +330,8 @@ model Order {
   customer   Customer?   @relation(fields: [customerId], references: [id])
   reference  String      @unique
   requestFingerprint String? @db.Char(64)
+  ambassadorId String?
+  ambassador EventAmbassador? @relation(fields: [ambassadorId], references: [id], onDelete: SetNull)
   status     OrderStatus @default(PENDING)
   currency   String
   subtotal   Int
@@ -284,8 +344,10 @@ model Order {
   tickets    Ticket[]
   items      OrderItem[]
   platformLedgerEntries PlatformLedgerEntry[]
+  ambassadorCommission AmbassadorCommission?
 
   @@index([customerId, createdAt])
+  @@index([ambassadorId, createdAt])
 }
 
 model OrderItem {

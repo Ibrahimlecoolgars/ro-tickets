@@ -266,6 +266,17 @@ export default async function OrganizerEventDetailPage({
           </div>
         </section>
 
+        <section className="mt-6 flex flex-col gap-4 rounded-3xl border border-violet-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-black uppercase tracking-[.18em] text-violet-700">RO GROWTH</p>
+            <h2 className="mt-2 text-lg font-black text-slate-950">Développer les ventes avec des ambassadeurs</h2>
+            <p className="mt-1 text-sm text-slate-500">Crée des codes de recommandation, partage les liens et suis les commissions.</p>
+          </div>
+          <Link href={`/organizer/events/${event.id}/ambassadors`} className="inline-flex shrink-0 items-center justify-center rounded-full bg-violet-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-violet-800">
+            Gérer les ambassadeurs →
+          </Link>
+        </section>
+
         <section className="mt-6 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-100 px-6 py-5">
             <h2 className="text-lg font-black text-slate-950">Historique des ventes payées</h2>

@@ -16,6 +16,7 @@ type SavedEvent = {
   slug: string;
   title: string;
   currency: string;
+  ambassadorCode?: string | null;
   tickets: Array<{ id: string; name: string; price: number; quantity: number }>;
 };
 
@@ -40,12 +41,14 @@ export function TicketSelector({
   title,
   currency,
   tickets,
+  referralCode,
 }: {
   slug: string;
   eventId: string;
   title: string;
   currency: string;
   tickets: TicketOption[];
+  referralCode?: string | null;
 }) {
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [saved, setSaved] = useState(false);
@@ -74,8 +77,16 @@ export function TicketSelector({
       }));
     if (!selection.length) return;
 
+    const previous = readCart().find((item) => item.slug === slug);
     const cart = readCart().filter((item) => item.slug !== slug);
-    cart.push({ id: eventId, slug, title, currency, tickets: selection });
+    cart.push({
+      id: eventId,
+      slug,
+      title,
+      currency,
+      ambassadorCode: referralCode ?? previous?.ambassadorCode ?? null,
+      tickets: selection,
+    });
     localStorage.setItem(CART_KEY, JSON.stringify(cart));
     setInCart(selection.reduce((total, item) => total + item.quantity, 0));
     setSaved(true);

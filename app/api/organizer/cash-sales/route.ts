@@ -4,6 +4,7 @@ import { authorizeApiRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { createTicketCode, hashTicketCode } from "@/lib/ticket-code";
 import { recordPlatformFeeForPaidOrder } from "@/src/lib/finance/platform-fees";
+import { recordAmbassadorCommissionForPaidOrder } from "@/src/lib/ambassadors/commission.mjs";
 import { parseCashSaleInput } from "@/src/lib/cash-sale-input.mjs";
 import { calculateTicketInventory } from "@/src/lib/tickets/inventory.mjs";
 
@@ -44,11 +45,13 @@ export async function POST(request: Request) {
       ? "Vérifie le nom, le téléphone E.164 et l’adresse e-mail."
       : parsed.error === "ITEM_INVALID"
         ? "Vérifie les tarifs et les quantités."
-        : "Informations de vente incomplètes.";
+        : parsed.error === "AMBASSADOR_INVALID"
+          ? "Le code ambassadeur est invalide."
+          : "Informations de vente incomplètes.";
     return NextResponse.json({ error: message }, { status: 400 });
   }
 
-  const { eventId, customer, items: lines, reference } = parsed.value;
+  const { eventId, customer, items: lines, reference, ambassadorCode } = parsed.value;
   const { phoneE164, fullName, email } = customer;
 
   const existingOrder = await prisma.order.findUnique({
@@ -80,6 +83,13 @@ export async function POST(request: Request) {
         select: { id: true, currency: true, countryCode: true },
       });
       if (!event) throw new Error("EVENT_UNAVAILABLE");
+      const ambassador = ambassadorCode
+        ? await tx.eventAmbassador.findFirst({
+            where: { eventId, referralCode: ambassadorCode, status: "ACTIVE" },
+            select: { id: true },
+          })
+        : null;
+      if (ambassadorCode && !ambassador) throw new Error("AMBASSADOR_INVALID");
 
       const locked: LockedTicketType[] = [];
       const now = new Date();
@@ -133,6 +143,7 @@ export async function POST(request: Request) {
           userId: access.user.id,
           customerId: customerRecord.id,
           reference,
+          ambassadorId: ambassador?.id ?? null,
           status: "PAID",
           currency: event.currency,
           subtotal,
@@ -169,13 +180,14 @@ export async function POST(request: Request) {
       }
       await tx.ticket.createMany({ data: tickets });
       await recordPlatformFeeForPaidOrder(tx, order.id);
+      await recordAmbassadorCommissionForPaidOrder(tx, order.id);
       await tx.auditLog.create({
         data: {
           actorId: access.user.id,
           action: "CASH_SALE_RECORDED",
           entityType: "Order",
           entityId: order.id,
-          metadata: { reference, eventId: event.id, total: subtotal, currency: event.currency, ticketCount: tickets.length },
+          metadata: { reference, eventId: event.id, total: subtotal, currency: event.currency, ticketCount: tickets.length, ambassadorId: ambassador?.id ?? null },
         },
       });
 
@@ -218,6 +230,9 @@ export async function POST(request: Request) {
     }
 
     const code = error instanceof Error ? error.message : "";
+    if (code === "AMBASSADOR_INVALID") {
+      return NextResponse.json({ error: "Ce code ambassadeur n’est pas actif pour cet événement." }, { status: 409 });
+    }
     if (["EVENT_UNAVAILABLE", "TICKET_TYPE_UNAVAILABLE", "TICKETS_UNAVAILABLE"].includes(code)) {
       return NextResponse.json({ error: "Événement ou billets indisponibles aux quantités demandées." }, { status: 409 });
     }

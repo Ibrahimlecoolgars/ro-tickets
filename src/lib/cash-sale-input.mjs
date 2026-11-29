@@ -14,7 +14,12 @@ export function parseCashSaleInput(value) {
   const input = value;
   const eventId = typeof input.eventId === "string" ? input.eventId.trim() : "";
   const requestId = typeof input.requestId === "string" ? input.requestId.trim() : "";
+  const rawAmbassadorCode = input.ambassadorCode;
+  const ambassadorCode = typeof rawAmbassadorCode === "string" ? rawAmbassadorCode.trim().toUpperCase() : "";
   const customer = input.customer;
+  if (rawAmbassadorCode !== undefined && rawAmbassadorCode !== null && (typeof rawAmbassadorCode !== "string" || !/^RO[A-F0-9]{10}$/.test(ambassadorCode))) {
+    return { ok: false, error: "AMBASSADOR_INVALID" };
+  }
   const rawItems = input.items;
 
   if (
@@ -71,6 +76,7 @@ export function parseCashSaleInput(value) {
       requestId,
       customer: { phoneE164, fullName, email },
       items,
+      ambassadorCode: ambassadorCode || null,
       reference: `RT-${requestId}`,
     },
   };

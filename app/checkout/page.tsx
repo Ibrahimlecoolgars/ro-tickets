@@ -8,6 +8,7 @@ type CartEvent = {
   slug: string;
   title: string;
   currency: string;
+  ambassadorCode?: string | null;
   tickets: Array<{ id: string; name: string; price: number; quantity: number }>;
 };
 
@@ -54,6 +55,7 @@ function PaymentForm({ event }: { event: CartEvent }) {
           eventId: event.id,
           method,
           customer: { phoneE164, fullName, email },
+          ambassadorCode: event.ambassadorCode ?? undefined,
           items: event.tickets.map((ticket) => ({ ticketTypeId: ticket.id, quantity: ticket.quantity })),
         }),
       });
