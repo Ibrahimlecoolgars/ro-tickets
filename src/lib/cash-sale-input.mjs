@@ -17,7 +17,7 @@ export function parseCashSaleInput(value) {
   const rawAmbassadorCode = input.ambassadorCode;
   const ambassadorCode = typeof rawAmbassadorCode === "string" ? rawAmbassadorCode.trim().toUpperCase() : "";
   const customer = input.customer;
-  if (rawAmbassadorCode !== undefined && (typeof rawAmbassadorCode !== "string" || !/^RO[A-F0-9]{10}$/.test(ambassadorCode))) {
+  if (rawAmbassadorCode !== undefined && rawAmbassadorCode !== null && (typeof rawAmbassadorCode !== "string" || !/^RO[A-F0-9]{10}$/.test(ambassadorCode))) {
     return { ok: false, error: "AMBASSADOR_INVALID" };
   }
   const rawItems = input.items;
