@@ -15,12 +15,14 @@ function matchesLegacyIntent(
     payment: { provider: string } | null;
     customer: { phoneE164: string } | null;
     items: Array<{ ticketTypeId: string; quantity: number; ticketType: { eventId: string } }>;
+    ambassadorId: string | null;
   },
-  input: { method: string; eventId: string; phoneE164: string; items: CheckoutLine[] },
+  input: { method: string; eventId: string; phoneE164: string; items: CheckoutLine[]; ambassadorId: string | null },
 ) {
   if (
     previous.payment?.provider !== input.method ||
     previous.customer?.phoneE164 !== input.phoneE164 ||
+    previous.ambassadorId !== input.ambassadorId ||
     previous.items.length !== input.items.length ||
     previous.items.some((item) => item.ticketType.eventId !== input.eventId)
   ) return false;
@@ -56,6 +58,11 @@ export async function POST(request: Request) {
   const method = input.method;
   const customer = input.customer;
   const rawItems = input.items;
+  const rawAmbassadorCode = input.ambassadorCode;
+  const ambassadorCode = typeof rawAmbassadorCode === "string" ? rawAmbassadorCode.trim().toUpperCase() : "";
+  if (rawAmbassadorCode !== undefined && (typeof rawAmbassadorCode !== "string" || !/^RO[A-F0-9]{10}$/.test(ambassadorCode))) {
+    return NextResponse.json({ error: "Code ambassadeur invalide." }, { status: 400 });
+  }
   if ((method !== "WAVE" && method !== "CASH") ||
     typeof requestId !== "string" || !/^[0-9a-f-]{36}$/i.test(requestId) ||
     typeof eventId !== "string" || !eventId || !customer || typeof customer !== "object" ||
@@ -89,6 +96,16 @@ export async function POST(request: Request) {
     items.push({ ticketTypeId: line.ticketTypeId, quantity: Number(line.quantity) });
   }
 
+  const ambassador = ambassadorCode
+    ? await prisma.eventAmbassador.findFirst({
+        where: { eventId, referralCode: ambassadorCode, status: "ACTIVE", event: { status: "PUBLISHED" } },
+        select: { id: true },
+      })
+    : null;
+  if (ambassadorCode && !ambassador) {
+    return NextResponse.json({ error: "Ce code ambassadeur n’est pas actif pour cet événement." }, { status: 409 });
+  }
+
   let requestFingerprint: string;
   try {
     requestFingerprint = createCheckoutFingerprint({
@@ -96,6 +113,7 @@ export async function POST(request: Request) {
       method,
       customer: { phoneE164, fullName, email },
       items,
+      ambassadorCode: ambassadorCode || undefined,
     }, process.env.BETTER_AUTH_SECRET);
   } catch {
     return NextResponse.json({ error: "Configuration sécurisée de commande indisponible." }, { status: 503 });
@@ -107,13 +125,14 @@ export async function POST(request: Request) {
     include: {
       payment: { select: { provider: true, providerReference: true, rawEvent: true } },
       customer: { select: { phoneE164: true } },
+      ambassadorId: true,
       items: { select: { ticketTypeId: true, quantity: true, ticketType: { select: { eventId: true } } } },
     },
   });
   if (previous) {
     const matchesRequest = previous.requestFingerprint
       ? previous.requestFingerprint === requestFingerprint
-      : matchesLegacyIntent(previous, { method, eventId, phoneE164, items });
+      : matchesLegacyIntent(previous, { method, eventId, phoneE164, items, ambassadorId: ambassador?.id ?? null });
     if (!matchesRequest) {
       return NextResponse.json(
         { error: "Cette référence correspond à un autre panier ou à d’autres coordonnées. Vérifie les éléments utilisés lors de ta première tentative pour reprendre cette commande.", code: "IDEMPOTENCY_CONFLICT" },
@@ -199,6 +218,7 @@ export async function POST(request: Request) {
           customerId: customerRecord.id,
           reference,
           requestFingerprint,
+          ambassadorId: ambassador?.id ?? null,
           status: "PENDING",
           currency: event.currency,
           subtotal,
