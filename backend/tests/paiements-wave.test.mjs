@@ -9,6 +9,7 @@ let origine;
 
 before(async () => {
   process.env.WAVE_WEBHOOK_SECRET = "test-wave-webhook-secret-which-is-long-enough";
+  process.env.TICKET_SIGNING_SECRET = "test-ticket-signing-secret-which-is-long-enough";
   serveur = application.listen(0);
   await new Promise((resolve, reject) => {
     serveur.once("listening", resolve);
