@@ -116,7 +116,7 @@ async function comptabiliserCommissionOrganisateur(tx: Prisma.TransactionClient,
   return { ticketCount, feePerTicket, amount, currency: commande.currency };
 }
 
-async function comptabiliserCommissionAmbassadeur(tx: typeof prisma, orderId: string) {
+async function comptabiliserCommissionAmbassadeur(tx: Prisma.TransactionClient, orderId: string) {
   const commande = await tx.order.findUnique({
     where: { id: orderId },
     select: {
