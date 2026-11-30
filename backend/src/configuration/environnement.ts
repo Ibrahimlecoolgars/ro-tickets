@@ -6,6 +6,8 @@ const schemaEnvironnement = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   API_PREFIX: z.string().default("/api/v1"),
   FRONTEND_URL: z.string().url().default("http://localhost:3000"),
+  BETTER_AUTH_URL: z.string().url().default("http://localhost:3000"),
+  BETTER_AUTH_SECRET: z.string().min(32),
 });
 
 const resultat = schemaEnvironnement.safeParse(process.env);
