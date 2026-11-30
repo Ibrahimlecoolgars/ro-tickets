@@ -41,3 +41,5 @@ jobs:
         run: npm run typecheck
       - name: Compiler le backend
         run: npm run build
+      - name: Tester la route de santé HTTP
+        run: npm test
