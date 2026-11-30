@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { prisma } from "../dist/configuration/base-donnees.js";
@@ -8,7 +9,7 @@ after(async () => {
 });
 
 async function creerMessage() {
-  const suffixe = crypto.randomUUID();
+  const suffixe = randomUUID();
   const client = await prisma.customer.create({
     data: {
       phoneE164: "+221" + suffixe.replaceAll("-", "").slice(0, 12),
