@@ -72,3 +72,21 @@ test("Initialisation Wave rejette une référence de commande mal formée", asyn
   assert.equal(corps.succes, false);
   assert.equal(corps.erreur.code, "REFERENCE_INVALIDE");
 });
+
+
+test("La création d'une recharge de réserve Wave exige une session organisateur", async () => {
+  const reponse = await fetch(`${origine}/api/v1/paiements/wave/portefeuille/recharger`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      requestId: "a4b6a62f-5b22-4f7a-ae72-f5b8d8a4f71e",
+      amount: 5000,
+      currency: "XOF",
+    }),
+  });
+  const corps = await reponse.json();
+
+  assert.equal(reponse.status, 401);
+  assert.equal(corps.succes, false);
+  assert.equal(corps.erreur.code, "AUTHENTIFICATION_REQUISE");
+});
