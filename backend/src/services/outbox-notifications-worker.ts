@@ -1,4 +1,4 @@
-import type { MessageChannel, Prisma } from "@prisma/client";
+import { Prisma, type MessageChannel } from "@prisma/client";
 import { prisma } from "../configuration/base-donnees.js";
 
 type MessageAEnvoyer = {
@@ -48,7 +48,7 @@ async function reserverMessages(limite: number): Promise<MessageAEnvoyer[]> {
       },
     });
 
-    return tx.$queryRaw<MessageAEnvoyer[]>`
+    return tx.$queryRaw<MessageAEnvoyer[]>(Prisma.sql`
     WITH candidats AS (
       SELECT "id"
       FROM "MessageLog"
@@ -80,7 +80,7 @@ async function reserverMessages(limite: number): Promise<MessageAEnvoyer[]> {
       message."payload",
       message."attempts",
       message."lockedAt"
-  `);
+  `));
   });
 }
 
