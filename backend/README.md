@@ -63,7 +63,7 @@ Le contrôle de session ne remplace pas encore l'ensemble des routes de connexio
 
 - `npm run typecheck` : vérification TypeScript.
 - `npm run build` : compilation du backend.
-- `npm test` : tests HTTP des routes de santé, événements, commandes, paiements Wave et encaissements espèces.
+- `npm test` : tests HTTP des routes de santé, événements, commandes, paiements Wave et encaissements espèces, ainsi que le worker outbox (envoi réussi et reprise après erreur).
 
 ## Migration en cours
 
