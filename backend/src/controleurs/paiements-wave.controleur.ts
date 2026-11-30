@@ -306,3 +306,215 @@ export async function recevoirWebhookWave(requete: Request, reponse: Response) {
     return repondreErreur(reponse, "WEBHOOK_NON_TRAITE", "Traitement temporairement indisponible.", 500);
   }
 }
+
+
+type SessionWave = {
+  id?: unknown;
+  client_reference?: unknown;
+  amount?: unknown;
+  currency?: unknown;
+  wave_launch_url?: unknown;
+};
+
+function extraireSessionWave(session: SessionWave, reference: string, montant: number, devise: string) {
+  if (
+    session.client_reference !== reference ||
+    Number(session.amount) !== montant ||
+    session.currency !== devise ||
+    typeof session.id !== "string" ||
+    !/^cos-[a-zA-Z0-9]+$/.test(session.id) ||
+    typeof session.wave_launch_url !== "string"
+  ) return null;
+  try {
+    const url = new URL(session.wave_launch_url);
+    if (url.protocol !== "https:" || url.hostname !== "pay.wave.com") return null;
+    return { providerReference: session.id, checkoutUrl: url.toString() };
+  } catch {
+    return null;
+  }
+}
+
+async function trouverOuCreerSessionWave(input: {
+  reference: string;
+  montant: number;
+  devise: string;
+  retourUrl: string;
+  apiKey: string;
+}) {
+  const endpoint = "https://api.wave.com/v1/checkout/sessions";
+  const recherche = new URL(endpoint + "/search");
+  recherche.searchParams.set("client_reference", input.reference);
+
+  const resultatRecherche = await fetch(recherche, {
+    headers: { Authorization: "Bearer " + input.apiKey },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!resultatRecherche.ok) throw new Error("WAVE_SEARCH_FAILED");
+  const corpsRecherche = await resultatRecherche.json() as { result?: SessionWave[] };
+  if (!Array.isArray(corpsRecherche.result)) throw new Error("WAVE_SEARCH_INVALID");
+
+  const correspondantes = corpsRecherche.result.filter((session) => session.client_reference === input.reference);
+  if (correspondantes.length) {
+    const session = correspondantes
+      .map((candidate) => extraireSessionWave(candidate, input.reference, input.montant, input.devise))
+      .find(Boolean);
+    if (!session) throw new Error("WAVE_SESSION_MISMATCH");
+    return session;
+  }
+
+  const creation = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + input.apiKey,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      amount: String(input.montant),
+      currency: input.devise,
+      client_reference: input.reference,
+      success_url: input.retourUrl,
+      error_url: input.retourUrl,
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!creation.ok) throw new Error("WAVE_CREATE_FAILED");
+  const session = extraireSessionWave(await creation.json() as SessionWave, input.reference, input.montant, input.devise);
+  if (!session) throw new Error("WAVE_CREATE_INVALID");
+  return session;
+}
+
+export async function initialiserPaiementWave(requete: Request, reponse: Response) {
+  const reference = typeof requete.params.reference === "string" ? requete.params.reference : "";
+  if (!/^RT-[0-9a-f-]{36}$/i.test(reference)) {
+    return repondreErreur(reponse, "REFERENCE_INVALIDE", "Référence de commande invalide.", 400);
+  }
+
+  const apiKey = process.env.WAVE_API_KEY;
+  const appUrl = process.env.APP_URL;
+  if (!apiKey || !appUrl) {
+    return repondreErreur(reponse, "WAVE_NON_CONFIGURE", "Le paiement Wave n'est pas encore configuré.", 503);
+  }
+  let baseUrl: URL;
+  try {
+    baseUrl = new URL(appUrl);
+  } catch {
+    return repondreErreur(reponse, "URL_PAIEMENT_INVALIDE", "Configuration de paiement invalide.", 503);
+  }
+  if (baseUrl.protocol !== "https:") {
+    return repondreErreur(reponse, "HTTPS_REQUIS", "Le paiement Wave exige une URL publique HTTPS.", 503);
+  }
+
+  try {
+    const claim = await prisma.$transaction(async (tx) => {
+      const commande = await tx.order.findUnique({
+        where: { reference },
+        select: {
+          id: true,
+          reference: true,
+          status: true,
+          total: true,
+          currency: true,
+          expiresAt: true,
+          payment: { select: { id: true, provider: true, status: true, rawEvent: true, providerReference: true } },
+        },
+      });
+      if (!commande || !commande.payment) return { kind: "not_found" as const };
+      await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "Payment" WHERE "id" = ${commande.payment.id} FOR UPDATE
+      `;
+      const paiement = await tx.payment.findUnique({
+        where: { id: commande.payment.id },
+        select: { id: true, provider: true, status: true, rawEvent: true, providerReference: true },
+      });
+      const maintenant = new Date();
+      if (
+        !paiement ||
+        paiement.provider !== "WAVE" ||
+        paiement.status !== "PENDING" ||
+        commande.status !== "PENDING" ||
+        !commande.expiresAt ||
+        commande.expiresAt <= maintenant
+      ) return { kind: "not_payable" as const };
+
+      const state = paiement.rawEvent && typeof paiement.rawEvent === "object" && !Array.isArray(paiement.rawEvent)
+        ? paiement.rawEvent as Record<string, unknown>
+        : {};
+      if (typeof state.checkoutUrl === "string" && paiement.providerReference) {
+        return { kind: "ready" as const, checkoutUrl: state.checkoutUrl, expiresAt: commande.expiresAt };
+      }
+
+      const priorAttempt = typeof state.waveInitiationAttemptAt === "string"
+        ? Date.parse(state.waveInitiationAttemptAt)
+        : Number.NaN;
+      if (Number.isFinite(priorAttempt) && maintenant.getTime() - priorAttempt < 60000) {
+        return {
+          kind: "retry" as const,
+          retryAfterSeconds: Math.max(1, Math.ceil((60000 - (maintenant.getTime() - priorAttempt)) / 1000)),
+        };
+      }
+
+      await tx.payment.update({
+        where: { id: paiement.id },
+        data: { rawEvent: { waveInitiationAttemptAt: maintenant.toISOString() } },
+      });
+      return {
+        kind: "claimed" as const,
+        paymentId: paiement.id,
+        reference: commande.reference,
+        amount: commande.total,
+        currency: commande.currency,
+        expiresAt: commande.expiresAt,
+      };
+    }, { isolationLevel: "ReadCommitted" });
+
+    if (claim.kind === "not_found") return repondreErreur(reponse, "COMMANDE_INTROUVABLE", "Commande introuvable.", 404);
+    if (claim.kind === "not_payable") return repondreErreur(reponse, "COMMANDE_NON_PAYABLE", "Cette commande n'est plus payable.", 409);
+    if (claim.kind === "ready") return repondreSucces(reponse, { reference, checkoutUrl: claim.checkoutUrl, expiresAt: claim.expiresAt });
+    if (claim.kind === "retry") {
+      reponse.setHeader("Retry-After", String(claim.retryAfterSeconds));
+      return repondreErreur(reponse, "INITIALISATION_EN_COURS", "La création du paiement est en cours. Réessaie dans quelques instants.", 503);
+    }
+
+    const session = await trouverOuCreerSessionWave({
+      reference: claim.reference,
+      montant: claim.amount,
+      devise: claim.currency,
+      retourUrl: baseUrl.origin + "/checkout/status?reference=" + encodeURIComponent(claim.reference),
+      apiKey,
+    });
+
+    const enregistrement = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "Payment" WHERE "id" = ${claim.paymentId} FOR UPDATE
+      `;
+      const paiement = await tx.payment.findUnique({
+        where: { id: claim.paymentId },
+        select: { status: true, providerReference: true },
+      });
+      if (!paiement) throw new Error("PAYMENT_NOT_FOUND");
+      if (paiement.providerReference && paiement.providerReference !== session.providerReference) {
+        throw new Error("WAVE_REFERENCE_CONFLICT");
+      }
+      await tx.payment.update({
+        where: { id: claim.paymentId },
+        data: {
+          providerReference: session.providerReference,
+          ...(paiement.status === "PENDING" ? { rawEvent: { checkoutUrl: session.checkoutUrl } } : {}),
+        },
+      });
+      return paiement.status;
+    });
+
+    if (enregistrement !== "PENDING") {
+      return repondreErreur(reponse, "COMMANDE_MODIFIEE", "La commande a changé d'état pendant l'initialisation du paiement.", 409);
+    }
+    return repondreSucces(reponse, { reference, checkoutUrl: session.checkoutUrl, expiresAt: claim.expiresAt });
+  } catch (erreur) {
+    const code = erreur instanceof Error ? erreur.message : "";
+    if (code === "WAVE_SESSION_MISMATCH" || code === "WAVE_REFERENCE_CONFLICT") {
+      return repondreErreur(reponse, "RECONCILIATION_REQUISE", "Une session Wave incohérente a été détectée. Contacte le support avant de recommencer.", 409);
+    }
+    console.error("Erreur d'initialisation Wave :", erreur);
+    return repondreErreur(reponse, "INITIALISATION_WAVE_ECHOUEE", "Wave n'a pas pu initialiser le paiement. Réessaie avec la même référence.", 502);
+  }
+}
