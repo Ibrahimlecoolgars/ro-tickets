@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { application } from "../dist/application.js";
 import { prisma } from "../dist/configuration/base-donnees.js";
@@ -93,7 +93,7 @@ test("La création d'une recharge de réserve Wave exige une session organisateu
 
 
 test("Une recharge Wave confirmée crédite le portefeuille une seule fois, même avec un webhook rejoué", async () => {
-  const suffix = crypto.randomUUID();
+  const suffix = randomUUID();
   const organizer = await prisma.user.create({
     data: {
       email: `wallet-topup-${suffix}@example.test`,
@@ -168,7 +168,7 @@ test("Une recharge Wave confirmée crédite le portefeuille une seule fois, mêm
 });
 
 test("Une recharge Wave dont le montant ne correspond pas ne crédite pas la réserve", async () => {
-  const suffix = crypto.randomUUID();
+  const suffix = randomUUID();
   const organizer = await prisma.user.create({
     data: {
       email: `wallet-mismatch-${suffix}@example.test`,
