@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   creerEvenementOrganisateur,
   listerEvenementsOrganisateur,
+  modifierEvenementOrganisateur,
   obtenirEvenementOrganisateur,
 } from "../controleurs/evenements-organisateur.controleur.js";
 import {
@@ -16,3 +17,4 @@ routesEvenementsOrganisateur.use(sessionOptionnelle, exigerAuthentification, exi
 routesEvenementsOrganisateur.get("/", listerEvenementsOrganisateur);
 routesEvenementsOrganisateur.post("/", creerEvenementOrganisateur);
 routesEvenementsOrganisateur.get("/:eventId", obtenirEvenementOrganisateur);
+routesEvenementsOrganisateur.patch("/:eventId", modifierEvenementOrganisateur);
