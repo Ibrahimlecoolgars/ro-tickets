@@ -44,6 +44,8 @@ Depuis le dossier `backend/` :
 | GET | `/api/v1/organisateur/commandes-especes/en-attente` | Liste les commandes espèces en attente de l'organisateur |
 | POST | `/api/v1/organisateur/commandes-especes/:orderId/confirmer` | Confirme l'encaissement espèces et émet les billets atomiquement |
 
+Les confirmations Wave et espèces ajoutent les notifications autorisées (WhatsApp/SMS) dans `MessageLog` au sein de la transaction de paiement. Aucun fournisseur externe n'est appelé depuis le contrôleur : un worker séparé devra consommer les messages `QUEUED`, appliquer les retries et renseigner les statuts fournisseur.
+
 Le backend utilise le même schéma Prisma, les mêmes tables de session et le même secret Better Auth que l'application Next.js. Cela permet de reconnaître une session existante sans créer un second système de comptes.
 
 Le contrôle de session ne remplace pas encore l'ensemble des routes de connexion/inscription historiques. Les flux d'authentification seront basculés uniquement après migration et tests dédiés.
