@@ -1,5 +1,5 @@
 import cors from "cors";
-import express from "express";
+import express, { type Request } from "express";
 import helmet from "helmet";
 import { environnement } from "./configuration/environnement.js";
 import { gestionErreurs } from "./middleware/gestion-erreurs.js";
@@ -16,7 +16,12 @@ application.use(
     credentials: true,
   }),
 );
-application.use(express.json({ limit: "1mb" }));
+application.use(express.json({
+  limit: "1mb",
+  verify: (requete, _reponse, buffer) => {
+    (requete as Request & { rawBody?: Buffer }).rawBody = Buffer.from(buffer);
+  },
+}));
 application.use((requete, reponse, suivant) => {
   const debut = Date.now();
   reponse.on("finish", () => {
