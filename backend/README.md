@@ -16,6 +16,7 @@ API REST indépendante, construite avec Express.js et organisée en MVC.
 - Node.js 22+
 - PostgreSQL 16+
 - Les variables `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` et `FRONTEND_URL`.
+- Pour Wave : `APP_URL` (HTTPS en production), `WAVE_API_KEY`, `WAVE_WEBHOOK_SECRET` et `TICKET_SIGNING_SECRET`.
 
 ## Démarrage local
 
@@ -34,6 +35,14 @@ Depuis le dossier `backend/` :
 |---|---|---|
 | GET | `/api/v1/sante` | Vérifie Express et la connexion PostgreSQL |
 | GET | `/api/v1/auth/session` | Lit la session Better Auth portée par le cookie existant |
+| GET | `/api/v1/evenements` | Liste les événements publiés avec filtres et pagination |
+| GET | `/api/v1/evenements/:slug` | Détail public d'un événement publié |
+| GET/POST/PATCH | `/api/v1/organisateur/evenements` | Liste, crée et modifie les événements de l'organisateur connecté |
+| POST | `/api/v1/commandes` | Crée une commande publique avec réservation de stock et idempotence |
+| POST | `/api/v1/paiements/wave/:reference/initialiser` | Initialise ou récupère une session Wave existante |
+| POST | `/api/v1/paiements/wave/webhook` | Vérifie la signature Wave, confirme le paiement et émet les billets |
+| GET | `/api/v1/organisateur/commandes-especes/en-attente` | Liste les commandes espèces en attente de l'organisateur |
+| POST | `/api/v1/organisateur/commandes-especes/:orderId/confirmer` | Confirme l'encaissement espèces et émet les billets atomiquement |
 
 Le backend utilise le même schéma Prisma, les mêmes tables de session et le même secret Better Auth que l'application Next.js. Cela permet de reconnaître une session existante sans créer un second système de comptes.
 
@@ -43,7 +52,7 @@ Le contrôle de session ne remplace pas encore l'ensemble des routes de connexio
 
 - `npm run typecheck` : vérification TypeScript.
 - `npm run build` : compilation du backend.
-- `npm test` : tests HTTP de santé et de session.
+- `npm test` : tests HTTP des routes de santé, événements, commandes, paiements Wave et encaissements espèces.
 
 ## Migration en cours
 
