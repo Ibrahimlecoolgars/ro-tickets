@@ -1,5 +1,6 @@
 import { application } from "./application.js";
 import { environnement } from "./configuration/environnement.js";
+import { fermerConnexionBaseDeDonnees } from "./configuration/base-donnees.js";
 
 const serveur = application.listen(environnement.PORT, () => {
   console.info(
@@ -7,16 +8,29 @@ const serveur = application.listen(environnement.PORT, () => {
   );
 });
 
+let arretEnCours = false;
+
 function arreterProprement(signal: string) {
+  if (arretEnCours) return;
+  arretEnCours = true;
   console.info(`Signal ${signal} reçu : arrêt du serveur...`);
-  serveur.close((erreur) => {
+
+  serveur.close(async (erreur) => {
+    try {
+      await fermerConnexionBaseDeDonnees();
+    } catch (erreurBase) {
+      console.error("Erreur pendant la fermeture de PostgreSQL.", erreurBase);
+      process.exitCode = 1;
+    }
+
     if (erreur) {
       console.error("Erreur pendant l'arrêt du serveur.", erreur);
-      process.exit(1);
+      process.exitCode = 1;
     }
-    process.exit(0);
+
+    process.exit();
   });
 }
 
-process.on("SIGINT", () => arreterProprement("SIGINT"));
-process.on("SIGTERM", () => arreterProprement("SIGTERM"));
+process.once("SIGINT", () => arreterProprement("SIGINT"));
+process.once("SIGTERM", () => arreterProprement("SIGTERM"));
