@@ -26,7 +26,7 @@ after(async () => {
   }
 });
 
-test("GET /api/v1/sante renvoie un statut opérationnel", async () => {
+test("GET /api/v1/sante confirme Express et PostgreSQL", async () => {
   const reponse = await fetch(`${origine}/api/v1/sante`);
   const corps = await reponse.json();
 
@@ -34,5 +34,15 @@ test("GET /api/v1/sante renvoie un statut opérationnel", async () => {
   assert.equal(corps.succes, true);
   assert.equal(corps.donnees.service, "ro-tickets-api");
   assert.equal(corps.donnees.etat, "operationnel");
+  assert.equal(corps.donnees.baseDeDonnees, "connectee");
   assert.equal(corps.donnees.versionApi, "v1");
+});
+
+test("GET /api/v1/auth/session refuse une session absente", async () => {
+  const reponse = await fetch(`${origine}/api/v1/auth/session`);
+  const corps = await reponse.json();
+
+  assert.equal(reponse.status, 401);
+  assert.equal(corps.succes, false);
+  assert.equal(corps.erreur.code, "SESSION_ABSENTE");
 });
