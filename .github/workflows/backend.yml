@@ -22,6 +22,10 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ro_tickets?schema=public
+      BETTER_AUTH_SECRET: ci-only-secret-not-for-production-000000000000
+      BETTER_AUTH_URL: http://localhost:3000
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
@@ -31,6 +35,8 @@ jobs:
           node-version: 22
       - name: Installer les dépendances
         run: npm install
+      - name: Générer le client Prisma depuis le schéma central
+        run: npm run prisma:generate
       - name: Vérifier les types
         run: npm run typecheck
       - name: Compiler le backend
