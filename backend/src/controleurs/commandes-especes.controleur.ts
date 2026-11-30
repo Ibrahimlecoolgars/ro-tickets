@@ -254,7 +254,7 @@ export async function confirmerEncaissementEspeces(requete: Request, reponse: Re
         currency: commande.currency,
         ticketCount: nombreBillets,
       });
-      if (!reserve.success) return { kind: "insufficient-reserve" as const, required: reserve.amount };
+      if (!reserve.success) return { kind: "insufficient-reserve" as const, required: reserve.amount, currency: commande.currency };
 
       const billets: Array<{ id: string; orderId: string; ticketTypeId: string; codeHash: string }> = [];
       for (const ligne of lignes) {
@@ -310,7 +310,7 @@ export async function confirmerEncaissementEspeces(requete: Request, reponse: Re
     if (resultat.kind === "not-pending") return repondreErreur(reponse, "COMMANDE_NON_EN_ATTENTE", "Cette commande n'est plus en attente.", 409);
     if (resultat.kind === "expired") return repondreErreur(reponse, "RESERVATION_EXPIREE", "La réservation a expiré; aucun billet n'a été émis.", 410);
     if (resultat.kind === "inventory-conflict") return repondreErreur(reponse, "CONFLIT_STOCK", "Le stock a changé; encaissement non confirmé. Vérifie la commande.", 409);
-    if (resultat.kind === "insufficient-reserve") return repondreErreur(reponse, "RESERVE_COMMISSION_INSUFFISANTE", `Réserve insuffisante : ${resultat.required} FCFA. Recharge la réserve avant de confirmer cet encaissement.`, 409);
+    if (resultat.kind === "insufficient-reserve") return repondreErreur(reponse, "RESERVE_COMMISSION_INSUFFISANTE", `Réserve insuffisante : ${resultat.required} ${resultat.currency}. Recharge la réserve avant de confirmer cet encaissement.`, 409);
     return repondreSucces(reponse, {
       reference: resultat.reference,
       ticketCount: resultat.kind === "paid" ? resultat.ticketCount : undefined,
