@@ -23,6 +23,12 @@ RO TICKETS adopte une séparation physique entre les applications clientes et le
 
 Les contrôleurs ne doivent pas contenir de requêtes Prisma complexes. Les règles métier seront progressivement extraites dans des services applicatifs lorsque leur réutilisation ou leur complexité le justifie, sans créer une couche artificielle pour chaque fonction.
 
+## Authentification et données
+
+Le backend et l'application Web partagent PostgreSQL, le schéma Prisma et les tables Better Auth. Le serveur Express instancie Better Auth avec la même configuration de compatibilité (nom d'application, mapping du champ `name`, champ `role`, politique de mot de passe, limitation de débit et secret).
+
+Le premier endpoint Express expose uniquement la lecture de session. Il ne crée pas encore de nouvelle voie de connexion/inscription. Les cookies et sessions existants doivent rester valides pendant la migration. Le secret Better Auth doit être identique dans les deux processus et ne doit jamais être commité.
+
 ## Contraintes de migration
 
 1. Aucun changement destructif de schéma sans migration réversible ou stratégie de retour.
