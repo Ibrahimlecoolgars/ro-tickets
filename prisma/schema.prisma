@@ -91,6 +91,12 @@ enum OrganizerWalletEntryType {
   REVERSAL
 }
 
+enum OrganizerWalletTopUpStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
 enum AmbassadorStatus {
   ACTIVE
   REVOKED
@@ -130,6 +136,7 @@ model User {
   adminInvitationsSent  AdminInvitation[] @relation("AdminInvitationInviter")
   platformLedgerEntries PlatformLedgerEntry[] @relation("OrganizerPlatformLedger")
   organizerWallets OrganizerWallet[]
+  organizerWalletTopUps OrganizerWalletTopUp[]
   createdAmbassadors EventAmbassador[] @relation("AmbassadorCreatedBy")
 }
 
@@ -585,4 +592,23 @@ model OrganizerWalletEntry {
 
   @@index([walletId, createdAt])
   @@index([orderId])
+}
+
+
+model OrganizerWalletTopUp {
+  id                String                    @id @default(cuid())
+  reference         String                    @unique
+  organizerId       String
+  organizer         User                      @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+  amount            Int
+  currency          String
+  status            OrganizerWalletTopUpStatus @default(PENDING)
+  providerReference String?                   @unique
+  checkoutUrl       String?
+  verifiedAt        DateTime?
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+
+  @@index([organizerId, createdAt])
+  @@index([status, createdAt])
 }
