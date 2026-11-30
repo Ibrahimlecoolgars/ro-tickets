@@ -6,6 +6,7 @@ import { routesEvenementsOrganisateur } from "./evenements-organisateur.routes.j
 import { routesCommandes } from "./commandes.routes.js";
 import { routesPaiementsWave } from "./paiements-wave.routes.js";
 import { routesCommandesEspeces } from "./commandes-especes.routes.js";
+import { routesPortefeuilleOrganisateur } from "./portefeuille-organisateur.routes.js";
 
 export const routesApi = Router();
 
@@ -16,3 +17,4 @@ routesApi.use("/organisateur/evenements", routesEvenementsOrganisateur);
 routesApi.use("/commandes", routesCommandes);
 routesApi.use("/paiements/wave", routesPaiementsWave);
 routesApi.use("/organisateur/commandes-especes", routesCommandesEspeces);
+routesApi.use("/organisateur/portefeuille", routesPortefeuilleOrganisateur);
