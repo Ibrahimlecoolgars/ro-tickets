@@ -277,7 +277,7 @@ export async function modifierEvenementOrganisateur(requete: Request, reponse: R
     if (donnees.venue !== undefined) miseAJour.venue = donnees.venue;
     if (donnees.city !== undefined) miseAJour.city = donnees.city;
     if (donnees.countryCode !== undefined) miseAJour.countryCode = donnees.countryCode;
-    if (dateDemandee !== undefined) miseAJour.startsAt = dateDemandee;
+    if (dateDemandee) miseAJour.startsAt = dateDemandee;
 
     if (nouveauxTarifs) {
       const idsConserves = nouveauxTarifs.flatMap((tarif) => tarif.id ? [tarif.id] : []);
