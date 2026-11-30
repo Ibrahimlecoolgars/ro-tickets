@@ -6,10 +6,12 @@ on:
       - "refactor/**"
     paths:
       - "backend/**"
+      - "prisma/**"
       - ".github/workflows/backend.yml"
   pull_request:
     paths:
       - "backend/**"
+      - "prisma/**"
       - ".github/workflows/backend.yml"
   workflow_dispatch:
 
@@ -19,6 +21,20 @@ permissions:
 jobs:
   valider-backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ro_tickets
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ro_tickets"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: backend
@@ -37,9 +53,11 @@ jobs:
         run: npm install
       - name: Générer le client Prisma depuis le schéma central
         run: npm run prisma:generate
+      - name: Appliquer les migrations de la base
+        run: npx prisma migrate deploy --schema ../prisma/schema.prisma
       - name: Vérifier les types
         run: npm run typecheck
       - name: Compiler le backend
         run: npm run build
-      - name: Tester la route de santé HTTP
+      - name: Tester les routes HTTP et la connexion PostgreSQL
         run: npm test
