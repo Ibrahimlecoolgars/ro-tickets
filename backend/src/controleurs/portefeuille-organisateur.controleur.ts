@@ -14,7 +14,7 @@ export async function obtenirPortefeuilleOrganisateur(requete: Request, reponse:
   }
 
   try {
-    const portefeuille = await prisma.organizerWallet.findUnique({
+    const [portefeuille, recharges] = await Promise.all([prisma.organizerWallet.findUnique({
       where: { organizerId_currency: { organizerId: session.user.id, currency: devise } },
       select: {
         id: true,
@@ -35,13 +35,26 @@ export async function obtenirPortefeuilleOrganisateur(requete: Request, reponse:
           },
         },
       },
-    });
+    }), prisma.organizerWalletTopUp.findMany({
+      where: { organizerId: session.user.id, currency: devise },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      select: {
+        reference: true,
+        amount: true,
+        currency: true,
+        status: true,
+        verifiedAt: true,
+        createdAt: true,
+      },
+    })]);
 
     return repondreSucces(reponse, {
       currency: devise,
       balance: portefeuille?.balance ?? 0,
       updatedAt: portefeuille?.updatedAt ?? null,
       entries: portefeuille?.entries ?? [],
+      topUps: recharges,
     });
   } catch (erreur) {
     console.error("Erreur de lecture du portefeuille organisateur :", erreur);
