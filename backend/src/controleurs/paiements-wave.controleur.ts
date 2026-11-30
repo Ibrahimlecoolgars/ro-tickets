@@ -612,3 +612,80 @@ export async function initialiserPaiementWave(requete: Request, reponse: Respons
     return repondreErreur(reponse, "INITIALISATION_WAVE_ECHOUEE", "Wave n'a pas pu initialiser le paiement. Réessaie avec la même référence.", 502);
   }
 }
+
+
+export async function initialiserRechargePortefeuilleWave(requete: Request, reponse: Response) {
+  const sessionUtilisateur = (reponse.locals.session as { user?: { id?: string; role?: string } } | null | undefined);
+  const organizerId = sessionUtilisateur?.user?.id;
+  if (!organizerId || sessionUtilisateur?.user?.role !== "ORGANIZER") {
+    return repondreErreur(reponse, "ACCES_REFUSE", "Cette opération est réservée aux organisateurs authentifiés.", 403);
+  }
+
+  const requestId = typeof requete.body?.requestId === "string" ? requete.body.requestId : "";
+  const amount = requete.body?.amount;
+  const currency = typeof requete.body?.currency === "string" ? requete.body.currency.toUpperCase() : "";
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId) ||
+    !Number.isSafeInteger(amount) || amount < 500 || amount > 10000000 ||
+    currency !== "XOF"
+  ) {
+    return repondreErreur(reponse, "RECHARGE_INVALIDE", "Recharge invalide. Utilise un identifiant UUID, un montant entier entre 500 et 10 000 000 et la devise XOF.", 400);
+  }
+
+  const apiKey = process.env.WAVE_API_KEY;
+  const appUrl = process.env.APP_URL;
+  if (!apiKey || !appUrl) {
+    return repondreErreur(reponse, "WAVE_NON_CONFIGURE", "Le paiement Wave n'est pas encore configuré.", 503);
+  }
+
+  let baseUrl: URL;
+  try {
+    baseUrl = new URL(appUrl);
+  } catch {
+    return repondreErreur(reponse, "URL_PAIEMENT_INVALIDE", "Configuration de paiement invalide.", 503);
+  }
+  if (baseUrl.protocol !== "https:") {
+    return repondreErreur(reponse, "HTTPS_REQUIS", "Le paiement Wave exige une URL publique HTTPS.", 503);
+  }
+
+  const reference = "RTW-" + requestId;
+  try {
+    const recharge = await prisma.organizerWalletTopUp.upsert({
+      where: { reference },
+      create: { reference, organizerId, amount, currency, status: "PENDING" },
+      update: {},
+      select: { id: true, reference: true, organizerId: true, amount: true, currency: true, status: true, providerReference: true, checkoutUrl: true },
+    });
+
+    if (recharge.organizerId !== organizerId || recharge.amount !== amount || recharge.currency !== currency) {
+      return repondreErreur(reponse, "IDEMPOTENCY_CONFLICT", "Cet identifiant de demande a déjà été utilisé avec d'autres paramètres.", 409);
+    }
+    if (recharge.status !== "PENDING") {
+      return repondreErreur(reponse, "RECHARGE_NON_REINITIALISABLE", "Cette recharge n'est plus en attente.", 409);
+    }
+    if (recharge.checkoutUrl && recharge.providerReference) {
+      return repondreSucces(reponse, { reference, amount, currency, checkoutUrl: recharge.checkoutUrl });
+    }
+
+    const checkout = await trouverOuCreerSessionWave({
+      reference,
+      montant: amount,
+      devise: currency,
+      retourUrl: baseUrl.origin + "/organisateur/portefeuille?currency=" + currency,
+      apiKey,
+    });
+
+    const updated = await prisma.organizerWalletTopUp.updateMany({
+      where: { id: recharge.id, status: "PENDING", OR: [{ providerReference: null }, { providerReference: checkout.providerReference }] },
+      data: { providerReference: checkout.providerReference, checkoutUrl: checkout.checkoutUrl },
+    });
+    if (updated.count !== 1) {
+      return repondreErreur(reponse, "RECHARGE_A_RECONCILIER", "Une autre initialisation est en cours. Consulte la réserve avant de recommencer.", 409);
+    }
+
+    return repondreSucces(reponse, { reference, amount, currency, checkoutUrl: checkout.checkoutUrl });
+  } catch (erreur) {
+    console.error("Erreur d'initialisation de recharge du portefeuille :", erreur);
+    return repondreErreur(reponse, "RECHARGE_WAVE_ECHOUEE", "Wave n'a pas pu initialiser la recharge. Réessaie avec le même identifiant de demande.", 502);
+  }
+}
