@@ -427,11 +427,14 @@ model MessageLog {
   payload        Json
   attempts       Int            @default(0)
   lastError      String?
+  lockedAt       DateTime?
+  nextAttemptAt  DateTime       @default(now())
   queuedAt       DateTime       @default(now())
   sentAt         DateTime?
   deliveredAt    DateTime?
 
-  @@index([status, queuedAt])
+  @@unique([relatedOrderId, channel, template])
+  @@index([status, nextAttemptAt, queuedAt])
   @@index([customerId, queuedAt])
 }
 
