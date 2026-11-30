@@ -33,7 +33,7 @@ async function reserverMessages(limite: number): Promise<MessageAEnvoyer[]> {
   const maintenant = new Date();
   const bailExpire = new Date(maintenant.getTime() - BAIL_VERROU_MS);
 
-  return prisma.$transaction(async (tx) => tx.$queryRaw<MessageAEnvoyer[]>\`
+  return prisma.$transaction(async (tx) => tx.$queryRaw<MessageAEnvoyer[]>`
     WITH candidats AS (
       SELECT "id"
       FROM "MessageLog"
@@ -65,7 +65,7 @@ async function reserverMessages(limite: number): Promise<MessageAEnvoyer[]> {
       message."payload",
       message."attempts",
       message."lockedAt"
-  \`);
+  `);
 }
 
 export async function traiterFileNotifications(
