@@ -33,7 +33,21 @@ async function reserverMessages(limite: number): Promise<MessageAEnvoyer[]> {
   const maintenant = new Date();
   const bailExpire = new Date(maintenant.getTime() - BAIL_VERROU_MS);
 
-  return prisma.$transaction(async (tx) => tx.$queryRaw<MessageAEnvoyer[]>`
+  return prisma.$transaction(async (tx) => {
+    await tx.messageLog.updateMany({
+      where: {
+        status: "SENDING",
+        lockedAt: { lte: bailExpire },
+        attempts: { gte: TENTATIVES_MAX },
+      },
+      data: {
+        status: "FAILED",
+        lockedAt: null,
+        lastError: "Lease du worker expiré après le nombre maximal de tentatives.",
+      },
+    });
+
+    return tx.$queryRaw<MessageAEnvoyer[]>`
     WITH candidats AS (
       SELECT "id"
       FROM "MessageLog"
@@ -66,6 +80,7 @@ async function reserverMessages(limite: number): Promise<MessageAEnvoyer[]> {
       message."attempts",
       message."lockedAt"
   `);
+  });
 }
 
 export async function traiterFileNotifications(
