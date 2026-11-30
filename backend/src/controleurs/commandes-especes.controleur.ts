@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../configuration/base-donnees.js";
 import { repondreErreur, repondreSucces } from "../vues/reponse-json.js";
+import { mettreEnFileConfirmationCommande } from "../services/outbox-notifications.js";
 
 type SessionUtilisateur = { user: { id: string; role?: string } };
 type Transaction = Prisma.TransactionClient;
@@ -158,6 +159,7 @@ export async function confirmerEncaissementEspeces(requete: Request, reponse: Re
         where: { id: orderId },
         include: {
           payment: true,
+          customer: { select: { id: true } },
           items: { include: { ticketType: { include: { event: { select: { id: true, organizerId: true } } } } } },
         },
       });
@@ -230,6 +232,14 @@ export async function confirmerEncaissementEspeces(requete: Request, reponse: Re
       await tx.order.update({ where: { id: commande.id }, data: { status: "PAID" } });
       await enregistrerCommissionOrganisateur(tx, commande.id);
       await enregistrerCommissionAmbassadeur(tx, commande.id);
+      await mettreEnFileConfirmationCommande(tx, {
+        customerId: commande.customer?.id ?? null,
+        orderId: commande.id,
+        reference: commande.reference,
+        ticketCount: billets.length,
+        total: commande.total,
+        currency: commande.currency,
+      });
       await tx.auditLog.create({
         data: {
           actorId: session.user.id,
