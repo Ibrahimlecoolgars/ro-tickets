@@ -247,6 +247,9 @@ export async function confirmerEncaissementEspeces(requete: Request, reponse: Re
       }
 
       const premierEvenement = lignes[0].ticketType.event;
+      if (lignes.some((ligne) => ligne.ticketType.event.id !== premierEvenement.id)) {
+        return { kind: "multi-event" as const };
+      }
       const nombreBillets = lignes.reduce((total, ligne) => total + ligne.quantity, 0);
       const reserve = await debiterReserveCommission(tx, {
         orderId: commande.id,
@@ -310,6 +313,7 @@ export async function confirmerEncaissementEspeces(requete: Request, reponse: Re
     if (resultat.kind === "not-pending") return repondreErreur(reponse, "COMMANDE_NON_EN_ATTENTE", "Cette commande n'est plus en attente.", 409);
     if (resultat.kind === "expired") return repondreErreur(reponse, "RESERVATION_EXPIREE", "La réservation a expiré; aucun billet n'a été émis.", 410);
     if (resultat.kind === "inventory-conflict") return repondreErreur(reponse, "CONFLIT_STOCK", "Le stock a changé; encaissement non confirmé. Vérifie la commande.", 409);
+    if (resultat.kind === "multi-event") return repondreErreur(reponse, "COMMANDE_MULTI_EVENEMENTS", "Une commande espèces doit concerner un seul événement.", 409);
     if (resultat.kind === "insufficient-reserve") return repondreErreur(reponse, "RESERVE_COMMISSION_INSUFFISANTE", `Réserve insuffisante : ${resultat.required} ${resultat.currency}. Recharge la réserve avant de confirmer cet encaissement.`, 409);
     return repondreSucces(reponse, {
       reference: resultat.reference,
