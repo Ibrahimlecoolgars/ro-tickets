@@ -190,7 +190,12 @@ export async function recevoirWebhookWave(requete: Request, reponse: Response) {
         return "failed" as const;
       }
 
-      if (evenement.amount !== commande.total || evenement.currency !== commande.currency) return "mismatch" as const;
+      if (
+        evenement.amount !== commande.total ||
+        evenement.amount !== paiement.amount ||
+        evenement.currency !== commande.currency ||
+        evenement.currency !== paiement.currency
+      ) return "mismatch" as const;
 
       const maintenant = new Date();
       const reservationExpiree = !commande.expiresAt || commande.expiresAt <= maintenant;
