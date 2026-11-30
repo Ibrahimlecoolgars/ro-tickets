@@ -45,6 +45,7 @@ test("GET /api/v1/auth/session refuse une session absente", async () => {
   const corps = await reponse.json();
 
   assert.equal(reponse.status, 401);
+  assert.equal(reponse.headers.get("cache-control"), "no-store");
   assert.equal(corps.succes, false);
   assert.equal(corps.erreur.code, "SESSION_ABSENTE");
 });
