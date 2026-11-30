@@ -44,3 +44,13 @@ test("La confirmation espèces exige une session avant tout traitement", async (
   assert.equal(corps.succes, false);
   assert.equal(corps.erreur.code, "AUTHENTIFICATION_REQUISE");
 });
+
+
+test("La consultation de la réserve organisateur exige une session", async () => {
+  const reponse = await fetch(`${origine}/api/v1/organisateur/portefeuille?currency=XOF`);
+  const corps = await reponse.json();
+
+  assert.equal(reponse.status, 401);
+  assert.equal(corps.succes, false);
+  assert.equal(corps.erreur.code, "AUTHENTIFICATION_REQUISE");
+});
