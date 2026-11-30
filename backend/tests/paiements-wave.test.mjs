@@ -59,3 +59,16 @@ test("Webhook Wave vérifie la signature avant toute recherche de paiement", asy
   assert.equal(corps.succes, false);
   assert.equal(corps.erreur.code, "PAIEMENT_NON_ASSOCIE");
 });
+
+test("Initialisation Wave rejette une référence de commande mal formée", async () => {
+  const reponse = await fetch(`${origine}/api/v1/paiements/wave/invalide/initialiser`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{}",
+  });
+  const corps = await reponse.json();
+
+  assert.equal(reponse.status, 400);
+  assert.equal(corps.succes, false);
+  assert.equal(corps.erreur.code, "REFERENCE_INVALIDE");
+});
