@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { application } from "../dist/application.js";
+import { prisma } from "../dist/configuration/base-donnees.js";
 
 let serveur;
 let origine;
@@ -24,6 +25,7 @@ after(async () => {
       serveur.close((erreur) => erreur ? reject(erreur) : resolve());
     });
   }
+  await prisma.$disconnect();
 });
 
 test("GET /api/v1/sante confirme Express et PostgreSQL", async () => {
