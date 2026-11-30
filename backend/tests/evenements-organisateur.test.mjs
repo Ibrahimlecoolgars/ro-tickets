@@ -60,3 +60,16 @@ test("POST /api/v1/organisateur/evenements exige une session", async () => {
   assert.equal(corps.succes, false);
   assert.equal(corps.erreur.code, "AUTHENTIFICATION_REQUISE");
 });
+
+test("PATCH /api/v1/organisateur/evenements/:eventId exige une session", async () => {
+  const reponse = await fetch(`${origine}/api/v1/organisateur/evenements/event-inexistant`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ title: "Modification non autorisée" }),
+  });
+  const corps = await reponse.json();
+
+  assert.equal(reponse.status, 401);
+  assert.equal(corps.succes, false);
+  assert.equal(corps.erreur.code, "AUTHENTIFICATION_REQUISE");
+});
