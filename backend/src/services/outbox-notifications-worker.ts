@@ -80,7 +80,7 @@ async function reserverMessages(limite: number): Promise<MessageAEnvoyer[]> {
       message."payload",
       message."attempts",
       message."lockedAt"
-  `));
+  `);
   });
 }
 
