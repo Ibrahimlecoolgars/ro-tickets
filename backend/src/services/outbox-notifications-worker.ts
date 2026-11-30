@@ -47,8 +47,8 @@ async function reserverMessages(limite: number): Promise<MessageAEnvoyer[]> {
         AND "attempts" < ${TENTATIVES_MAX}
       )
       ORDER BY "queuedAt" ASC
-      FOR UPDATE SKIP LOCKED
       LIMIT ${limite}
+      FOR UPDATE SKIP LOCKED
     )
     UPDATE "MessageLog" AS message
     SET
