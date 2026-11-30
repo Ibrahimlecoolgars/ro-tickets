@@ -4,11 +4,11 @@
 - [x] Créer une branche dédiée à la refonte.
 - [x] Formaliser la décision MVC et les règles de migration.
 - [x] Initialiser le serveur Express et sa route de santé.
-- [ ] Ajouter les contrôles CI propres au backend.
+- [x] Ajouter les contrôles CI propres au backend (Prisma, PostgreSQL, typecheck, build et tests HTTP).
 
 ## Phase 1 — Cartographie et contrats
-- [ ] Inventorier les routes Next.js, leurs méthodes, schémas d'entrée/sortie et autorisations.
-- [ ] Cartographier les dépendances Prisma, Better Auth, paiements et stockage.
+- [x] Réaliser une première cartographie des domaines API Next.js ; détailler les contrats et autorisations avant migration de chaque domaine.
+- [ ] Terminer la cartographie détaillée des dépendances Prisma, Better Auth, paiements et stockage.
 - [ ] Définir les contrats REST versionnés et les erreurs standard.
 - [ ] Établir la matrice de tests de non-régression.
 
