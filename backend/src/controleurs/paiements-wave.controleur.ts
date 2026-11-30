@@ -150,6 +150,80 @@ async function comptabiliserCommissionAmbassadeur(tx: Prisma.TransactionClient, 
   });
 }
 
+async function traiterWebhookRechargePortefeuille(evenement: EvenementWave) {
+  return prisma.$transaction(async (tx) => {
+    const verrou = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT "id" FROM "OrganizerWalletTopUp"
+      WHERE "providerReference" = ${evenement.providerReference}
+      FOR UPDATE
+    `;
+    if (!verrou.length) return null;
+
+    const recharge = await tx.organizerWalletTopUp.findUnique({
+      where: { providerReference: evenement.providerReference },
+    });
+    if (!recharge) return null;
+    if (evenement.clientReference && evenement.clientReference !== recharge.reference) return "mismatch" as const;
+    if (recharge.status !== "PENDING") return "duplicate" as const;
+
+    if (evenement.status === "FAILED") {
+      await tx.organizerWalletTopUp.update({
+        where: { id: recharge.id },
+        data: { status: "FAILED" },
+      });
+      return "wallet_topup_failed" as const;
+    }
+
+    if (
+      evenement.clientReference !== recharge.reference ||
+      evenement.amount !== recharge.amount ||
+      evenement.currency !== recharge.currency
+    ) return "mismatch" as const;
+
+    const portefeuille = await tx.organizerWallet.upsert({
+      where: { organizerId_currency: { organizerId: recharge.organizerId, currency: recharge.currency } },
+      create: { organizerId: recharge.organizerId, currency: recharge.currency, balance: 0 },
+      update: {},
+      select: { id: true },
+    });
+    await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT "id" FROM "OrganizerWallet" WHERE "id" = ${portefeuille.id} FOR UPDATE
+    `;
+    await tx.organizerWallet.update({
+      where: { id: portefeuille.id },
+      data: { balance: { increment: recharge.amount } },
+    });
+    await tx.organizerWalletEntry.create({
+      data: {
+        walletId: portefeuille.id,
+        type: "CREDIT",
+        amount: recharge.amount,
+        currency: recharge.currency,
+        idempotencyKey: "wallet-topup:" + recharge.reference,
+        description: "Recharge de réserve confirmée par Wave",
+      },
+    });
+    await tx.organizerWalletTopUp.update({
+      where: { id: recharge.id },
+      data: { status: "SUCCEEDED", verifiedAt: new Date() },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId: recharge.organizerId,
+        action: "ORGANIZER_WALLET_TOPUP_CONFIRMED",
+        entityType: "OrganizerWalletTopUp",
+        entityId: recharge.id,
+        metadata: {
+          amount: recharge.amount,
+          currency: recharge.currency,
+          providerReference: evenement.providerReference,
+        },
+      },
+    });
+    return "wallet_topup_paid" as const;
+  }, { isolationLevel: "Serializable" });
+}
+
 export async function recevoirWebhookWave(requete: Request, reponse: Response) {
   const rawBody = (requete as Request & { rawBody?: Buffer }).rawBody?.toString("utf8");
   if (!rawBody) return repondreErreur(reponse, "CORPS_INVALIDE", "Corps de notification manquant.", 400);
@@ -161,12 +235,18 @@ export async function recevoirWebhookWave(requete: Request, reponse: Response) {
     return repondreErreur(reponse, "SIGNATURE_OU_EVENEMENT_INVALIDE", "Signature ou événement Wave invalide.", 401);
   }
 
-  const ticketSecret = process.env.TICKET_SIGNING_SECRET;
-  if (!ticketSecret || ticketSecret.length < 32) {
-    return repondreErreur(reponse, "SIGNING_SECRET_ABSENT", "Service temporairement indisponible.", 503);
-  }
-
   try {
+    const recharge = await traiterWebhookRechargePortefeuille(evenement);
+    if (recharge === "mismatch") {
+      return repondreErreur(reponse, "PAIEMENT_NON_ASSOCIE", "Paiement de recharge non concordant.", 400);
+    }
+    if (recharge) return repondreSucces(reponse, { received: true, result: recharge });
+
+    const ticketSecret = process.env.TICKET_SIGNING_SECRET;
+    if (!ticketSecret || ticketSecret.length < 32) {
+      return repondreErreur(reponse, "SIGNING_SECRET_ABSENT", "Service temporairement indisponible.", 503);
+    }
+
     const resultat = await prisma.$transaction(async (tx) => {
       const verrou = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT "id" FROM "Payment" WHERE "providerReference" = ${evenement.providerReference} FOR UPDATE
