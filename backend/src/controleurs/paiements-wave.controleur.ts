@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import type { Request, Response } from "express";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "../configuration/base-donnees.js";
 import { repondreErreur, repondreSucces } from "../vues/reponse-json.js";
 
@@ -74,7 +75,7 @@ function hasherCodeBillet(code: string): string {
   return createHash("sha256").update(code, "utf8").digest("hex");
 }
 
-async function comptabiliserCommissionOrganisateur(tx: typeof prisma, orderId: string) {
+async function comptabiliserCommissionOrganisateur(tx: Prisma.TransactionClient, orderId: string) {
   const commande = await tx.order.findUnique({
     where: { id: orderId },
     include: {
