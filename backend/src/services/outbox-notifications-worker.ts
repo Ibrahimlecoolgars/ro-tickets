@@ -17,6 +17,7 @@ export type FournisseurNotification = {
     destination: string;
     template: string;
     payload: Prisma.JsonValue;
+    idempotencyKey: string;
   }): Promise<{ providerId?: string }>;
 };
 
@@ -87,7 +88,8 @@ export async function traiterFileNotifications(
   fournisseur: FournisseurNotification,
   options: { limite?: number } = {},
 ): Promise<{ reservees: number; envoyees: number; reprogrammees: number; abandonnees: number }> {
-  const limite = Math.max(1, Math.min(100, Math.floor(options.limite ?? 20)));
+  const demande = options.limite ?? 20;
+  const limite = Number.isFinite(demande) ? Math.max(1, Math.min(100, Math.floor(demande))) : 20;
   const messages = await reserverMessages(limite);
   let envoyees = 0;
   let reprogrammees = 0;
@@ -100,6 +102,7 @@ export async function traiterFileNotifications(
         destination: message.destination,
         template: message.template,
         payload: message.payload,
+        idempotencyKey: message.id,
       });
 
       const maj = await prisma.messageLog.updateMany({
