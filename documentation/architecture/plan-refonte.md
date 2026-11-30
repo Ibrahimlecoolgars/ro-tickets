@@ -1,0 +1,50 @@
+# Plan de refonte RO TICKETS
+
+## Phase 0 — Socle et gouvernance
+- [x] Créer une branche dédiée à la refonte.
+- [x] Formaliser la décision MVC et les règles de migration.
+- [x] Initialiser le serveur Express et sa route de santé.
+- [ ] Ajouter les contrôles CI propres au backend.
+
+## Phase 1 — Cartographie et contrats
+- [ ] Inventorier les routes Next.js, leurs méthodes, schémas d'entrée/sortie et autorisations.
+- [ ] Cartographier les dépendances Prisma, Better Auth, paiements et stockage.
+- [ ] Définir les contrats REST versionnés et les erreurs standard.
+- [ ] Établir la matrice de tests de non-régression.
+
+## Phase 2 — Extraction du frontend Web
+- [ ] Déplacer l'application Next.js vers `frontend/web`.
+- [ ] Adapter les chemins, scripts, configurations et workflows.
+- [ ] Vérifier le build et les tests avant toute suppression de fichiers historiques.
+
+## Phase 3 — Migration du backend
+- [ ] Migrer l'authentification et les autorisations.
+- [ ] Migrer événements et billetterie/inventaire.
+- [ ] Migrer commandes et paiements.
+- [ ] Migrer ventes comptant, ambassadeurs et commissions.
+- [ ] Migrer contrôle des billets et synchronisation hors ligne.
+- [ ] Migrer administration, finances et remboursements.
+- [ ] Basculer le frontend Web vers l'API Express.
+- [ ] Retirer les routes API Next.js uniquement après validation.
+
+## Phase 4 — Base de données et nomenclature
+- [ ] Centraliser le schéma Prisma et les migrations.
+- [ ] Renommer les modules internes progressivement.
+- [ ] Conserver les identifiants et contrats externes stables.
+- [ ] Documenter les correspondances entre anciens et nouveaux noms.
+
+## Phase 5 — Application mobile
+- [ ] Initialiser React Native + Expo dans `frontend/mobile`.
+- [ ] Réutiliser les contrats REST et l'authentification.
+- [ ] Construire le portefeuille de billets.
+- [ ] Construire les espaces organisateur et scanner.
+- [ ] Ajouter la synchronisation hors ligne et les tests anti double-scan.
+
+## Critères de sortie
+- Build Web et backend reproductibles.
+- Tests métier et API verts.
+- Aucune route critique perdue.
+- Authentification et autorisations testées sur Web et Mobile.
+- Paiements idempotents et webhooks sécurisés.
+- Scan hors ligne avec synchronisation contrôlée.
+- Documentation d'installation et d'exploitation à jour.
