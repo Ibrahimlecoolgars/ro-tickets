@@ -650,21 +650,70 @@ export async function initialiserRechargePortefeuilleWave(requete: Request, repo
 
   const reference = "RTW-" + requestId;
   try {
-    const recharge = await prisma.organizerWalletTopUp.upsert({
-      where: { reference },
-      create: { reference, organizerId, amount, currency, status: "PENDING" },
-      update: {},
-      select: { id: true, reference: true, organizerId: true, amount: true, currency: true, status: true, providerReference: true, checkoutUrl: true },
-    });
+    const claim = await prisma.$transaction(async (tx) => {
+      const rechargeInitiale = await tx.organizerWalletTopUp.upsert({
+        where: { reference },
+        create: { reference, organizerId, amount, currency, status: "PENDING" },
+        update: {},
+        select: { id: true },
+      });
 
-    if (recharge.organizerId !== organizerId || recharge.amount !== amount || recharge.currency !== currency) {
+      await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "OrganizerWalletTopUp" WHERE "id" = ${rechargeInitiale.id} FOR UPDATE
+      `;
+      const recharge = await tx.organizerWalletTopUp.findUnique({
+        where: { id: rechargeInitiale.id },
+        select: {
+          id: true,
+          reference: true,
+          organizerId: true,
+          amount: true,
+          currency: true,
+          status: true,
+          providerReference: true,
+          checkoutUrl: true,
+          initializationAttemptAt: true,
+        },
+      });
+      if (!recharge) return { kind: "not_found" as const };
+      if (recharge.organizerId !== organizerId || recharge.amount !== amount || recharge.currency !== currency) {
+        return { kind: "idempotency_conflict" as const };
+      }
+      if (recharge.status !== "PENDING") return { kind: "not_pending" as const };
+      if (recharge.checkoutUrl && recharge.providerReference) {
+        return { kind: "ready" as const, checkoutUrl: recharge.checkoutUrl };
+      }
+
+      const maintenant = new Date();
+      const derniereTentative = recharge.initializationAttemptAt?.getTime() ?? 0;
+      const delaiDepuisTentative = maintenant.getTime() - derniereTentative;
+      if (derniereTentative > 0 && delaiDepuisTentative < 60000) {
+        return {
+          kind: "retry" as const,
+          retryAfterSeconds: Math.max(1, Math.ceil((60000 - delaiDepuisTentative) / 1000)),
+        };
+      }
+
+      await tx.organizerWalletTopUp.update({
+        where: { id: recharge.id },
+        data: { initializationAttemptAt: maintenant },
+      });
+      return { kind: "claimed" as const, id: recharge.id };
+    }, { isolationLevel: "ReadCommitted" });
+
+    if (claim.kind === "not_found") return repondreErreur(reponse, "RECHARGE_INTROUVABLE", "Demande de recharge introuvable.", 404);
+    if (claim.kind === "idempotency_conflict") {
       return repondreErreur(reponse, "IDEMPOTENCY_CONFLICT", "Cet identifiant de demande a déjà été utilisé avec d'autres paramètres.", 409);
     }
-    if (recharge.status !== "PENDING") {
+    if (claim.kind === "not_pending") {
       return repondreErreur(reponse, "RECHARGE_NON_REINITIALISABLE", "Cette recharge n'est plus en attente.", 409);
     }
-    if (recharge.checkoutUrl && recharge.providerReference) {
-      return repondreSucces(reponse, { reference, amount, currency, checkoutUrl: recharge.checkoutUrl });
+    if (claim.kind === "ready") {
+      return repondreSucces(reponse, { reference, amount, currency, checkoutUrl: claim.checkoutUrl });
+    }
+    if (claim.kind === "retry") {
+      reponse.setHeader("Retry-After", String(claim.retryAfterSeconds));
+      return repondreErreur(reponse, "INITIALISATION_EN_COURS", "Une initialisation Wave utilise déjà cette demande. Réessaie après le délai indiqué.", 409);
     }
 
     const checkout = await trouverOuCreerSessionWave({
@@ -675,17 +724,35 @@ export async function initialiserRechargePortefeuilleWave(requete: Request, repo
       apiKey,
     });
 
-    const updated = await prisma.organizerWalletTopUp.updateMany({
-      where: { id: recharge.id, status: "PENDING", OR: [{ providerReference: null }, { providerReference: checkout.providerReference }] },
-      data: { providerReference: checkout.providerReference, checkoutUrl: checkout.checkoutUrl },
+    const updated = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "OrganizerWalletTopUp" WHERE "id" = ${claim.id} FOR UPDATE
+      `;
+      const recharge = await tx.organizerWalletTopUp.findUnique({
+        where: { id: claim.id },
+        select: { status: true, providerReference: true },
+      });
+      if (!recharge || recharge.status !== "PENDING") return false;
+      if (recharge.providerReference && recharge.providerReference !== checkout.providerReference) {
+        throw new Error("WAVE_TOPUP_REFERENCE_CONFLICT");
+      }
+      await tx.organizerWalletTopUp.update({
+        where: { id: claim.id },
+        data: { providerReference: checkout.providerReference, checkoutUrl: checkout.checkoutUrl },
+      });
+      return true;
     });
-    if (updated.count !== 1) {
-      return repondreErreur(reponse, "RECHARGE_A_RECONCILIER", "Une autre initialisation est en cours. Consulte la réserve avant de recommencer.", 409);
-    }
 
+    if (!updated) {
+      return repondreErreur(reponse, "RECHARGE_A_RECONCILIER", "La recharge a changé d'état pendant l'initialisation. Consulte la réserve avant de recommencer.", 409);
+    }
     return repondreSucces(reponse, { reference, amount, currency, checkoutUrl: checkout.checkoutUrl });
   } catch (erreur) {
+    const code = erreur instanceof Error ? erreur.message : "";
+    if (code === "WAVE_TOPUP_REFERENCE_CONFLICT") {
+      return repondreErreur(reponse, "RECHARGE_A_RECONCILIER", "Plusieurs sessions Wave ont été détectées pour cette demande. Aucun nouveau crédit ne sera appliqué sans rapprochement.", 409);
+    }
     console.error("Erreur d'initialisation de recharge du portefeuille :", erreur);
-    return repondreErreur(reponse, "RECHARGE_WAVE_ECHOUEE", "Wave n'a pas pu initialiser la recharge. Réessaie avec le même identifiant de demande.", 502);
+    return repondreErreur(reponse, "RECHARGE_WAVE_ECHOUEE", "Wave n'a pas pu initialiser la recharge. Réessaie avec le même identifiant de demande après le délai indiqué.", 502);
   }
 }
