@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../configuration/base-donnees.js";
 import { repondreErreur, repondreSucces } from "../vues/reponse-json.js";
+import { mettreEnFileConfirmationCommande } from "../services/outbox-notifications.js";
 
 type EvenementWave =
   | { providerReference: string; clientReference?: string; status: "FAILED" }
@@ -174,7 +175,7 @@ export async function recevoirWebhookWave(requete: Request, reponse: Response) {
 
       const paiement = await tx.payment.findUnique({
         where: { providerReference: evenement.providerReference },
-        include: { order: { include: { items: true } } },
+        include: { order: { include: { items: true, customer: { select: { id: true } } } } },
       });
       if (!paiement || paiement.provider !== "WAVE") return "unknown" as const;
       const commande = paiement.order;
@@ -284,6 +285,14 @@ export async function recevoirWebhookWave(requete: Request, reponse: Response) {
 
       const commission = await comptabiliserCommissionOrganisateur(tx, commande.id);
       await comptabiliserCommissionAmbassadeur(tx, commande.id);
+      await mettreEnFileConfirmationCommande(tx, {
+        customerId: commande.customer?.id ?? null,
+        orderId: commande.id,
+        reference: commande.reference,
+        ticketCount: commission.ticketCount,
+        total: commande.total,
+        currency: commande.currency,
+      });
       await tx.auditLog.create({
         data: {
           action: "WAVE_PAYMENT_CONFIRMED",
