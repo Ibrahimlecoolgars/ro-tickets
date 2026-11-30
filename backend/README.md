@@ -50,6 +50,15 @@ Le backend utilise le même schéma Prisma, les mêmes tables de session et le m
 
 Le contrôle de session ne remplace pas encore l'ensemble des routes de connexion/inscription historiques. Les flux d'authentification seront basculés uniquement après migration et tests dédiés.
 
+### Outbox notifications
+
+- Les événements de paiement écrivent les messages transactionnels dans `MessageLog` dans la même transaction que la confirmation.
+- Le worker est exposé par `traiterFileNotifications(fournisseur, { limite })` dans `src/services/outbox-notifications-worker.ts`. Il doit être lancé par un processus worker séparé, avec un adaptateur fournisseur injecté ; aucun fournisseur ni identifiant secret n'est présumé.
+- Les messages sont réservés avec `FOR UPDATE SKIP LOCKED`, un bail de cinq minutes et un maximum de cinq tentatives. Les délais de reprise augmentent progressivement, jusqu'à une heure.
+- L'adaptateur reçoit l'identifiant du message comme `idempotencyKey`. Il doit le transmettre au fournisseur lorsque celui-ci prend en charge l'idempotence, afin de réduire les doubles envois en cas de crash après acceptation par le fournisseur.
+- Les erreurs définitives restent en `FAILED` pour traitement opérationnel. Les statuts de livraison nécessiteront les webhooks du fournisseur.
+- Ne jamais activer le worker de production avant d'avoir configuré un adaptateur réel, ses secrets, ses modèles approuvés et ses limites de débit.
+
 ## Validation
 
 - `npm run typecheck` : vérification TypeScript.
