@@ -40,11 +40,11 @@ Depuis le dossier `backend/` :
 | GET/POST/PATCH | `/api/v1/organisateur/evenements` | Liste, crée et modifie les événements de l'organisateur connecté |
 | POST | `/api/v1/commandes` | Crée une commande publique avec réservation de stock et idempotence |
 | POST | `/api/v1/paiements/wave/:reference/initialiser` | Initialise ou récupère une session Wave existante |
-| POST | `/api/v1/paiements/wave/webhook` | Vérifie la signature Wave, confirme le paiement et émet les billets |
+| POST | `/api/v1/paiements/wave/webhook` | Vérifie la signature Wave, confirme le paiement, crédite une recharge de réserve vérifiée ou émet les billets |\n| POST | `/api/v1/paiements/wave/portefeuille/recharger` | Crée ou reprend une demande de recharge Wave de la réserve (organisateur authentifié, XOF) |\n| GET | `/api/v1/organisateur/portefeuille?currency=XOF` | Consulte le solde, les 50 dernières écritures et les 20 dernières recharges de l'organisateur |
 | GET | `/api/v1/organisateur/commandes-especes/en-attente` | Liste les commandes espèces en attente de l'organisateur |
 | POST | `/api/v1/organisateur/commandes-especes/:orderId/confirmer` | Confirme l'encaissement espèces et émet les billets atomiquement |
 
-Les confirmations Wave et espèces ajoutent les notifications autorisées (WhatsApp/SMS) dans `MessageLog` au sein de la transaction de paiement. Aucun fournisseur externe n'est appelé depuis le contrôleur : un worker séparé devra consommer les messages `QUEUED`, appliquer les retries et renseigner les statuts fournisseur.
+Les confirmations Wave et espèces ajoutent les notifications autorisées (WhatsApp/SMS) dans `MessageLog` au sein de la transaction de paiement. Les recharges de réserve sont créditées uniquement après vérification du webhook signé, de la référence, du montant et de la devise ; la transition d'état et l'écriture de crédit sont atomiques et idempotentes. Aucun fournisseur externe n'est appelé depuis le contrôleur : un worker séparé devra consommer les messages `QUEUED`, appliquer les retries et renseigner les statuts fournisseur.
 
 Le backend utilise le même schéma Prisma, les mêmes tables de session et le même secret Better Auth que l'application Next.js. Cela permet de reconnaître une session existante sans créer un second système de comptes.
 
@@ -63,7 +63,7 @@ Le contrôle de session ne remplace pas encore l'ensemble des routes de connexio
 
 - `npm run typecheck` : vérification TypeScript.
 - `npm run build` : compilation du backend.
-- `npm test` : tests HTTP des routes de santé, événements, commandes, paiements Wave et encaissements espèces, ainsi que le worker outbox (envoi réussi et reprise après erreur).
+- `npm test` : tests HTTP des routes de santé, événements, commandes, paiements Wave et encaissements espèces, y compris le crédit unique d'une recharge Wave, le rejet d'un montant incohérent, ainsi que le worker outbox (envoi réussi et reprise après erreur).
 
 ## Migration en cours
 
