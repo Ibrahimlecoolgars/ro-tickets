@@ -59,6 +59,45 @@ async function enregistrerCommissionOrganisateur(tx: Transaction, orderId: strin
   });
 }
 
+
+async function debiterReserveCommission(
+  tx: Transaction,
+  donnees: { orderId: string; organizerId: string; currency: string; ticketCount: number },
+) {
+  const setting = await tx.platformFeeSetting.findUnique({ where: { currency: donnees.currency } });
+  const feePerTicket = setting?.active && setting.amountPerTicket >= 0 ? setting.amountPerTicket : 0;
+  const amount = donnees.ticketCount * feePerTicket;
+  if (!Number.isSafeInteger(amount) || amount < 0) throw new Error("COMMISSION_INVALIDE");
+  if (amount === 0) return { success: true as const, amount: 0 };
+
+  const wallets = await tx.$queryRaw<Array<{ id: string; balance: number }>>`
+    SELECT "id", "balance" FROM "OrganizerWallet"
+    WHERE "organizerId" = ${donnees.organizerId} AND "currency" = ${donnees.currency}
+    FOR UPDATE
+  `;
+  const wallet = wallets[0];
+  if (!wallet || wallet.balance < amount) return { success: false as const, amount };
+
+  const debit = await tx.organizerWallet.updateMany({
+    where: { id: wallet.id, balance: { gte: amount } },
+    data: { balance: { decrement: amount } },
+  });
+  if (debit.count !== 1) return { success: false as const, amount };
+
+  await tx.organizerWalletEntry.create({
+    data: {
+      walletId: wallet.id,
+      type: "DEBIT",
+      amount,
+      currency: donnees.currency,
+      orderId: donnees.orderId,
+      idempotencyKey: "cash-reserve-debit:" + donnees.orderId,
+      description: "Commission plateforme — encaissement espèces",
+    },
+  });
+  return { success: true as const, amount };
+}
+
 async function enregistrerCommissionAmbassadeur(tx: Transaction, orderId: string) {
   const commande = await tx.order.findUnique({
     where: { id: orderId },
@@ -207,6 +246,16 @@ export async function confirmerEncaissementEspeces(requete: Request, reponse: Re
         typesVerrouilles.set(type.id, type);
       }
 
+      const premierEvenement = lignes[0].ticketType.event;
+      const nombreBillets = lignes.reduce((total, ligne) => total + ligne.quantity, 0);
+      const reserve = await debiterReserveCommission(tx, {
+        orderId: commande.id,
+        organizerId: premierEvenement.organizerId,
+        currency: commande.currency,
+        ticketCount: nombreBillets,
+      });
+      if (!reserve.success) return { kind: "insufficient-reserve" as const, required: reserve.amount };
+
       const billets: Array<{ id: string; orderId: string; ticketTypeId: string; codeHash: string }> = [];
       for (const ligne of lignes) {
         const type = typesVerrouilles.get(ligne.ticketTypeId)!;
@@ -261,6 +310,7 @@ export async function confirmerEncaissementEspeces(requete: Request, reponse: Re
     if (resultat.kind === "not-pending") return repondreErreur(reponse, "COMMANDE_NON_EN_ATTENTE", "Cette commande n'est plus en attente.", 409);
     if (resultat.kind === "expired") return repondreErreur(reponse, "RESERVATION_EXPIREE", "La réservation a expiré; aucun billet n'a été émis.", 410);
     if (resultat.kind === "inventory-conflict") return repondreErreur(reponse, "CONFLIT_STOCK", "Le stock a changé; encaissement non confirmé. Vérifie la commande.", 409);
+    if (resultat.kind === "insufficient-reserve") return repondreErreur(reponse, "RESERVE_COMMISSION_INSUFFISANTE", `Réserve insuffisante : ${resultat.required} FCFA. Recharge la réserve avant de confirmer cet encaissement.`, 409);
     return repondreSucces(reponse, {
       reference: resultat.reference,
       ticketCount: resultat.kind === "paid" ? resultat.ticketCount : undefined,
