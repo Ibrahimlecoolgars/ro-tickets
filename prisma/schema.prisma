@@ -605,6 +605,7 @@ model OrganizerWalletTopUp {
   status            OrganizerWalletTopUpStatus @default(PENDING)
   providerReference String?                   @unique
   checkoutUrl       String?
+  initializationAttemptAt DateTime?
   verifiedAt        DateTime?
   createdAt         DateTime                  @default(now())
   updatedAt         DateTime                  @updatedAt
