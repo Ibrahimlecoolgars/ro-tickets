@@ -39,3 +39,24 @@ test("GET /api/v1/organisateur/evenements/:eventId exige une session", async () 
   assert.equal(corps.succes, false);
   assert.equal(corps.erreur.code, "AUTHENTIFICATION_REQUISE");
 });
+
+test("POST /api/v1/organisateur/evenements exige une session", async () => {
+  const reponse = await fetch(`${origine}/api/v1/organisateur/evenements`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      title: "Concert test",
+      description: "Description du concert",
+      venue: "Dakar Arena",
+      city: "Dakar",
+      countryCode: "SN",
+      startsAt: "2027-06-20T20:00",
+      ticketTypes: [{ name: "Standard", price: 5000, quantity: 100 }],
+    }),
+  });
+  const corps = await reponse.json();
+
+  assert.equal(reponse.status, 401);
+  assert.equal(corps.succes, false);
+  assert.equal(corps.erreur.code, "AUTHENTIFICATION_REQUISE");
+});
