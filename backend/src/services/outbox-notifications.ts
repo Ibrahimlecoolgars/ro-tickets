@@ -40,6 +40,7 @@ export async function mettreEnFileConfirmationCommande(
 
   let queued = 0;
   for (const consent of client.consents) {
+    if (!consent.channel) continue;
     const dejaEnfilee = await tx.messageLog.findFirst({
       where: {
         customerId: input.customerId,
