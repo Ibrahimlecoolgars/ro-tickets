@@ -1,7 +1,6 @@
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
-import pinoHttp from "pino-http";
 import { environnement } from "./configuration/environnement.js";
 import { gestionErreurs } from "./middleware/gestion-erreurs.js";
 import { routesApi } from "./routes/index.js";
@@ -18,7 +17,18 @@ application.use(
   }),
 );
 application.use(express.json({ limit: "1mb" }));
-application.use(pinoHttp());
+application.use((requete, reponse, suivant) => {
+  const debut = Date.now();
+  reponse.on("finish", () => {
+    console.info({
+      methode: requete.method,
+      chemin: requete.path,
+      statut: reponse.statusCode,
+      dureeMs: Date.now() - debut,
+    });
+  });
+  suivant();
+});
 
 application.use(environnement.API_PREFIX, routesApi);
 
