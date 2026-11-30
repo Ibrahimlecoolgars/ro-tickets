@@ -1,9 +1,10 @@
 import type { Request, Response } from "express";
 import { lireSessionExpress } from "../middleware/session-utilisateur.js";
-import { repondreSucces } from "../vues/reponse-json.js";
-import { repondreErreur } from "../vues/reponse-json.js";
+import { repondreErreur, repondreSucces } from "../vues/reponse-json.js";
 
 export async function obtenirSession(requete: Request, reponse: Response) {
+  reponse.setHeader("Cache-Control", "no-store");
+
   const session = await lireSessionExpress(requete.headers);
 
   if (!session) {
@@ -16,7 +17,17 @@ export async function obtenirSession(requete: Request, reponse: Response) {
   }
 
   return repondreSucces(reponse, {
-    utilisateur: session.user,
-    session: session.session,
+    utilisateur: {
+      id: session.user.id,
+      nom: session.user.name,
+      email: session.user.email,
+      emailVerifie: session.user.emailVerified,
+      role: session.user.role,
+      image: session.user.image,
+    },
+    session: {
+      id: session.session.id,
+      expireLe: session.session.expiresAt,
+    },
   });
 }
