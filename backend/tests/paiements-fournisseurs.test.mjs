@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createHmac } from "node:crypto";
+import { verifierEvenementWave } from "../dist/services/paiements/wave.adapter.js";
 import {
   enregistrerFournisseurPaiement,
   obtenirFournisseurPaiement,
@@ -45,4 +47,58 @@ test("Le registre empêche le remplacement silencieux d'un adaptateur", () => {
     /FOURNISSEUR_PAIEMENT_DEJA_ENREGISTRE:WAVE/,
   );
   reinitialiserRegistreFournisseursPaiement();
+});
+
+test("L'adaptateur Wave normalise un webhook signé et rejette une signature altérée", () => {
+  process.env.WAVE_WEBHOOK_SECRET = "secret-de-test-wave-suffisamment-long";
+  const payload = JSON.stringify({
+    type: "checkout.session.completed",
+    data: {
+      id: "cos-test123",
+      client_reference: "RT-test",
+      amount: "2500",
+      currency: "XOF",
+      payment_status: "succeeded",
+    },
+  });
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const signature = createHmac("sha256", process.env.WAVE_WEBHOOK_SECRET)
+    .update(timestamp + payload)
+    .digest("hex");
+
+  assert.deepEqual(
+    verifierEvenementWave(payload, `t=${timestamp},v1=${signature}`),
+    {
+      providerReference: "cos-test123",
+      clientReference: "RT-test",
+      status: "PAID",
+      amount: 2500,
+      currency: "XOF",
+    },
+  );
+  assert.throws(
+    () => verifierEvenementWave(payload, `t=${timestamp},v1=${"0".repeat(64)}`),
+    /SIGNATURE_INVALIDE/,
+  );
+});
+
+test("L'adaptateur Wave reconnaît un événement de paiement échoué", () => {
+  process.env.WAVE_WEBHOOK_SECRET = "secret-de-test-wave-suffisamment-long";
+  const payload = JSON.stringify({
+    type: "checkout.session.payment_failed",
+    data: { id: "cos-failed123", client_reference: "RT-failed" },
+  });
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const signature = createHmac("sha256", process.env.WAVE_WEBHOOK_SECRET)
+    .update(timestamp + payload)
+    .digest("hex");
+
+  assert.deepEqual(
+    verifierEvenementWave(payload, `t=${timestamp},v1=${signature}`),
+    {
+      providerReference: "cos-failed123",
+      clientReference: "RT-failed",
+      status: "FAILED",
+    },
+  );
 });
