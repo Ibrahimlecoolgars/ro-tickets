@@ -40,7 +40,9 @@ Depuis le dossier `backend/` :
 | GET/POST/PATCH | `/api/v1/organisateur/evenements` | Liste, crée et modifie les événements de l'organisateur connecté |
 | POST | `/api/v1/commandes` | Crée une commande publique avec réservation de stock et idempotence |
 | POST | `/api/v1/paiements/wave/:reference/initialiser` | Initialise ou récupère une session Wave existante |
-| POST | `/api/v1/paiements/wave/webhook` | Vérifie la signature Wave, confirme le paiement, crédite une recharge de réserve vérifiée ou émet les billets |\n| POST | `/api/v1/paiements/wave/portefeuille/recharger` | Crée ou reprend une demande de recharge Wave de la réserve (organisateur authentifié, XOF) |\n| GET | `/api/v1/organisateur/portefeuille?currency=XOF` | Consulte le solde, les 50 dernières écritures et les 20 dernières recharges de l'organisateur |
+| POST | `/api/v1/paiements/wave/webhook` | Vérifie la signature Wave, confirme le paiement, crédite une recharge de réserve vérifiée ou émet les billets |
+| POST | `/api/v1/paiements/wave/portefeuille/recharger` | Crée ou reprend une demande de recharge Wave de la réserve (organisateur authentifié, XOF) |
+| GET | `/api/v1/organisateur/portefeuille?currency=XOF` | Consulte le solde, les 50 dernières écritures et les 20 dernières recharges de l'organisateur |
 | GET | `/api/v1/organisateur/commandes-especes/en-attente` | Liste les commandes espèces en attente de l'organisateur |
 | POST | `/api/v1/organisateur/commandes-especes/:orderId/confirmer` | Confirme l'encaissement espèces et émet les billets atomiquement |
 
@@ -64,6 +66,8 @@ Le contrôle de session ne remplace pas encore l'ensemble des routes de connexio
 - `npm run typecheck` : vérification TypeScript.
 - `npm run build` : compilation du backend.
 - `npm test` : tests HTTP des routes de santé, événements, commandes, paiements Wave et encaissements espèces, y compris le crédit unique d'une recharge Wave, le rejet d'un montant incohérent, ainsi que le worker outbox (envoi réussi et reprise après erreur).
+
+**Base de test obligatoire :** `npm test` exécute des tests d'intégration qui écrivent dans le registre financier append-only. Utiliser une base PostgreSQL jetable dédiée aux tests, jamais une base de développement partagée ni une base de production. Les écritures de portefeuille des tests sont volontairement conservées dans cette base ; la CI crée un PostgreSQL neuf pour chaque exécution.
 
 ## Migration en cours
 
