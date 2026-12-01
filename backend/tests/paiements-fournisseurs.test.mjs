@@ -122,20 +122,16 @@ test("L'adaptateur Wave respecte le contrat fournisseur commun", async () => {
     .digest("hex");
 
   assert.equal(adaptateurWave.id, "WAVE");
-  assert.deepEqual(
-    await adaptateurWave.verifierWebhook({
-      corpsBrut: payload,
-      entetes: { "Wave-Signature": `t=${timestamp},v1=${signature}` },
-    }),
-    {
-      referenceFournisseur: "cos-contract123",
-      referenceClient: "RT-contract",
-      statut: "PAID",
-      montant: 5000,
-      devise: "XOF",
-      dateEvenement: (await adaptateurWave.verifierWebhook({\n        corpsBrut: payload,\n        entetes: { "Wave-Signature": `t=${timestamp},v1=${signature}` },\n      })).dateEvenement,
-    },
-  );
+  const evenement = await adaptateurWave.verifierWebhook({
+    corpsBrut: payload,
+    entetes: { "Wave-Signature": `t=${timestamp},v1=${signature}` },
+  });
+  assert.equal(evenement.referenceFournisseur, "cos-contract123");
+  assert.equal(evenement.referenceClient, "RT-contract");
+  assert.equal(evenement.statut, "PAID");
+  assert.equal(evenement.montant, 5000);
+  assert.equal(evenement.devise, "XOF");
+  assert.ok(evenement.dateEvenement instanceof Date);
 });
 
 test("L'adaptateur Wave exige une clé API explicite", () => {
