@@ -143,9 +143,9 @@ test("Une recharge Wave confirmée crédite le portefeuille une seule fois, mêm
     body: payload,
   });
 
-  const premier = await envoyerWebhook();
+  // Deux livraisons simultanées du même webhook doivent produire un seul crédit.
+  const [premier, deuxieme] = await Promise.all([envoyerWebhook(), envoyerWebhook()]);
   assert.equal(premier.status, 200);
-  const deuxieme = await envoyerWebhook();
   assert.equal(deuxieme.status, 200);
 
   const portefeuille = await prisma.organizerWallet.findUnique({
