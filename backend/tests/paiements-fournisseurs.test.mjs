@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createHmac } from "node:crypto";
-import { verifierEvenementWave } from "../dist/services/paiements/wave.adapter.js";
+import { creerAdaptateurWave, verifierEvenementWave } from "../dist/services/paiements/wave.adapter.js";
 import {
   enregistrerFournisseurPaiement,
   obtenirFournisseurPaiement,
@@ -101,4 +101,43 @@ test("L'adaptateur Wave reconnaît un événement de paiement échoué", () => {
       status: "FAILED",
     },
   );
+});
+
+test("L'adaptateur Wave respecte le contrat fournisseur commun", async () => {
+  process.env.WAVE_WEBHOOK_SECRET = "secret-de-test-wave-suffisamment-long";
+  const adaptateurWave = creerAdaptateurWave("cle-api-de-test");
+  const payload = JSON.stringify({
+    type: "checkout.session.completed",
+    data: {
+      id: "cos-contract123",
+      client_reference: "RT-contract",
+      amount: "5000",
+      currency: "XOF",
+      payment_status: "succeeded",
+    },
+  });
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const signature = createHmac("sha256", process.env.WAVE_WEBHOOK_SECRET)
+    .update(timestamp + payload)
+    .digest("hex");
+
+  assert.equal(adaptateurWave.id, "WAVE");
+  assert.deepEqual(
+    await adaptateurWave.verifierWebhook({
+      corpsBrut: payload,
+      entetes: { "Wave-Signature": `t=${timestamp},v1=${signature}` },
+    }),
+    {
+      referenceFournisseur: "cos-contract123",
+      referenceClient: "RT-contract",
+      statut: "PAID",
+      montant: 5000,
+      devise: "XOF",
+      dateEvenement: (await adaptateurWave.verifierWebhook({\n        corpsBrut: payload,\n        entetes: { "Wave-Signature": `t=${timestamp},v1=${signature}` },\n      })).dateEvenement,
+    },
+  );
+});
+
+test("L'adaptateur Wave exige une clé API explicite", () => {
+  assert.throws(() => creerAdaptateurWave(" "), /WAVE_API_KEY_ABSENTE/);
 });
