@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import type { EvenementWave } from "../ledger-financier-wave.service.js";
 
 export function verifierEvenementWave(rawBody: string, signature: string | undefined): EvenementWave {
   const secret = process.env.WAVE_WEBHOOK_SECRET;
