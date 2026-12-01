@@ -69,6 +69,18 @@ Le contrôle de session ne remplace pas encore l'ensemble des routes de connexio
 
 **Base de test obligatoire :** `npm test` exécute des tests d'intégration qui écrivent dans le registre financier append-only. Utiliser une base PostgreSQL jetable dédiée aux tests, jamais une base de développement partagée ni une base de production. Les écritures de portefeuille des tests sont volontairement conservées dans cette base ; la CI crée un PostgreSQL neuf pour chaque exécution.
 
+### Architecture multi-prestataires de paiement
+
+Le socle indépendant des prestataires est préparé dans `src/services/paiements/` :
+
+- `types-fournisseur-paiement.ts` définit le contrat commun : création de session, retour de paiement normalisé et vérification de webhook.
+- `registre-fournisseurs-paiement.ts` référence uniquement les adaptateurs explicitement enregistrés au démarrage. Il ne sélectionne aucun fournisseur par défaut.
+- Les identifiants prévus incluent Wave, PayDunya, PayTech, CinetPay et Orange Money. Leur présence dans le type ne signifie pas que leur intégration ou leur activation est disponible.
+- Chaque adaptateur devra conserver l'idempotence, vérifier la signature des webhooks, valider montant/devise/référence et traduire les statuts externes vers le modèle métier.
+- Les secrets API restent dans les variables d'environnement ou le gestionnaire de secrets ; ils ne doivent jamais être enregistrés dans le dépôt, le frontend ou les journaux.
+
+À ce stade, le contrat et le registre sont en place, mais aucun nouvel agrégateur n'est connecté et aucun paiement réel n'est activé. L'adaptateur Wave historique reste séparé jusqu'à sa migration contrôlée vers ce contrat. Cela permet de préparer PayDunya sans disposer encore des documents KYC ni des clés de production.
+
 ## Migration en cours
 
 Les routes métier sont encore servies par Next.js dans l'application historique. Elles seront migrées une par une vers Express, avec conservation des contrats HTTP et tests de non-régression. Ne pas supprimer les anciennes routes avant validation de leur équivalent.
