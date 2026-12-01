@@ -1,5 +1,11 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { EvenementWave } from "../ledger-financier-wave.service.js";
+import type {
+  AdaptateurFournisseurPaiement,
+  CreerSessionPaiement,
+  ContexteWebhookPaiement,
+  EvenementPaiementNormalise,
+} from "./types-fournisseur-paiement.js";
 
 export function verifierEvenementWave(rawBody: string, signature: string | undefined): EvenementWave {
   const secret = process.env.WAVE_WEBHOOK_SECRET;
@@ -90,7 +96,9 @@ export async function trouverOuCreerSessionWave(input: {
   reference: string;
   montant: number;
   devise: string;
-  retourUrl: string;
+  retourUrl?: string;
+  retourUrlSucces?: string;
+  retourUrlEchec?: string;
   apiKey: string;
 }) {
   const endpoint = "https://api.wave.com/v1/checkout/sessions";
@@ -124,8 +132,8 @@ export async function trouverOuCreerSessionWave(input: {
       amount: String(input.montant),
       currency: input.devise,
       client_reference: input.reference,
-      success_url: input.retourUrl,
-      error_url: input.retourUrl,
+      success_url: input.retourUrlSucces ?? input.retourUrl,
+      error_url: input.retourUrlEchec ?? input.retourUrl,
     }),
     signal: AbortSignal.timeout(10000),
   });
@@ -135,3 +143,48 @@ export async function trouverOuCreerSessionWave(input: {
   return session;
 }
 
+
+/**
+ * Adaptateur conforme au contrat commun RO TICKETS.
+ * La référence métier stable sert de clé d'idempotence côté Wave :
+ * avant toute création, on recherche une session portant cette référence.
+ */
+export function creerAdaptateurWave(apiKey: string): AdaptateurFournisseurPaiement {
+  if (!apiKey.trim()) throw new Error("WAVE_API_KEY_ABSENTE");
+
+  return {
+    id: "WAVE",
+    async creerSession(input: CreerSessionPaiement) {
+      if (!input.reference.trim() || !input.idempotencyKey.trim()) {
+        throw new Error("REFERENCE_OU_CLE_IDEMPOTENCE_ABSENTE");
+      }
+      const session = await trouverOuCreerSessionWave({
+        reference: input.reference,
+        montant: input.montant,
+        devise: input.devise,
+        retourUrlSucces: input.urlRetourSucces,
+        retourUrlEchec: input.urlRetourEchec,
+        apiKey,
+      });
+      return {
+        referenceFournisseur: session.providerReference,
+        urlPaiement: session.checkoutUrl,
+      };
+    },
+    async verifierWebhook(input: ContexteWebhookPaiement): Promise<EvenementPaiementNormalise> {
+      const signature = Object.entries(input.entetes).find(
+        ([nom]) => nom.toLowerCase() === "wave-signature",
+      )?.[1];
+      const evenement: EvenementWave = verifierEvenementWave(input.corpsBrut, signature);
+      return {
+        referenceFournisseur: evenement.providerReference,
+        ...(evenement.clientReference ? { referenceClient: evenement.clientReference } : {}),
+        statut: evenement.status,
+        ...(evenement.status === "PAID"
+          ? { montant: evenement.amount, devise: evenement.currency }
+          : {}),
+        dateEvenement: new Date(),
+      };
+    },
+  };
+}
