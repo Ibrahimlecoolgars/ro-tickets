@@ -79,8 +79,20 @@ export async function comptabiliserCommissionAmbassadeur(tx: Prisma.TransactionC
   });
 }
 
+function estConflitSerialization(erreur: unknown): boolean {
+  if (!erreur || typeof erreur !== "object") return false;
+  const candidate = erreur as { code?: unknown; meta?: { code?: unknown } };
+  return candidate.code === "P2034" ||
+    (candidate.code === "P2010" && candidate.meta?.code === "40001");
+}
+
 export async function traiterWebhookRechargePortefeuille(evenement: EvenementWave) {
-  return prisma.$transaction(async (tx) => {
+  // PostgreSQL peut annuler l'une de deux transactions concurrentes en SERIALIZABLE.
+  // Rejouer toute la transaction permet au second webhook de relire l'état SUCCEEDED
+  // et de répondre comme un doublon, sans créditer le portefeuille une seconde fois.
+  for (let tentative = 1; ; tentative += 1) {
+    try {
+      return await prisma.$transaction(async (tx) => {
     const verrou = await tx.$queryRaw<Array<{ id: string }>>`
       SELECT "id" FROM "OrganizerWalletTopUp"
       WHERE "providerReference" = ${evenement.providerReference}
@@ -150,5 +162,10 @@ export async function traiterWebhookRechargePortefeuille(evenement: EvenementWav
       },
     });
     return "wallet_topup_paid" as const;
-  }, { isolationLevel: "Serializable" });
+      }, { isolationLevel: "Serializable" });
+    } catch (erreur) {
+      if (!estConflitSerialization(erreur) || tentative >= 3) throw erreur;
+      await new Promise((resolve) => setTimeout(resolve, 25 * tentative));
+    }
+  }
 }
