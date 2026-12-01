@@ -106,65 +106,61 @@ test("Une recharge Wave confirmée crédite le portefeuille une seule fois, mêm
   const providerReference = `cos-wallet-${suffix.replaceAll("-", "")}`;
   const amount = 5000;
 
-  try {
-    await prisma.organizerWalletTopUp.create({
-      data: {
-        reference,
-        organizerId: organizer.id,
-        amount,
-        currency: "XOF",
-        providerReference,
-      },
-    });
+  await prisma.organizerWalletTopUp.create({
+    data: {
+      reference,
+      organizerId: organizer.id,
+      amount,
+      currency: "XOF",
+      providerReference,
+    },
+  });
 
-    const payload = JSON.stringify({
-      type: "checkout.session.completed",
-      data: {
-        id: providerReference,
-        client_reference: reference,
-        amount: String(amount),
-        currency: "XOF",
-        payment_status: "succeeded",
-      },
-    });
-    const timestamp = String(Math.floor(Date.now() / 1000));
-    const signature = createHmac("sha256", process.env.WAVE_WEBHOOK_SECRET)
-      .update(timestamp + payload)
-      .digest("hex");
+  const payload = JSON.stringify({
+    type: "checkout.session.completed",
+    data: {
+      id: providerReference,
+      client_reference: reference,
+      amount: String(amount),
+      currency: "XOF",
+      payment_status: "succeeded",
+    },
+  });
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const signature = createHmac("sha256", process.env.WAVE_WEBHOOK_SECRET)
+    .update(timestamp + payload)
+    .digest("hex");
 
-    const envoyerWebhook = () => fetch(`${origine}/api/v1/paiements/wave/webhook`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "wave-signature": `t=${timestamp},v1=${signature}`,
-      },
-      body: payload,
-    });
+  const envoyerWebhook = () => fetch(`${origine}/api/v1/paiements/wave/webhook`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "wave-signature": `t=${timestamp},v1=${signature}`,
+    },
+    body: payload,
+  });
 
-    const premier = await envoyerWebhook();
-    assert.equal(premier.status, 200);
-    const deuxieme = await envoyerWebhook();
-    assert.equal(deuxieme.status, 200);
+  const premier = await envoyerWebhook();
+  assert.equal(premier.status, 200);
+  const deuxieme = await envoyerWebhook();
+  assert.equal(deuxieme.status, 200);
 
-    const portefeuille = await prisma.organizerWallet.findUnique({
-      where: { organizerId_currency: { organizerId: organizer.id, currency: "XOF" } },
-    });
-    const ecritures = await prisma.organizerWalletEntry.findMany({
-      where: { idempotencyKey: `wallet-topup:${reference}` },
-    });
-    const recharge = await prisma.organizerWalletTopUp.findUnique({ where: { reference } });
+  const portefeuille = await prisma.organizerWallet.findUnique({
+    where: { organizerId_currency: { organizerId: organizer.id, currency: "XOF" } },
+  });
+  const ecritures = await prisma.organizerWalletEntry.findMany({
+    where: { idempotencyKey: `wallet-topup:${reference}` },
+  });
+  const recharge = await prisma.organizerWalletTopUp.findUnique({ where: { reference } });
 
-    assert.equal(portefeuille?.balance, amount);
-    assert.equal(ecritures.length, 1);
-    assert.equal(recharge?.status, "SUCCEEDED");
-    assert.ok(recharge?.verifiedAt);
-  } finally {
-    await prisma.organizerWalletEntry.deleteMany({ where: { idempotencyKey: `wallet-topup:${reference}` } });
-    await prisma.organizerWallet.deleteMany({ where: { organizerId: organizer.id } });
-    await prisma.organizerWalletTopUp.deleteMany({ where: { reference } });
-    await prisma.auditLog.deleteMany({ where: { actorId: organizer.id } });
-    await prisma.user.delete({ where: { id: organizer.id } });
-  }
+  assert.equal(portefeuille?.balance, amount);
+  assert.equal(ecritures.length, 1);
+  assert.equal(recharge?.status, "SUCCEEDED");
+  assert.ok(recharge?.verifiedAt);
+
+    // Les écritures de portefeuille sont un registre append-only :
+    // ce test conserve ses fixtures uniques dans la base jetable d'intégration.
+    // Le nettoyage ne doit jamais supprimer ni contourner l'historique financier.
 });
 
 test("Une recharge Wave dont le montant ne correspond pas ne crédite pas la réserve", async () => {
