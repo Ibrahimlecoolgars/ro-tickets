@@ -106,6 +106,9 @@ test("Une recharge Wave confirmée crédite le portefeuille une seule fois, mêm
   const providerReference = `cos-wallet-${suffix.replaceAll("-", "")}`;
   const amount = 5000;
 
+  // Les écritures de portefeuille sont un registre append-only.
+  // Les fixtures utilisent des identifiants uniques dans la base jetable d'intégration ;
+  // ne jamais supprimer ni contourner l'historique financier pendant le nettoyage.
   await prisma.organizerWalletTopUp.create({
     data: {
       reference,
@@ -158,9 +161,6 @@ test("Une recharge Wave confirmée crédite le portefeuille une seule fois, mêm
   assert.equal(recharge?.status, "SUCCEEDED");
   assert.ok(recharge?.verifiedAt);
 
-    // Les écritures de portefeuille sont un registre append-only :
-    // ce test conserve ses fixtures uniques dans la base jetable d'intégration.
-    // Le nettoyage ne doit jamais supprimer ni contourner l'historique financier.
 });
 
 test("Une recharge Wave dont le montant ne correspond pas ne crédite pas la réserve", async () => {
