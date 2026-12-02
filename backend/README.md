@@ -76,7 +76,7 @@ Le socle indépendant des prestataires est préparé dans `src/services/paiement
 - `types-fournisseur-paiement.ts` définit le contrat commun : création de session, retour de paiement normalisé et vérification de webhook.
 - `registre-fournisseurs-paiement.ts` référence uniquement les adaptateurs explicitement enregistrés au démarrage. Il ne sélectionne aucun fournisseur par défaut. `configuration/initialiser-fournisseurs-paiement.ts` n'enregistre Wave que si la clé API et le secret webhook sont renseignés (les valeurs factices de `.env.example` sont ignorées).
 - Les identifiants prévus incluent Wave, PayDunya, PayTech, CinetPay et Orange Money. Leur présence dans le type ne signifie pas que leur intégration ou leur activation est disponible.
-- L'adaptateur Wave implémente maintenant ce contrat : l'initialisation des paiements de commande et la vérification des webhooks passent par le registre. La référence de commande stable permet de retrouver une session existante. La recharge du portefeuille utilise encore le chemin Wave historique ; sa migration vers le contrat commun reste à faire.
+- L'adaptateur Wave implémente maintenant ce contrat : l'initialisation des paiements de commande, les recharges de portefeuille et la vérification des webhooks passent par le registre. Les références métier stables permettent de retrouver les sessions existantes.
 - Chaque adaptateur devra conserver l'idempotence, vérifier la signature des webhooks, valider montant/devise/référence et traduire les statuts externes vers le modèle métier.
 - Les secrets API restent dans les variables d'environnement ou le gestionnaire de secrets ; ils ne doivent jamais être enregistrés dans le dépôt, le frontend ou les journaux.
 
