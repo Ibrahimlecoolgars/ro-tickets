@@ -206,7 +206,7 @@ export async function initialiserPaiementWave(requete: Request, reponse: Respons
   }
 
   const appUrl = process.env.APP_URL;
-  let fournisseurWave;
+  let fournisseurWave: ReturnType<typeof obtenirFournisseurPaiement>;
   try {
     fournisseurWave = obtenirFournisseurPaiement("WAVE");
   } catch {
