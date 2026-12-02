@@ -4,6 +4,7 @@ import { prisma } from "../configuration/base-donnees.js";
 import { repondreErreur, repondreSucces } from "../vues/reponse-json.js";
 import { mettreEnFileConfirmationCommande } from "../services/outbox-notifications.js";
 import { trouverOuCreerSessionWave, verifierEvenementWave } from "../services/paiements/wave.adapter.js";
+import { obtenirFournisseurPaiement } from "../services/paiements/registre-fournisseurs-paiement.js";
 import {
   comptabiliserCommissionAmbassadeur,
   comptabiliserCommissionOrganisateur,
@@ -204,10 +205,15 @@ export async function initialiserPaiementWave(requete: Request, reponse: Respons
     return repondreErreur(reponse, "REFERENCE_INVALIDE", "Référence de commande invalide.", 400);
   }
 
-  const apiKey = process.env.WAVE_API_KEY;
   const appUrl = process.env.APP_URL;
-  if (!apiKey || !appUrl) {
+  let fournisseurWave;
+  try {
+    fournisseurWave = obtenirFournisseurPaiement("WAVE");
+  } catch {
     return repondreErreur(reponse, "WAVE_NON_CONFIGURE", "Le paiement Wave n'est pas encore configuré.", 503);
+  }
+  if (!appUrl) {
+    return repondreErreur(reponse, "WAVE_NON_CONFIGURE", "L'URL de retour du paiement Wave n'est pas configurée.", 503);
   }
   let baseUrl: URL;
   try {
@@ -290,12 +296,15 @@ export async function initialiserPaiementWave(requete: Request, reponse: Respons
       return repondreErreur(reponse, "INITIALISATION_EN_COURS", "La création du paiement est en cours. Réessaie dans quelques instants.", 503);
     }
 
-    const session = await trouverOuCreerSessionWave({
+    const retourBase = baseUrl.origin + "/checkout/status?reference=" + encodeURIComponent(claim.reference);
+    const session = await fournisseurWave.creerSession({
       reference: claim.reference,
+      idempotencyKey: "order-payment:" + claim.paymentId,
       montant: claim.amount,
       devise: claim.currency,
-      retourUrl: baseUrl.origin + "/checkout/status?reference=" + encodeURIComponent(claim.reference),
-      apiKey,
+      urlRetourSucces: retourBase + "&result=success",
+      urlRetourEchec: retourBase + "&result=failed",
+      metadata: { orderReference: claim.reference },
     });
 
     const enregistrement = await prisma.$transaction(async (tx) => {
@@ -307,14 +316,14 @@ export async function initialiserPaiementWave(requete: Request, reponse: Respons
         select: { status: true, providerReference: true },
       });
       if (!paiement) throw new Error("PAYMENT_NOT_FOUND");
-      if (paiement.providerReference && paiement.providerReference !== session.providerReference) {
+      if (paiement.providerReference && paiement.providerReference !== session.referenceFournisseur) {
         throw new Error("WAVE_REFERENCE_CONFLICT");
       }
       await tx.payment.update({
         where: { id: claim.paymentId },
         data: {
           providerReference: session.providerReference,
-          ...(paiement.status === "PENDING" ? { rawEvent: { checkoutUrl: session.checkoutUrl } } : {}),
+          ...(paiement.status === "PENDING" ? { rawEvent: { checkoutUrl: session.urlPaiement } } : {}),
         },
       });
       return paiement.status;
