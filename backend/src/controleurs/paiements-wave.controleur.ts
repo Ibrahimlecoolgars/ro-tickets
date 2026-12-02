@@ -322,7 +322,7 @@ export async function initialiserPaiementWave(requete: Request, reponse: Respons
       await tx.payment.update({
         where: { id: claim.paymentId },
         data: {
-          providerReference: session.providerReference,
+          providerReference: session.referenceFournisseur,
           ...(paiement.status === "PENDING" ? { rawEvent: { checkoutUrl: session.urlPaiement } } : {}),
         },
       });
@@ -332,7 +332,7 @@ export async function initialiserPaiementWave(requete: Request, reponse: Respons
     if (enregistrement !== "PENDING") {
       return repondreErreur(reponse, "COMMANDE_MODIFIEE", "La commande a changé d'état pendant l'initialisation du paiement.", 409);
     }
-    return repondreSucces(reponse, { reference, checkoutUrl: session.checkoutUrl, expiresAt: claim.expiresAt });
+    return repondreSucces(reponse, { reference, checkoutUrl: session.urlPaiement, expiresAt: claim.expiresAt });
   } catch (erreur) {
     const code = erreur instanceof Error ? erreur.message : "";
     if (code === "WAVE_SESSION_MISMATCH" || code === "WAVE_REFERENCE_CONFLICT") {
