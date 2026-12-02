@@ -160,3 +160,51 @@ test("Le démarrage enregistre Wave uniquement avec ses deux secrets", () => {
     else process.env.WAVE_WEBHOOK_SECRET = ancienSecret;
   }
 });
+
+test("L'adaptateur Wave crée une session avec deux URLs de retour distinctes", async () => {
+  const ancienFetch = globalThis.fetch;
+  const appels = [];
+  globalThis.fetch = async (url, options = {}) => {
+    appels.push({ url: String(url), options });
+    if (options.method !== "POST") {
+      return new Response(JSON.stringify({ result: [] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    return new Response(JSON.stringify({
+      id: "cos-session123",
+      client_reference: "RT-session",
+      amount: "7500",
+      currency: "XOF",
+      wave_launch_url: "https://pay.wave.com/c/pay/cos-session123",
+    }), {
+      status: 201,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+
+  try {
+    const adaptateurWave = creerAdaptateurWave("cle-api-test");
+    const session = await adaptateurWave.creerSession({
+      reference: "RT-session",
+      idempotencyKey: "payment-session-test",
+      montant: 7500,
+      devise: "XOF",
+      urlRetourSucces: "https://tickets.example.com/retour?result=success",
+      urlRetourEchec: "https://tickets.example.com/retour?result=failed",
+    });
+
+    assert.deepEqual(session, {
+      referenceFournisseur: "cos-session123",
+      urlPaiement: "https://pay.wave.com/c/pay/cos-session123",
+    });
+    assert.equal(appels.length, 2);
+    const corps = JSON.parse(appels[1].options.body);
+    assert.equal(corps.success_url, "https://tickets.example.com/retour?result=success");
+    assert.equal(corps.error_url, "https://tickets.example.com/retour?result=failed");
+    assert.equal(corps.client_reference, "RT-session");
+  } finally {
+    globalThis.fetch = ancienFetch;
+  }
+});
