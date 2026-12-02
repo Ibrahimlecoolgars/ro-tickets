@@ -5,6 +5,9 @@ import { environnement } from "./configuration/environnement.js";
 import { gestionErreurs } from "./middleware/gestion-erreurs.js";
 import { routesApi } from "./routes/index.js";
 import { repondreErreur } from "./vues/reponse-json.js";
+import { initialiserFournisseursPaiement } from "./configuration/initialiser-fournisseurs-paiement.js";
+
+initialiserFournisseursPaiement();
 
 export const application = express();
 
