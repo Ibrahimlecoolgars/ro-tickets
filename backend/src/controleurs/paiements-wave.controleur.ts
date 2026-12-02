@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 import { prisma } from "../configuration/base-donnees.js";
 import { repondreErreur, repondreSucces } from "../vues/reponse-json.js";
 import { mettreEnFileConfirmationCommande } from "../services/outbox-notifications.js";
-import { trouverOuCreerSessionWave, verifierEvenementWave } from "../services/paiements/wave.adapter.js";
+import { trouverOuCreerSessionWave } from "../services/paiements/wave.adapter.js";
 import { obtenirFournisseurPaiement } from "../services/paiements/registre-fournisseurs-paiement.js";
 import {
   comptabiliserCommissionAmbassadeur,
@@ -27,9 +27,37 @@ export async function recevoirWebhookWave(requete: Request, reponse: Response) {
 
   let evenement: EvenementWave;
   try {
-    evenement = verifierEvenementWave(rawBody, requete.header("wave-signature"));
+    const fournisseurWave = obtenirFournisseurPaiement("WAVE");
+    const evenementNormalise = await fournisseurWave.verifierWebhook({
+      corpsBrut: rawBody,
+      entetes: { "wave-signature": requete.header("wave-signature") },
+    });
+    if (
+      evenementNormalise.statut === "PAID" &&
+      typeof evenementNormalise.referenceClient === "string" &&
+      typeof evenementNormalise.montant === "number" &&
+      typeof evenementNormalise.devise === "string"
+    ) {
+      evenement = {
+        providerReference: evenementNormalise.referenceFournisseur,
+        clientReference: evenementNormalise.referenceClient,
+        status: "PAID",
+        amount: evenementNormalise.montant,
+        currency: evenementNormalise.devise,
+      };
+    } else if (evenementNormalise.statut === "FAILED") {
+      evenement = {
+        providerReference: evenementNormalise.referenceFournisseur,
+        ...(evenementNormalise.referenceClient
+          ? { clientReference: evenementNormalise.referenceClient }
+          : {}),
+        status: "FAILED",
+      };
+    } else {
+      throw new Error("EVENEMENT_PAIEMENT_INCOMPLET");
+    }
   } catch {
-    return repondreErreur(reponse, "SIGNATURE_OU_EVENEMENT_INVALIDE", "Signature ou événement Wave invalide.", 401);
+    return repondreErreur(reponse, "SIGNATURE_OU_EVENEMENT_INVALIDE", "Signature ou événement Wave invalide, ou fournisseur non configuré.", 401);
   }
 
   try {
