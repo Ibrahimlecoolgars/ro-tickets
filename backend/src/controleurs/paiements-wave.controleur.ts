@@ -56,8 +56,11 @@ export async function recevoirWebhookWave(requete: Request, reponse: Response) {
     } else {
       throw new Error("EVENEMENT_PAIEMENT_INCOMPLET");
     }
-  } catch {
-    return repondreErreur(reponse, "SIGNATURE_OU_EVENEMENT_INVALIDE", "Signature ou événement Wave invalide, ou fournisseur non configuré.", 401);
+  } catch (erreur) {
+    if (erreur instanceof Error && erreur.message.startsWith("FOURNISSEUR_PAIEMENT_NON_CONFIGURE")) {
+      return repondreErreur(reponse, "WAVE_NON_CONFIGURE", "Le paiement Wave n'est pas encore configuré.", 503);
+    }
+    return repondreErreur(reponse, "SIGNATURE_OU_EVENEMENT_INVALIDE", "Signature ou événement Wave invalide.", 401);
   }
 
   try {
