@@ -3,7 +3,6 @@ import type { Request, Response } from "express";
 import { prisma } from "../configuration/base-donnees.js";
 import { repondreErreur, repondreSucces } from "../vues/reponse-json.js";
 import { mettreEnFileConfirmationCommande } from "../services/outbox-notifications.js";
-import { trouverOuCreerSessionWave } from "../services/paiements/wave.adapter.js";
 import { obtenirFournisseurPaiement } from "../services/paiements/registre-fournisseurs-paiement.js";
 import {
   comptabiliserCommissionAmbassadeur,
@@ -393,10 +392,15 @@ export async function initialiserRechargePortefeuilleWave(requete: Request, repo
     return repondreErreur(reponse, "RECHARGE_INVALIDE", "Recharge invalide. Utilise un identifiant UUID, un montant entier entre 500 et 10 000 000 et la devise XOF.", 400);
   }
 
-  const apiKey = process.env.WAVE_API_KEY;
   const appUrl = process.env.APP_URL;
-  if (!apiKey || !appUrl) {
+  let fournisseurWave: ReturnType<typeof obtenirFournisseurPaiement>;
+  try {
+    fournisseurWave = obtenirFournisseurPaiement("WAVE");
+  } catch {
     return repondreErreur(reponse, "WAVE_NON_CONFIGURE", "Le paiement Wave n'est pas encore configuré.", 503);
+  }
+  if (!appUrl) {
+    return repondreErreur(reponse, "WAVE_NON_CONFIGURE", "L'URL de retour du paiement Wave n'est pas configurée.", 503);
   }
 
   let baseUrl: URL;
@@ -477,12 +481,15 @@ export async function initialiserRechargePortefeuilleWave(requete: Request, repo
       return repondreErreur(reponse, "INITIALISATION_EN_COURS", "Une initialisation Wave utilise déjà cette demande. Réessaie après le délai indiqué.", 409);
     }
 
-    const checkout = await trouverOuCreerSessionWave({
+    const retourBase = baseUrl.origin + "/organisateur/portefeuille?currency=" + currency;
+    const checkout = await fournisseurWave.creerSession({
       reference,
+      idempotencyKey: "wallet-topup:" + reference,
       montant: amount,
       devise: currency,
-      retourUrl: baseUrl.origin + "/organisateur/portefeuille?currency=" + currency,
-      apiKey,
+      urlRetourSucces: retourBase + "&result=success",
+      urlRetourEchec: retourBase + "&result=failed",
+      metadata: { walletTopUpReference: reference },
     });
 
     const updated = await prisma.$transaction(async (tx) => {
@@ -494,12 +501,12 @@ export async function initialiserRechargePortefeuilleWave(requete: Request, repo
         select: { status: true, providerReference: true },
       });
       if (!recharge || recharge.status !== "PENDING") return false;
-      if (recharge.providerReference && recharge.providerReference !== checkout.providerReference) {
+      if (recharge.providerReference && recharge.providerReference !== checkout.referenceFournisseur) {
         throw new Error("WAVE_TOPUP_REFERENCE_CONFLICT");
       }
       await tx.organizerWalletTopUp.update({
         where: { id: claim.id },
-        data: { providerReference: checkout.providerReference, checkoutUrl: checkout.checkoutUrl },
+        data: { providerReference: checkout.providerReference, checkoutUrl: checkout.urlPaiement },
       });
       return true;
     });
