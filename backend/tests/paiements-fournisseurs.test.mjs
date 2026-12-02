@@ -8,6 +8,7 @@ import {
   listerFournisseursPaiementDisponibles,
   reinitialiserRegistreFournisseursPaiement,
 } from "../dist/services/paiements/registre-fournisseurs-paiement.js";
+import { initialiserFournisseursPaiement } from "../dist/configuration/initialiser-fournisseurs-paiement.js";
 
 function adaptateur(id) {
   return {
@@ -136,4 +137,26 @@ test("L'adaptateur Wave respecte le contrat fournisseur commun", async () => {
 
 test("L'adaptateur Wave exige une clé API explicite", () => {
   assert.throws(() => creerAdaptateurWave(" "), /WAVE_API_KEY_ABSENTE/);
+});
+
+test("Le démarrage enregistre Wave uniquement avec ses deux secrets", () => {
+  const ancienneCle = process.env.WAVE_API_KEY;
+  const ancienSecret = process.env.WAVE_WEBHOOK_SECRET;
+  reinitialiserRegistreFournisseursPaiement();
+
+  try {
+    process.env.WAVE_API_KEY = "cle-api-test";
+    delete process.env.WAVE_WEBHOOK_SECRET;
+    assert.deepEqual(initialiserFournisseursPaiement(), []);
+
+    process.env.WAVE_WEBHOOK_SECRET = "secret-webhook-test";
+    assert.deepEqual(initialiserFournisseursPaiement(), ["WAVE"]);
+    assert.equal(obtenirFournisseurPaiement("WAVE").id, "WAVE");
+  } finally {
+    reinitialiserRegistreFournisseursPaiement();
+    if (ancienneCle === undefined) delete process.env.WAVE_API_KEY;
+    else process.env.WAVE_API_KEY = ancienneCle;
+    if (ancienSecret === undefined) delete process.env.WAVE_WEBHOOK_SECRET;
+    else process.env.WAVE_WEBHOOK_SECRET = ancienSecret;
+  }
 });
