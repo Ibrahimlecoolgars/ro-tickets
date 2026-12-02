@@ -506,7 +506,7 @@ export async function initialiserRechargePortefeuilleWave(requete: Request, repo
       }
       await tx.organizerWalletTopUp.update({
         where: { id: claim.id },
-        data: { providerReference: checkout.providerReference, checkoutUrl: checkout.urlPaiement },
+        data: { providerReference: checkout.referenceFournisseur, checkoutUrl: checkout.urlPaiement },
       });
       return true;
     });
@@ -514,7 +514,7 @@ export async function initialiserRechargePortefeuilleWave(requete: Request, repo
     if (!updated) {
       return repondreErreur(reponse, "RECHARGE_A_RECONCILIER", "La recharge a changé d'état pendant l'initialisation. Consulte la réserve avant de recommencer.", 409);
     }
-    return repondreSucces(reponse, { reference, amount, currency, checkoutUrl: checkout.checkoutUrl });
+    return repondreSucces(reponse, { reference, amount, currency, checkoutUrl: checkout.urlPaiement });
   } catch (erreur) {
     const code = erreur instanceof Error ? erreur.message : "";
     if (code === "WAVE_TOPUP_REFERENCE_CONFLICT") {
