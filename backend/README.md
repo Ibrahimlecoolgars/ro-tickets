@@ -74,12 +74,13 @@ Le contrôle de session ne remplace pas encore l'ensemble des routes de connexio
 Le socle indépendant des prestataires est préparé dans `src/services/paiements/` :
 
 - `types-fournisseur-paiement.ts` définit le contrat commun : création de session, retour de paiement normalisé et vérification de webhook.
-- `registre-fournisseurs-paiement.ts` référence uniquement les adaptateurs explicitement enregistrés au démarrage. Il ne sélectionne aucun fournisseur par défaut.
+- `registre-fournisseurs-paiement.ts` référence uniquement les adaptateurs explicitement enregistrés au démarrage. Il ne sélectionne aucun fournisseur par défaut. `configuration/initialiser-fournisseurs-paiement.ts` n'enregistre Wave que si la clé API et le secret webhook sont renseignés (les valeurs factices de `.env.example` sont ignorées).
 - Les identifiants prévus incluent Wave, PayDunya, PayTech, CinetPay et Orange Money. Leur présence dans le type ne signifie pas que leur intégration ou leur activation est disponible.
+- L'adaptateur Wave implémente maintenant ce contrat : l'initialisation des paiements de commande et la vérification des webhooks passent par le registre. La référence de commande stable permet de retrouver une session existante. La recharge du portefeuille utilise encore le chemin Wave historique ; sa migration vers le contrat commun reste à faire.
 - Chaque adaptateur devra conserver l'idempotence, vérifier la signature des webhooks, valider montant/devise/référence et traduire les statuts externes vers le modèle métier.
 - Les secrets API restent dans les variables d'environnement ou le gestionnaire de secrets ; ils ne doivent jamais être enregistrés dans le dépôt, le frontend ou les journaux.
 
-À ce stade, le contrat et le registre sont en place, mais aucun nouvel agrégateur n'est connecté et aucun paiement réel n'est activé. L'adaptateur Wave historique reste séparé jusqu'à sa migration contrôlée vers ce contrat. Cela permet de préparer PayDunya sans disposer encore des documents KYC ni des clés de production.
+À ce stade, Wave est branché au contrat commun lorsque ses deux secrets sont configurés. Aucun nouvel agrégateur n'est connecté ou activé. PayDunya peut être préparé sans ses documents KYC ni ses clés de production, mais son adaptateur ne sera implémenté qu'à partir de sa documentation technique vérifiée.
 
 ## Migration en cours
 
