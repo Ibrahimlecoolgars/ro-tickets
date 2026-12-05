@@ -40,3 +40,14 @@ Pour chaque domaine, avant de désactiver son équivalent Next.js :
 - Les tests unitaires de synchronisation offline ne remplacent pas les essais IndexedDB sur appareils réels.
 - Les clés et webhooks Wave de production doivent être testés avec un compte marchand réel.
 - Orange Money n'est pas activé par le seul fait que son identifiant existe dans le contrat fournisseur.
+
+
+## Contrôle QR en ligne (backend MVC)
+
+- [x] Route Express protégée par session et rôles ORGANIZER / SCANNER / ADMIN.
+- [x] Vérification de l'accès à l'événement publié (propriétaire, affectation scanner active ou administrateur).
+- [x] Recherche sur le hash du code, validation du paiement confirmé et mise à jour atomique du billet.
+- [x] Journalisation de l'acteur dans AuditLog.
+- [x] Test HTTP de refus sans session.
+- [ ] Tests d'intégration avec sessions réelles : billet valide, déjà utilisé, mauvais événement, commande non payée et concurrence multi-scanners.
+- [ ] Migration du lookup par téléphone et du protocole hors ligne après reprise des tests historiques.
