@@ -10,6 +10,7 @@ let origine;
 let utilisateurId;
 let evenementId;
 let typeBilletId;
+let hashCleAppareil;
 const commandesIds = [];
 const email = `ro-tickets-e2e-${randomUUID()}@example.test`;
 
@@ -27,6 +28,9 @@ before(async () => {
 });
 
 after(async () => {
+  if (hashCleAppareil) {
+    await prisma.offlineOperation.deleteMany({ where: { deviceKeyHash: hashCleAppareil } });
+  }
   if (utilisateurId) {
     await prisma.offlineDevice.deleteMany({ where: { userId: utilisateurId } });
     await prisma.auditLog.deleteMany({ where: { actorId: utilisateurId } });
@@ -109,6 +113,7 @@ test("une session Better Auth réelle autorise l'enregistrement, le manifeste et
   const donneesCreation = await creation.json();
   const appareil = donneesCreation.donnees.device;
   const cle = donneesCreation.donnees.deviceKey;
+  hashCleAppareil = createHash("sha256").update(cle, "utf8").digest("hex");
   assert.ok(appareil.id);
   assert.match(cle, /^[A-Za-z0-9_-]{40,60}$/);
 
