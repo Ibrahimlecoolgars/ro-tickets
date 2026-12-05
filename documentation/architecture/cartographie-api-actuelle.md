@@ -22,7 +22,7 @@ La migration des routes reste progressive : **les routes Next.js historiques res
 | Événements organisateur | Routes historiques de gestion d'événements | `/api/v1/organisateur/evenements` | Backend disponible ; vérifier parité des champs et permissions |
 | Agents | `/api/organizer/events/[eventId]/agents` | `GET/POST/DELETE /api/v1/organisateur/evenements/:eventId/agents` | Express ajouté ; tests d’intégration en cours |
 | Ambassadeurs | `/api/organizer/events/[eventId]/ambassadors` | `GET/POST/DELETE /api/v1/organisateur/evenements/:eventId/ambassadors` | Express ajouté ; tests d’intégration en cours |
-| Rapports | `/api/organizer/reports/summary` | `GET /api/v1/organisateur/evenements/rapports/summary` | Express ajouté ; test d’intégration en cours |
+| Rapports | `/api/organizer/reports/summary` | `GET /api/v1/organisateur/rapports/summary` | Express ajouté ; test d’intégration en cours |
 | Administration événements | `/api/admin/events`, `/[id]/review` | Aucun équivalent identifié | À migrer |
 | Administration financière | `/api/admin/fees`, `/orders/cancel`, `/orders/refund-cash`, `/payment-reconciliation` | Aucun équivalent identifié | À migrer |
 | Administration accès | `/api/admin/permissions`, `/users`, `/users/[userId]/role` | Aucun équivalent identifié | À migrer |
@@ -36,7 +36,7 @@ Le routeur central `backend/src/routes/index.ts` enregistre les domaines suivant
 - Santé : `/sante`
 - Session : `/auth`
 - Événements publics : `/evenements`
-- Événements organisateur et agents : `/organisateur/evenements` et `/:eventId/agents`\n- Ambassadeurs : `/:eventId/ambassadors`\n- Rapports organisateur : `/rapports/summary`
+- Événements organisateur et agents : `/organisateur/evenements` et `/:eventId/agents`\n- Ambassadeurs : `/:eventId/ambassadors`\n- Rapports organisateur : `/organisateur/rapports/summary`
 - Commandes : `/commandes`
 - Paiements Wave : `/paiements/wave`
 - Commandes espèces : `/organisateur/commandes-especes`
