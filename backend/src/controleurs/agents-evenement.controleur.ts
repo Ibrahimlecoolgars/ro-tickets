@@ -42,10 +42,11 @@ export async function listerAgentsEvenement(requete: Request, reponse: Response)
     orderBy: { createdAt: "desc" },
   });
 
+  reponse.setHeader("Cache-Control", "no-store, private");
   return repondreSucces(reponse, {
     evenement,
     agents: agents.map((agent) => ({ ...agent, createdAt: agent.createdAt.toISOString() })),
-  }, 200, { "Cache-Control": "no-store, private" });
+  });
 }
 
 export async function ajouterAgentEvenement(requete: Request, reponse: Response) {
