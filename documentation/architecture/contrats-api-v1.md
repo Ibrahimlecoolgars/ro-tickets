@@ -31,6 +31,7 @@ Ce document décrit le contrat de migration du backend Express. Il ne déclare p
 | GET | `/organisateur/portefeuille` | Organisateur authentifié | Retourne le solde et les mouvements du portefeuille de l'organisateur courant. |
 | GET | `/organisateur/commandes-especes/en-attente` | Organisateur authentifié | Liste les commandes espèces en attente relevant de l'organisateur courant. |
 | POST | `/organisateur/commandes-especes/:orderId/confirmer` | Organisateur authentifié | Confirme l'encaissement et émet les billets atomiquement, sans double émission. |
+| POST | `/organisateur/controle-billets/qr` | Organisateur, scanner affecté ou administrateur | Valide un QR, contrôle la commande payée, empêche le double scan et journalise le contrôle. |
 
 ## Règles de sécurité et de compatibilité
 
