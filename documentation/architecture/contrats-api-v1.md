@@ -32,6 +32,7 @@ Ce document décrit le contrat de migration du backend Express. Il ne déclare p
 | GET | `/organisateur/commandes-especes/en-attente` | Organisateur authentifié | Liste les commandes espèces en attente relevant de l'organisateur courant. |
 | POST | `/organisateur/commandes-especes/:orderId/confirmer` | Organisateur authentifié | Confirme l'encaissement et émet les billets atomiquement, sans double émission. |
 | POST | `/organisateur/controle-billets/qr` | Organisateur, scanner affecté ou administrateur | Valide un QR, contrôle la commande payée, empêche le double scan et journalise le contrôle. |
+| POST | `/organisateur/controle-billets/telephone` | Organisateur, scanner affecté ou administrateur | Recherche les billets d’un acheteur par téléphone ou confirme le contrôle d’un billet identifié. |
 
 ## Règles de sécurité et de compatibilité
 
