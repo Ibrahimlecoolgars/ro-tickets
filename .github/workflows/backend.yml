@@ -1,0 +1,72 @@
+name: RO TICKETS Backend MVC
+
+on:
+  push:
+    branches:
+      - "refactor/**"
+    paths:
+      - "backend/**"
+      - "prisma/**"
+      - ".github/workflows/backend.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - "prisma/**"
+      - ".github/workflows/backend.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ro-tickets-backend-ci-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  valider-backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ro_tickets
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ro_tickets"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ro_tickets?schema=public
+      BETTER_AUTH_SECRET: ci-only-secret-not-for-production-000000000000
+      BETTER_AUTH_URL: http://localhost:3000
+      # Identifiants factices réservés aux tests d'intégration CI.
+      # Ils activent l'adaptateur Wave sans exposer de secrets réels ni appeler l'API Wave.
+      WAVE_API_KEY: ci-only-wave-api-key
+      WAVE_WEBHOOK_SECRET: ci-only-wave-webhook-secret-not-for-production
+      TICKET_SIGNING_SECRET: ci-only-ticket-signing-secret-not-for-production
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Configurer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installer les dépendances
+        run: npm install
+      - name: Générer le client Prisma depuis le schéma central
+        run: npm run prisma:generate
+      - name: Appliquer les migrations de la base
+        run: npx prisma migrate deploy --schema ../prisma/schema.prisma
+      - name: Vérifier les types
+        run: npm run typecheck
+      - name: Compiler le backend
+        run: npm run build
+      - name: Tester les routes HTTP et la connexion PostgreSQL
+        run: npm test

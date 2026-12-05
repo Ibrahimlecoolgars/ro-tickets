@@ -85,6 +85,18 @@ enum PlatformLedgerEntryType {
   REVERSAL
 }
 
+enum OrganizerWalletEntryType {
+  CREDIT
+  DEBIT
+  REVERSAL
+}
+
+enum OrganizerWalletTopUpStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
 enum AmbassadorStatus {
   ACTIVE
   REVOKED
@@ -123,6 +135,8 @@ model User {
   permissionsGranted    AdminPermission[] @relation("AdminPermissionGrantedBy")
   adminInvitationsSent  AdminInvitation[] @relation("AdminInvitationInviter")
   platformLedgerEntries PlatformLedgerEntry[] @relation("OrganizerPlatformLedger")
+  organizerWallets OrganizerWallet[]
+  organizerWalletTopUps OrganizerWalletTopUp[]
   createdAmbassadors EventAmbassador[] @relation("AmbassadorCreatedBy")
 }
 
@@ -344,6 +358,7 @@ model Order {
   tickets    Ticket[]
   items      OrderItem[]
   platformLedgerEntries PlatformLedgerEntry[]
+  organizerWalletEntries OrganizerWalletEntry[]
   ambassadorCommission AmbassadorCommission?
 
   @@index([customerId, createdAt])
@@ -427,11 +442,14 @@ model MessageLog {
   payload        Json
   attempts       Int            @default(0)
   lastError      String?
+  lockedAt       DateTime?
+  nextAttemptAt  DateTime       @default(now())
   queuedAt       DateTime       @default(now())
   sentAt         DateTime?
   deliveredAt    DateTime?
 
-  @@index([status, queuedAt])
+  @@unique([relatedOrderId, channel, template])
+  @@index([status, nextAttemptAt, queuedAt])
   @@index([customerId, queuedAt])
 }
 
@@ -542,4 +560,56 @@ model PlatformLedgerEntry {
   @@index([organizerId, createdAt])
   @@index([eventId, createdAt])
   @@index([orderId, type])
+}
+
+
+// Réserve préfinancée des commissions pour les ventes encaissées en espèces.
+model OrganizerWallet {
+  id          String                 @id @default(cuid())
+  organizerId String
+  organizer   User                   @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+  currency    String
+  balance     Int                    @default(0)
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  entries     OrganizerWalletEntry[]
+
+  @@unique([organizerId, currency])
+}
+
+model OrganizerWalletEntry {
+  id             String                  @id @default(cuid())
+  walletId       String
+  wallet         OrganizerWallet         @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  type           OrganizerWalletEntryType
+  amount         Int
+  currency       String
+  orderId        String?
+  order          Order?                  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  idempotencyKey String                  @unique
+  description    String?
+  createdAt      DateTime                @default(now())
+
+  @@index([walletId, createdAt])
+  @@index([orderId])
+}
+
+
+model OrganizerWalletTopUp {
+  id                String                    @id @default(cuid())
+  reference         String                    @unique
+  organizerId       String
+  organizer         User                      @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+  amount            Int
+  currency          String
+  status            OrganizerWalletTopUpStatus @default(PENDING)
+  providerReference String?                   @unique
+  checkoutUrl       String?
+  initializationAttemptAt DateTime?
+  verifiedAt        DateTime?
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+
+  @@index([organizerId, createdAt])
+  @@index([status, createdAt])
 }

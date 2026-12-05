@@ -1,5 +1,5 @@
 {
-  "name": "ro-tickets",
+  "name": "@ro-tickets/web",
   "version": "0.4.0",
   "private": true,
   "scripts": {
@@ -8,8 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "test": "node --test tests/*.test.mjs",
-    "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev"
+    "db:generate": "prisma generate --schema ../../prisma/schema.prisma",
+    "db:migrate": "prisma migrate deploy --schema ../../prisma/schema.prisma"
   },
   "dependencies": {
     "@prisma/client": "^6.0.0",
