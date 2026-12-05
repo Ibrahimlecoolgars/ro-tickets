@@ -8,6 +8,7 @@ import { prisma } from "../dist/configuration/base-donnees.js";
 let serveur;
 let origine;
 let utilisateurId;
+let autreUtilisateurId;
 let evenementId;
 let typeBilletId;
 let hashCleAppareil;
@@ -30,6 +31,10 @@ before(async () => {
 after(async () => {
   if (hashCleAppareil) {
     await prisma.offlineOperation.deleteMany({ where: { deviceKeyHash: hashCleAppareil } });
+  }
+  if (autreUtilisateurId) {
+    await prisma.auditLog.deleteMany({ where: { actorId: autreUtilisateurId } });
+    await prisma.user.deleteMany({ where: { id: autreUtilisateurId } });
   }
   if (utilisateurId) {
     await prisma.offlineDevice.deleteMany({ where: { userId: utilisateurId } });
@@ -96,6 +101,35 @@ test("une session Better Auth réelle autorise l'enregistrement, le manifeste et
     select: { id: true },
   });
   evenementId = evenement.id;
+
+  // Un autre organisateur ne doit ni lire ni modifier cet événement.
+  const inscriptionAutre = await authentification.handler(new Request("http://localhost:3000/api/auth/sign-up/email", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      name: "Autre organisateur E2E",
+      email: `ro-tickets-other-${randomUUID()}@example.test`,
+      password: "MotDePasseTest-2026-Securise",
+    }),
+  }));
+  assert.equal(inscriptionAutre.status, 200, await inscriptionAutre.clone().text());
+  autreUtilisateurId = (await inscriptionAutre.json()).user?.id;
+  assert.ok(autreUtilisateurId);
+  const cookieAutre = (inscriptionAutre.headers.getSetCookie?.() ?? [inscriptionAutre.headers.get("set-cookie") ?? ""])
+    .map((valeur) => valeur.split(";")[0]).filter(Boolean).join("; ");
+  assert.ok(cookieAutre);
+
+  const lectureInterdite = await fetch(`${origine}/api/v1/organisateur/evenements/${evenementId}`, {
+    headers: { cookie: cookieAutre },
+  });
+  assert.equal(lectureInterdite.status, 404);
+
+  const modificationInterdite = await fetch(`${origine}/api/v1/organisateur/evenements/${evenementId}`, {
+    method: "PATCH",
+    headers: { cookie: cookieAutre, "content-type": "application/json" },
+    body: JSON.stringify({ title: "Tentative de prise de contrôle" }),
+  });
+  assert.equal(modificationInterdite.status, 404);
 
   const session = await fetch(`${origine}/api/v1/auth/session`, {
     headers: { cookie },
