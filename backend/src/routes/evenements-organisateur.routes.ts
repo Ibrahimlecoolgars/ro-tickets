@@ -1,5 +1,10 @@
 import { Router } from "express";
 import {
+  ajouterAgentEvenement,
+  listerAgentsEvenement,
+  retirerAgentEvenement,
+} from "../controleurs/agents-evenement.controleur.js";
+import {
   creerEvenementOrganisateur,
   listerEvenementsOrganisateur,
   modifierEvenementOrganisateur,
@@ -18,3 +23,7 @@ routesEvenementsOrganisateur.get("/", listerEvenementsOrganisateur);
 routesEvenementsOrganisateur.post("/", creerEvenementOrganisateur);
 routesEvenementsOrganisateur.get("/:eventId", obtenirEvenementOrganisateur);
 routesEvenementsOrganisateur.patch("/:eventId", modifierEvenementOrganisateur);
+
+routesEvenementsOrganisateur.get("/:eventId/agents", listerAgentsEvenement);
+routesEvenementsOrganisateur.post("/:eventId/agents", ajouterAgentEvenement);
+routesEvenementsOrganisateur.delete("/:eventId/agents", retirerAgentEvenement);
