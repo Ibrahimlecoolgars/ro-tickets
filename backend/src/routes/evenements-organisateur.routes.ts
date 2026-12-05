@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { obtenirSyntheseOrganisateur } from "../controleurs/rapports-organisateur.controleur.js";
 import {
   ajouterAmbassadeurEvenement,
   listerAmbassadeursEvenement,
@@ -36,3 +37,5 @@ routesEvenementsOrganisateur.delete("/:eventId/agents", retirerAgentEvenement);
 routesEvenementsOrganisateur.get("/:eventId/ambassadors", listerAmbassadeursEvenement);
 routesEvenementsOrganisateur.post("/:eventId/ambassadors", ajouterAmbassadeurEvenement);
 routesEvenementsOrganisateur.delete("/:eventId/ambassadors", retirerAmbassadeurEvenement);
+
+routesEvenementsOrganisateur.get("/rapports/summary", obtenirSyntheseOrganisateur);
