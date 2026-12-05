@@ -9,6 +9,7 @@ import { routesCommandesEspeces } from "./commandes-especes.routes.js";
 import { routesPortefeuilleOrganisateur } from "./portefeuille-organisateur.routes.js";
 import { routesControleBillets } from "./controle-billets.routes.js";
 import { routesSynchronisationHorsLigne } from "./synchronisation-hors-ligne.routes.js";
+import { routesAppareilsHorsLigne } from "./appareils-hors-ligne.routes.js";
 
 export const routesApi = Router();
 
@@ -22,3 +23,4 @@ routesApi.use("/organisateur/commandes-especes", routesCommandesEspeces);
 routesApi.use("/organisateur/portefeuille", routesPortefeuilleOrganisateur);
 routesApi.use("/organisateur/controle-billets", routesControleBillets);
 routesApi.use("/organisateur/hors-ligne", routesSynchronisationHorsLigne);
+routesApi.use("/organisateur/hors-ligne", routesAppareilsHorsLigne);
