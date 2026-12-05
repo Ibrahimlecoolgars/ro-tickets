@@ -178,6 +178,34 @@ test("une session Better Auth réelle autorise l'enregistrement, le manifeste et
   );
   assert.equal(manifesteScannerRevoque.status, 403);
 
+  const creationAmbassadeur = await fetch(`${origine}/api/v1/organisateur/evenements/${evenementId}/ambassadors`, {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({
+      name: "Ambassadeur E2E",
+      email: "ambassadeur-e2e@example.test",
+      phoneE164: "+221771234567",
+      commissionRateBps: 1000,
+    }),
+  });
+  assert.equal(creationAmbassadeur.status, 201, await creationAmbassadeur.clone().text());
+  const donneesAmbassadeur = await creationAmbassadeur.json();
+  const ambassadeurId = donneesAmbassadeur.donnees.ambassadeur.id;
+  assert.match(donneesAmbassadeur.donnees.ambassadeur.referralCode, /^RO[A-F0-9]{10}$/);
+
+  const listeAmbassadeurs = await fetch(`${origine}/api/v1/organisateur/evenements/${evenementId}/ambassadors`, {
+    headers: { cookie },
+  });
+  assert.equal(listeAmbassadeurs.status, 200);
+  assert.ok((await listeAmbassadeurs.json()).donnees.ambassadeurs.some((item) => item.id === ambassadeurId));
+
+  const retraitAmbassadeur = await fetch(`${origine}/api/v1/organisateur/evenements/${evenementId}/ambassadors`, {
+    method: "DELETE",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ ambassadorId: ambassadeurId }),
+  });
+  assert.equal(retraitAmbassadeur.status, 200, await retraitAmbassadeur.clone().text());
+
   const session = await fetch(`${origine}/api/v1/auth/session`, {
     headers: { cookie },
   });
