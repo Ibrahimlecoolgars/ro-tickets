@@ -67,7 +67,7 @@ after(async () => {
   await prisma.$disconnect();
 });
 
-test("une session Better Auth réelle autorise l'enregistrement, le manifeste et la révocation d'un appareil", async () => {
+test("les sessions réelles couvrent les droits organisateur, agents, ambassadeurs et synchronisation hors ligne", async () => {
   const inscription = await authentification.handler(new Request("http://localhost:3000/api/auth/sign-up/email", {
     method: "POST",
     headers: { "content-type": "application/json" },
