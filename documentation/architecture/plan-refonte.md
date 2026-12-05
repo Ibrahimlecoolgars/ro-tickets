@@ -24,7 +24,9 @@
 - [ ] Migrer ventes comptant, ambassadeurs et commissions.
 - [x] Ajouter le contrôle QR en ligne dans Express (droits organisateur/scanner/admin, vérification paiement, anti double-scan, audit) — tests d'accès sans session ajoutés.
 - [x] Migrer la recherche et le contrôle par téléphone dans Express, avec accès événementiel et audit.
-- [ ] Migrer les appareils et la synchronisation hors ligne avec tests de non-régression.
+- [ ] Migrer la création/révocation des appareils et le téléchargement du manifeste.
+- [x] Exposer la synchronisation des contrôles hors ligne dans Express avec clé d’appareil hachée, contrôle d’accès, idempotence, paiement vérifié, verrouillage transactionnel et audit ; test HTTP de refus sans session ajouté.
+- [ ] Ajouter les tests d’intégration avec appareils réels, rejeu idempotent et concurrence multi-scanners.
 - [ ] Migrer administration, finances et remboursements.
 - [ ] Basculer le frontend Web vers l'API Express.
 - [ ] Retirer les routes API Next.js uniquement après validation.
