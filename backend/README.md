@@ -45,6 +45,7 @@ Depuis le dossier `backend/` :
 | GET | `/api/v1/organisateur/portefeuille?currency=XOF` | Consulte le solde, les 50 dernières écritures et les 20 dernières recharges de l'organisateur |
 | GET | `/api/v1/organisateur/commandes-especes/en-attente` | Liste les commandes espèces en attente de l'organisateur |
 | POST | `/api/v1/organisateur/commandes-especes/:orderId/confirmer` | Confirme l'encaissement espèces et émet les billets atomiquement |
+| POST | `/api/v1/organisateur/controle-billets/qr` | Contrôle un billet QR en ligne, vérifie le paiement et empêche le double scan |
 
 Les confirmations Wave et espèces ajoutent les notifications autorisées (WhatsApp/SMS) dans `MessageLog` au sein de la transaction de paiement. Les recharges de réserve sont créditées uniquement après vérification du webhook signé, de la référence, du montant et de la devise ; la transition d'état et l'écriture de crédit sont atomiques et idempotentes. Aucun fournisseur externe n'est appelé depuis le contrôleur : un worker séparé devra consommer les messages `QUEUED`, appliquer les retries et renseigner les statuts fournisseur.
 
