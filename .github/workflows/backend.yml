@@ -42,6 +42,11 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ro_tickets?schema=public
       BETTER_AUTH_SECRET: ci-only-secret-not-for-production-000000000000
       BETTER_AUTH_URL: http://localhost:3000
+      # Identifiants factices réservés aux tests d'intégration CI.
+      # Ils activent l'adaptateur Wave sans exposer de secrets réels ni appeler l'API Wave.
+      WAVE_API_KEY: ci-only-wave-api-key
+      WAVE_WEBHOOK_SECRET: ci-only-wave-webhook-secret-not-for-production
+      TICKET_SIGNING_SECRET: ci-only-ticket-signing-secret-not-for-production
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
