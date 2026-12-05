@@ -10,7 +10,7 @@ let origine;
 let utilisateurId;
 let evenementId;
 let typeBilletId;
-let commandeId;
+const commandesIds = [];
 const email = `ro-tickets-e2e-${randomUUID()}@example.test`;
 
 before(async () => {
@@ -30,6 +30,14 @@ after(async () => {
   if (utilisateurId) {
     await prisma.offlineDevice.deleteMany({ where: { userId: utilisateurId } });
     await prisma.auditLog.deleteMany({ where: { actorId: utilisateurId } });
+  }
+  if (commandesIds.length) {
+    await prisma.ticket.deleteMany({ where: { orderId: { in: commandesIds } } });
+    await prisma.payment.deleteMany({ where: { orderId: { in: commandesIds } } });
+    await prisma.order.deleteMany({ where: { id: { in: commandesIds } } });
+  }
+  if (typeBilletId) {
+    await prisma.ticketType.deleteMany({ where: { id: typeBilletId } });
   }
   if (evenementId) {
     await prisma.event.deleteMany({ where: { id: evenementId } });
@@ -146,7 +154,7 @@ test("une session Better Auth réelle autorise l'enregistrement, le manifeste et
     },
     include: { tickets: true },
   });
-  commandeId = commande.id;
+  commandesIds.push(commande.id);
   const hashBillet = commande.tickets[0].codeHash;
   const operationId = randomUUID();
   const synchroniser = (ticketCodeHash, localOperationId = operationId) => fetch(
@@ -177,6 +185,67 @@ test("une session Better Auth réelle autorise l'enregistrement, le manifeste et
   const conflit = await synchroniser(createHash("sha256").update("autre-billet").digest("hex"));
   assert.equal(conflit.status, 200, await conflit.clone().text());
   assert.equal((await conflit.json()).donnees.results[0].code, "IDEMPOTENCY_CONFLICT");
+
+  // Deux opérations distinctes tentent de contrôler simultanément le même billet.
+  const commandeConcurrente = await prisma.order.create({
+    data: {
+      reference: `E2E-${randomUUID()}`,
+      status: "PAID",
+      currency: "XOF",
+      subtotal: 5000,
+      serviceFee: 0,
+      total: 5000,
+      payment: {
+        create: { provider: "WAVE", amount: 5000, currency: "XOF", status: "SUCCEEDED", verifiedAt: new Date() },
+      },
+      tickets: {
+        create: {
+          ticketTypeId: typeBilletId,
+          codeHash: createHash("sha256").update(randomUUID()).digest("hex"),
+        },
+      },
+    },
+    include: { tickets: true },
+  });
+  commandesIds.push(commandeConcurrente.id);
+  const hashBilletConcurrent = commandeConcurrente.tickets[0].codeHash;
+  const operationConcurrenteA = randomUUID();
+  const operationConcurrenteB = randomUUID();
+
+  const [reponseA, reponseB] = await Promise.all([
+    synchroniser(hashBilletConcurrent, operationConcurrenteA),
+    synchroniser(hashBilletConcurrent, operationConcurrenteB),
+  ]);
+  assert.equal(reponseA.status, 200, await reponseA.clone().text());
+  assert.equal(reponseB.status, 200, await reponseB.clone().text());
+  const resultatA = (await reponseA.json()).donnees.results[0];
+  const resultatB = (await reponseB.json()).donnees.results[0];
+  assert.equal(
+    [resultatA, resultatB].filter((resultat) => resultat.status === "SYNCED").length,
+    1,
+    "Un seul scanner doit pouvoir valider le billet",
+  );
+  const operationARejouee = resultatA.status === "RETRY"
+    ? (await synchroniser(hashBilletConcurrent, operationConcurrenteA)).json()
+    : Promise.resolve(null);
+  const operationBRejouee = resultatB.status === "RETRY"
+    ? (await synchroniser(hashBilletConcurrent, operationConcurrenteB)).json()
+    : Promise.resolve(null);
+  const [rejeuA, rejeuB] = await Promise.all([operationARejouee, operationBRejouee]);
+  const resultatsFinaux = [
+    rejeuA?.donnees?.results?.[0] ?? resultatA,
+    rejeuB?.donnees?.results?.[0] ?? resultatB,
+  ];
+  assert.equal(resultatsFinaux.filter((resultat) => resultat.status === "SYNCED").length, 1);
+  assert.equal(
+    resultatsFinaux.filter((resultat) => resultat.code === "ALREADY_USED").length,
+    1,
+    "Le second scanner doit recevoir un rejet explicite de billet déjà utilisé",
+  );
+  assert.equal(
+    await prisma.ticket.count({ where: { orderId: commandeConcurrente.id, status: "USED" } }),
+    1,
+  );
 
   const revocation = await fetch(`${origine}/api/v1/organisateur/hors-ligne/devices/${appareil.id}`, {
     method: "DELETE",
