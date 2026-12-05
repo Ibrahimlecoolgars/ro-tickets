@@ -8,7 +8,7 @@
 
 ## Phase 1 — Cartographie et contrats
 - [x] Réaliser une première cartographie des domaines API Next.js ; détailler les contrats et autorisations avant migration de chaque domaine.
-- [ ] Terminer la cartographie détaillée des dépendances Prisma, Better Auth, paiements et stockage.
+- [x] Terminer la cartographie des dépendances Prisma, Better Auth, paiements, notifications et stockage — voir [dépendances techniques](./dependances-techniques.md). Les points de fermeture production restent listés dans ce document.
 - [x] Définir les contrats REST versionnés et les erreurs standard — voir [contrats API v1](./contrats-api-v1.md).
 - [x] Établir la matrice de tests de non-régression — voir [matrice de non-régression](./matrice-non-regression.md).
 
