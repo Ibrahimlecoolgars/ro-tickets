@@ -167,7 +167,7 @@ const schemaControleTelephone = z.object({
 }).strict();
 
 function variantesTelephone(valeur: string): string[] {
-  let chiffres = valeur.trim().replace(/\\D/g, "");
+  let chiffres = valeur.trim().replace(/\D/g, "");
   if (chiffres.startsWith("00")) chiffres = chiffres.slice(2);
   if (!chiffres) return [];
   const variantes = new Set<string>([`+${chiffres}`, chiffres, `00${chiffres}`]);
