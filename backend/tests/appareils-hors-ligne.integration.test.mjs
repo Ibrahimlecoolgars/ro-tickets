@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { application } from "../dist/application.js";
 import { authentification } from "../dist/configuration/authentification.js";
@@ -9,6 +9,8 @@ let serveur;
 let origine;
 let utilisateurId;
 let evenementId;
+let typeBilletId;
+let commandeId;
 const email = `ro-tickets-e2e-${randomUUID()}@example.test`;
 
 before(async () => {
@@ -118,6 +120,63 @@ test("une session Better Auth réelle autorise l'enregistrement, le manifeste et
   assert.equal(donneesManifeste.donnees.eventId, evenementId);
   assert.deepEqual(donneesManifeste.donnees.tickets, []);
   assert.ok(donneesManifeste.donnees.expiresAt);
+
+  const typeBillet = await prisma.ticketType.create({
+    data: { eventId: evenementId, name: "Entrée intégration", price: 5000, quantity: 10 },
+    select: { id: true },
+  });
+  typeBilletId = typeBillet.id;
+  const commande = await prisma.order.create({
+    data: {
+      reference: `E2E-${randomUUID()}`,
+      status: "PAID",
+      currency: "XOF",
+      subtotal: 5000,
+      serviceFee: 0,
+      total: 5000,
+      payment: {
+        create: { provider: "WAVE", amount: 5000, currency: "XOF", status: "SUCCEEDED", verifiedAt: new Date() },
+      },
+      tickets: {
+        create: {
+          ticketTypeId: typeBilletId,
+          codeHash: createHash("sha256").update(randomUUID()).digest("hex"),
+        },
+      },
+    },
+    include: { tickets: true },
+  });
+  commandeId = commande.id;
+  const hashBillet = commande.tickets[0].codeHash;
+  const operationId = randomUUID();
+  const synchroniser = (ticketCodeHash, localOperationId = operationId) => fetch(
+    `${origine}/api/v1/organisateur/hors-ligne/sync`,
+    {
+      method: "POST",
+      headers: { cookie, "x-ro-device-key": cle, "content-type": "application/json" },
+      body: JSON.stringify({
+        operations: [{ localOperationId, eventId: evenementId, payload: { ticketCodeHash } }],
+      }),
+    },
+  );
+
+  const premierControle = await synchroniser(hashBillet);
+  assert.equal(premierControle.status, 200, await premierControle.clone().text());
+  const premierResultat = (await premierControle.json()).donnees.results[0];
+  assert.equal(premierResultat.status, "SYNCED");
+
+  const rejeu = await synchroniser(hashBillet);
+  assert.equal(rejeu.status, 200, await rejeu.clone().text());
+  assert.equal((await rejeu.json()).donnees.results[0].status, "SYNCED");
+  assert.equal(
+    await prisma.ticket.count({ where: { orderId: commandeId, status: "USED" } }),
+    1,
+    "Le rejeu idempotent ne doit pas créer un second contrôle",
+  );
+
+  const conflit = await synchroniser(createHash("sha256").update("autre-billet").digest("hex"));
+  assert.equal(conflit.status, 200, await conflit.clone().text());
+  assert.equal((await conflit.json()).donnees.results[0].code, "IDEMPOTENCY_CONFLICT");
 
   const revocation = await fetch(`${origine}/api/v1/organisateur/hors-ligne/devices/${appareil.id}`, {
     method: "DELETE",
