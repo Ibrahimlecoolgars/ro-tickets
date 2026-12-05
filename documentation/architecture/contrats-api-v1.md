@@ -34,6 +34,21 @@ Ce document décrit le contrat de migration du backend Express. Il ne déclare p
 | POST | `/organisateur/controle-billets/qr` | Organisateur, scanner affecté ou administrateur | Valide un QR, contrôle la commande payée, empêche le double scan et journalise le contrôle. |
 | POST | `/organisateur/controle-billets/telephone` | Organisateur, scanner affecté ou administrateur | Recherche les billets d’un acheteur par téléphone ou confirme le contrôle d’un billet identifié. |\n| GET/POST | `/organisateur/hors-ligne/devices` | Organisateur, scanner affecté ou administrateur | Liste les appareils actifs ou crée un appareil avec clé secrète révélée une seule fois. |\n| DELETE | `/organisateur/hors-ligne/devices/:deviceId` | Propriétaire de l’appareil | Révoque un appareil actif et journalise l’action. |\n| GET | `/organisateur/hors-ligne/manifest` | Appareil autorisé + session | Télécharge un manifeste paginé de hashes de billets payés pour un événement accessible. |\n| POST | `/organisateur/hors-ligne/sync` | Appareil autorisé + session | Synchronise 1 à 100 contrôles avec idempotence, vérification du paiement, verrou transactionnel et audit. |
 
+## Administration (Express en cours de parité)
+
+| Méthode | Chemin | Accès | Responsabilité / invariants |
+|---|---|---|---|
+| GET | `/admin/events` | ADMIN + EVENTS_REVIEW | Liste les événements en attente et les compteurs de statut. |
+| PATCH | `/admin/events/:id/review` | ADMIN + EVENTS_REVIEW | Approuve ou refuse uniquement un événement en attente ; motif obligatoire au refus ; audit transactionnel. |
+| GET/PUT | `/admin/fees` | ADMIN + SETTINGS_MANAGE | Lit ou modifie les frais par devise ; validation stricte et audit transactionnel. |
+| GET | `/admin/users` | ADMIN + USERS_MANAGE | Recherche limitée à 100 utilisateurs ; champs sensibles exclus. |
+| PATCH | `/admin/users/:userId/role` | ADMIN + USERS_MANAGE | Ne modifie jamais un compte ADMIN ni son propre rôle ; révoque les affectations/appareils et sessions après changement. |
+| GET/POST/PATCH | `/admin/permissions` | SUPER ADMIN | Liste, attribue ou révoque les permissions des administrateurs délégués. |
+
+Les mutations administratives vérifient l'en-tête `Origin` lorsqu'il est présent et le comparent à l'origine Better Auth configurée. Les comptes SUPER ADMIN contournent les permissions déléguées, pas l'authentification.
+
+Ces routes Express viennent d'être ajoutées et restent soumises aux validations CI et aux tests de parité avant toute bascule du frontend.
+
 ## Règles de sécurité et de compatibilité
 
 1. L'identité provient exclusivement de la session serveur ; ne jamais accepter un `userId` fourni par le navigateur comme preuve d'autorisation.
