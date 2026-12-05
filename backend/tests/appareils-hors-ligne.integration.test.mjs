@@ -206,7 +206,7 @@ test("les sessions réelles couvrent les droits organisateur, agents, ambassadeu
   });
   assert.equal(retraitAmbassadeur.status, 200, await retraitAmbassadeur.clone().text());
 
-  const rapport = await fetch(`${origine}/api/v1/organisateur/evenements/rapports/summary`, {
+  const rapport = await fetch(`${origine}/api/v1/organisateur/rapports/summary`, {
     headers: { cookie },
   });
   assert.equal(rapport.status, 200, await rapport.clone().text());
