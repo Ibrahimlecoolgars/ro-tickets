@@ -47,7 +47,7 @@ Depuis le dossier `backend/` :
 | POST | `/api/v1/organisateur/commandes-especes/:orderId/confirmer` | Confirme l'encaissement espèces et émet les billets atomiquement |
 | POST | `/api/v1/organisateur/controle-billets/qr` | Contrôle un billet QR en ligne, vérifie le paiement et empêche le double scan |
 | POST | `/api/v1/organisateur/controle-billets/telephone` | Recherche les billets d’un acheteur par téléphone ou confirme leur contrôle |
-| POST | `/api/v1/organisateur/hors-ligne/sync` | Synchronise les contrôles hors ligne avec idempotence par appareil/opération |
+| GET/POST | `/api/v1/organisateur/hors-ligne/devices` | Liste ou crée les appareils autorisés ; la clé secrète n’est affichée qu’une fois |\n| DELETE | `/api/v1/organisateur/hors-ligne/devices/:deviceId` | Révoque un appareil et journalise l’action |\n| GET | `/api/v1/organisateur/hors-ligne/manifest?eventId=...` | Télécharge les hashes de billets payés, par pages de 1 000 |\n| POST | `/api/v1/organisateur/hors-ligne/sync` | Synchronise les contrôles hors ligne avec idempotence par appareil/opération |
 
 Les confirmations Wave et espèces ajoutent les notifications autorisées (WhatsApp/SMS) dans `MessageLog` au sein de la transaction de paiement. Les recharges de réserve sont créditées uniquement après vérification du webhook signé, de la référence, du montant et de la devise ; la transition d'état et l'écriture de crédit sont atomiques et idempotentes. Aucun fournisseur externe n'est appelé depuis le contrôleur : un worker séparé devra consommer les messages `QUEUED`, appliquer les retries et renseigner les statuts fournisseur.
 
