@@ -23,9 +23,9 @@ La migration des routes reste progressive : **les routes Next.js historiques res
 | Agents | `/api/organizer/events/[eventId]/agents` | `GET/POST/DELETE /api/v1/organisateur/evenements/:eventId/agents` | Express ajouté ; tests d’intégration en cours |
 | Ambassadeurs | `/api/organizer/events/[eventId]/ambassadors` | `GET/POST/DELETE /api/v1/organisateur/evenements/:eventId/ambassadors` | Express ajouté ; tests d’intégration en cours |
 | Rapports | `/api/organizer/reports/summary` | `GET /api/v1/organisateur/rapports/summary` | Express ajouté ; test d’intégration en cours |
-| Administration événements | `/api/admin/events`, `/[id]/review` | Aucun équivalent identifié | À migrer |
-| Administration financière | `/api/admin/fees`, `/orders/cancel`, `/orders/refund-cash`, `/payment-reconciliation` | Aucun équivalent identifié | À migrer |
-| Administration accès | `/api/admin/permissions`, `/users`, `/users/[userId]/role` | Aucun équivalent identifié | À migrer |
+| Administration événements | `/api/admin/events`, `/[id]/review` | `GET/PATCH /api/v1/admin/events` et `/events/:id/review` | Express ajouté ; CI à valider, tests d’autorisation à compléter |
+| Paramètres des frais | `/api/admin/fees` | `GET/PUT /api/v1/admin/fees` | Express ajouté ; permission SETTINGS_MANAGE et audit ; CI à valider |\n| Annulations/remboursements/réconciliation | `/api/admin/orders/cancel`, `/orders/refund-cash`, `/payment-reconciliation` | Aucun équivalent | À migrer ; domaine financier sensible |
+| Administration accès | `/api/admin/permissions`, `/users`, `/users/[userId]/role` | `GET/POST/PATCH /api/v1/admin/permissions`, `GET /admin/users`, `PATCH /admin/users/:userId/role` | Express ajouté ; permissions super-admin et invalidation des sessions ; CI à valider |
 
 > « Backend disponible » signifie qu'une route Express existe. Cela ne prouve pas à lui seul une équivalence fonctionnelle complète avec l'ancienne route Next.js. La comparaison des contrats, permissions, erreurs et effets de bord reste obligatoire avant bascule.
 
@@ -42,7 +42,7 @@ Le routeur central `backend/src/routes/index.ts` enregistre les domaines suivant
 - Commandes espèces : `/organisateur/commandes-especes`
 - Portefeuille organisateur : `/organisateur/portefeuille`
 - Contrôle billets : `/organisateur/controle-billets`
-- Synchronisation hors ligne et appareils : `/organisateur/hors-ligne`
+- Synchronisation hors ligne et appareils : `/organisateur/hors-ligne`\n- Administration : `/admin` (événements, frais, utilisateurs et permissions)
 
 ## Couplages à traiter
 
@@ -58,7 +58,7 @@ Le routeur central `backend/src/routes/index.ts` enregistre les domaines suivant
 
 1. Finaliser la parité contractuelle des domaines Express déjà présents.
 2. Migrer agents et ambassadeurs, avec permissions organisateur et tests de propriété d'événement.
-3. Migrer rapports et administration, avec matrice de rôles explicite.
+3. Finaliser tests et parité des routes d’administration déjà ajoutées ; migrer annulations, remboursements et réconciliation avec garde-fous financiers.
 4. Basculer le frontend domaine par domaine vers l'API Express.
 5. Retirer une route Next.js uniquement après bascule vérifiée, tests de non-régression et absence d'appelant historique.
 
