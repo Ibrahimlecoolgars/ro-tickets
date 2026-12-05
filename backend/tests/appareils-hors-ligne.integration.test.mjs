@@ -12,6 +12,7 @@ let autreUtilisateurId;
 let evenementId;
 let typeBilletId;
 let hashCleAppareil;
+let hashCleAppareilAutre;
 const commandesIds = [];
 const email = `ro-tickets-e2e-${randomUUID()}@example.test`;
 
@@ -29,8 +30,12 @@ before(async () => {
 });
 
 after(async () => {
-  if (hashCleAppareil) {
-    await prisma.offlineOperation.deleteMany({ where: { deviceKeyHash: hashCleAppareil } });
+  const hashesAppareils = [hashCleAppareil, hashCleAppareilAutre].filter(Boolean);
+  if (hashesAppareils.length) {
+    await prisma.offlineOperation.deleteMany({ where: { deviceKeyHash: { in: hashesAppareils } } });
+  }
+  if (autreUtilisateurId) {
+    await prisma.offlineDevice.deleteMany({ where: { userId: autreUtilisateurId } });
   }
   if (autreUtilisateurId) {
     await prisma.auditLog.deleteMany({ where: { actorId: autreUtilisateurId } });
@@ -115,6 +120,8 @@ test("une session Better Auth réelle autorise l'enregistrement, le manifeste et
   assert.equal(inscriptionAutre.status, 200, await inscriptionAutre.clone().text());
   autreUtilisateurId = (await inscriptionAutre.json()).user?.id;
   assert.ok(autreUtilisateurId);
+  const autreUtilisateur = await prisma.user.findUnique({ where: { id: autreUtilisateurId }, select: { email: true } });
+  assert.ok(autreUtilisateur?.email);
   const cookieAutre = (inscriptionAutre.headers.getSetCookie?.() ?? [inscriptionAutre.headers.get("set-cookie") ?? ""])
     .map((valeur) => valeur.split(";")[0]).filter(Boolean).join("; ");
   assert.ok(cookieAutre);
@@ -130,6 +137,46 @@ test("une session Better Auth réelle autorise l'enregistrement, le manifeste et
     body: JSON.stringify({ title: "Tentative de prise de contrôle" }),
   });
   assert.equal(modificationInterdite.status, 404);
+
+  // Le propriétaire peut affecter un compte SCANNER, puis révoquer son accès.
+  await prisma.user.update({ where: { id: autreUtilisateurId }, data: { role: "SCANNER" } });
+  const affectationAgent = await fetch(`${origine}/api/v1/organisateur/evenements/${evenementId}/agents`, {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ email: autreUtilisateur.email }),
+  });
+  assert.equal(affectationAgent.status, 201, await affectationAgent.clone().text());
+  const donneesAffectation = await affectationAgent.json();
+  assert.equal(donneesAffectation.donnees.agent.user.id, autreUtilisateurId);
+
+  const listeAgents = await fetch(`${origine}/api/v1/organisateur/evenements/${evenementId}/agents`, {
+    headers: { cookie },
+  });
+  assert.equal(listeAgents.status, 200);
+  assert.ok((await listeAgents.json()).donnees.agents.some((agent) => agent.user.id === autreUtilisateurId));
+
+  const appareilScanner = await fetch(`${origine}/api/v1/organisateur/hors-ligne/devices`, {
+    method: "POST",
+    headers: { cookie: cookieAutre, "content-type": "application/json" },
+    body: JSON.stringify({ eventId: evenementId, label: "Scanner affecté E2E" }),
+  });
+  assert.equal(appareilScanner.status, 201, await appareilScanner.clone().text());
+  const donneesAppareilScanner = await appareilScanner.json();
+  const cleAppareilAutre = donneesAppareilScanner.donnees.deviceKey;
+  hashCleAppareilAutre = createHash("sha256").update(cleAppareilAutre, "utf8").digest("hex");
+
+  const retraitAgent = await fetch(`${origine}/api/v1/organisateur/evenements/${evenementId}/agents`, {
+    method: "DELETE",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ userId: autreUtilisateurId }),
+  });
+  assert.equal(retraitAgent.status, 200, await retraitAgent.clone().text());
+
+  const manifesteScannerRevoque = await fetch(
+    `${origine}/api/v1/organisateur/hors-ligne/manifest?eventId=${encodeURIComponent(evenementId)}`,
+    { headers: { cookie: cookieAutre, "x-ro-device-key": cleAppareilAutre } },
+  );
+  assert.equal(manifesteScannerRevoque.status, 403);
 
   const session = await fetch(`${origine}/api/v1/auth/session`, {
     headers: { cookie },
