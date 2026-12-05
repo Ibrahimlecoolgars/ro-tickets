@@ -29,5 +29,5 @@ yarn-debug.log*
 pnpm-debug.log*
 
 # Fichiers téléversés localement
-public/uploads/events/*
-!public/uploads/events/.gitkeep
+frontend/web/public/uploads/events/*
+!frontend/web/public/uploads/events/.gitkeep

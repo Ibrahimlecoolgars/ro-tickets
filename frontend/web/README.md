@@ -1,5 +1,23 @@
-# Application Web
+# RO TICKETS Web
 
-Application Next.js existante à déplacer ici lors de la phase d'extraction du frontend.
+Application Next.js App Router indépendante, déplacée dans ce dossier lors de la séparation physique du monorepo.
 
-Le déplacement sera effectué en une opération contrôlée, en adaptant les alias TypeScript, Tailwind, Next.js, les scripts et la CI. Les routes API métier seront d'abord migrées vers `backend/` afin de ne pas conserver de dépendance serveur dans l'application Web.
+## Développement
+
+Depuis `frontend/web/` :
+
+```bash
+cp .env.example .env
+npm ci
+npx prisma generate --schema ../../prisma/schema.prisma
+npm run dev
+```
+
+Le schéma et les migrations Prisma restent centralisés à la racine du dépôt. Les routes `app/api` sont conservées temporairement pour assurer la compatibilité historique pendant leur migration progressive vers `backend/`.
+
+## Scripts
+
+- `npm run dev` : serveur local.
+- `npm test` : tests du frontend et des routes historiques.
+- `npx tsc --noEmit` : vérification TypeScript.
+- `npm run build` : build de production.
