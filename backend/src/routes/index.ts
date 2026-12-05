@@ -11,10 +11,12 @@ import { routesControleBillets } from "./controle-billets.routes.js";
 import { routesSynchronisationHorsLigne } from "./synchronisation-hors-ligne.routes.js";
 import { routesAppareilsHorsLigne } from "./appareils-hors-ligne.routes.js";
 import { routesRapportsOrganisateur } from "./rapports-organisateur.routes.js";
+import { routesAdministration } from "./administration.routes.js";
 
 export const routesApi = Router();
 
 routesApi.use("/sante", routesSante);
+routesApi.use("/admin", routesAdministration);
 routesApi.use("/auth", routesAuthentification);
 routesApi.use("/evenements", routesEvenements);
 routesApi.use("/organisateur/evenements", routesEvenementsOrganisateur);
