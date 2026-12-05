@@ -62,23 +62,40 @@ export async function creerAppareilHorsLigne(requete: Request, reponse: Response
     return repondreErreur(reponse, "EVENEMENT_INTROUVABLE", "Événement introuvable ou inaccessible.", 404);
   }
 
-  const appareilsActifs = await prisma.offlineDevice.count({ where: { userId: session.user.id, revokedAt: null } });
-  if (appareilsActifs >= 10) {
-    return repondreErreur(reponse, "LIMITE_APPAREILS_ATTEINTE", "Limite de 10 appareils actifs atteinte. Révoque un appareil inutilisé.", 409);
-  }
-
   const deviceKey = randomBytes(32).toString("base64url");
   const deviceKeyHash = createHash("sha256").update(deviceKey, "utf8").digest("hex");
-  const appareil = await prisma.$transaction(async (tx) => {
-    const cree = await tx.offlineDevice.create({
-      data: { deviceKeyHash, userId: session.user.id, eventId, label },
-      select: { id: true, eventId: true, label: true, createdAt: true },
-    });
-    await tx.auditLog.create({
-      data: { actorId: session.user.id, action: "OFFLINE_DEVICE_CREATED", entityType: "OfflineDevice", entityId: cree.id, metadata: { eventId, label } },
-    });
-    return cree;
-  });
+  let appareil: { id: string; eventId: string | null; label: string; createdAt: Date } | null = null;
+
+  // Le comptage et la création sont sérialisés : deux demandes simultanées ne
+  // peuvent pas dépasser la limite de dix appareils actifs.
+  for (let tentative = 0; tentative < 3; tentative += 1) {
+    try {
+      appareil = await prisma.$transaction(async (tx) => {
+        const appareilsActifs = await tx.offlineDevice.count({
+          where: { userId: session.user.id, revokedAt: null },
+        });
+        if (appareilsActifs >= 10) return null;
+
+        const cree = await tx.offlineDevice.create({
+          data: { deviceKeyHash, userId: session.user.id, eventId, label },
+          select: { id: true, eventId: true, label: true, createdAt: true },
+        });
+        await tx.auditLog.create({
+          data: { actorId: session.user.id, action: "OFFLINE_DEVICE_CREATED", entityType: "OfflineDevice", entityId: cree.id, metadata: { eventId, label } },
+        });
+        return cree;
+      }, { isolationLevel: "Serializable" });
+      break;
+    } catch (erreur) {
+      const code = erreur && typeof erreur === "object" && "code" in erreur
+        ? (erreur as { code?: unknown }).code : undefined;
+      if (code !== "P2034" || tentative === 2) throw erreur;
+    }
+  }
+
+  if (!appareil) {
+    return repondreErreur(reponse, "LIMITE_APPAREILS_ATTEINTE", "Limite de 10 appareils actifs atteinte. Révoque un appareil inutilisé.", 409);
+  }
   reponse.setHeader("Cache-Control", "no-store");
   return repondreSucces(reponse, {
     device: { ...appareil, createdAt: appareil.createdAt.toISOString() },
