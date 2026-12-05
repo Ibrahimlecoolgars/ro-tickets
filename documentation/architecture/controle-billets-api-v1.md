@@ -25,7 +25,7 @@
 ## Gestion des appareils et manifeste (Express)
 
 - **GET** `/api/v1/organisateur/hors-ligne/devices` : liste les appareils actifs de l'utilisateur connecté.
-- **POST** `/api/v1/organisateur/hors-ligne/devices` : crée un appareil pour un événement publié accessible ; maximum de 10 appareils actifs par utilisateur. La clé brute est générée aléatoirement, seul son hash SHA-256 est stocké et la clé brute n'est renvoyée qu'à la création.
+- **POST** `/api/v1/organisateur/hors-ligne/devices` : crée un appareil pour un événement publié accessible ; maximum de 10 appareils actifs par utilisateur. Le comptage et la création sont exécutés dans une transaction sérialisable avec reprise des conflits de sérialisation. La clé brute est générée aléatoirement, seul son hash SHA-256 est stocké et la clé brute n'est renvoyée qu'à la création.
 - **DELETE** `/api/v1/organisateur/hors-ligne/devices/:deviceId` : révoque un appareil appartenant à l'utilisateur connecté.
 - **GET** `/api/v1/organisateur/hors-ligne/manifest?eventId=...` : exige la clé `x-ro-device-key`, vérifie l'appareil, l'utilisateur et l'événement, puis renvoie au maximum 1 000 hashes de billets valides et payés par page. Le manifeste expire après 24 heures et ne contient aucun code QR brut.
 - Toutes les routes exigent une session Better Auth et le rôle `ORGANIZER`, `SCANNER` ou `ADMIN`. Les créations et révocations sont journalisées dans `AuditLog`.
