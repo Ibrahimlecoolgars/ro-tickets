@@ -1,42 +1,65 @@
-# Cartographie initiale des API historiques
+# Cartographie des API et état de migration
 
-## Constat
+## État général
 
-Les routes REST sont actuellement hébergées dans l'App Router Next.js sous `app/api`. Elles utilisent notamment `NextResponse`, Prisma directement et des gardes d'autorisation internes. Elles ne sont donc pas encore indépendantes de Next.js.
+Le frontend Next.js est physiquement isolé dans `frontend/web/`. Le backend Express/TypeScript est dans `backend/`, avec le schéma et les migrations Prisma centralisés dans `prisma/`.
 
-La migration doit remplacer ces dépendances par Express Request/Response, les middlewares communs et les services métier sans modifier les contrats publics.
+La migration des routes reste progressive : **les routes Next.js historiques restent actives** tant que leur équivalent Express n'a pas été validé et que le frontend n'a pas été basculé. Il n'y a donc pas encore de suppression de route historique.
 
-## Inventaire des domaines
+## Inventaire et correspondance
 
-| Domaine | Routes historiques | Responsabilité |
-|---|---|---|
-| Santé | `/api/health` | Contrôle technique |
-| Authentification | `/api/auth/[...all]` | Better Auth |
-| Public | `/api/events`, `/api/checkout` | Consultation/création d'événements et commande |
-| Paiements | `/api/payments/wave/webhook` | Réception et traitement des webhooks |
-| Administration | `/api/admin/events`, `/api/admin/fees`, `/api/admin/orders`, `/api/admin/orders/cancel`, `/api/admin/orders/refund-cash`, `/api/admin/payment-reconciliation`, `/api/admin/permissions`, `/api/admin/users`, `/api/admin/users/[userId]/role` | Gestion centrale, permissions, remboursements et rapprochement |
-| Organisateur | `/api/organizer/cash-sales`, `/api/organizer/cash-sales/confirm`, `/api/organizer/cash-sales/pending`, `/api/organizer/events/[eventId]/agents`, `/api/organizer/events/[eventId]/ambassadors`, `/api/organizer/reports/summary` | Ventes, équipes, ambassadeurs et rapports |
-| Contrôle | `/api/organizer/check-in`, `/api/organizer/check-in/phone` | Validation des billets |
-| Mode hors ligne | `/api/organizer/offline/devices`, `/api/organizer/offline/devices/[deviceId]`, `/api/organizer/offline/manifest`, `/api/organizer/offline/sync` | Appareils, manifestes et synchronisation |
+| Domaine historique | Routes Next.js conservées | Équivalent Express existant | État |
+|---|---|---|---|
+| Santé | `/api/health` | `GET /api/v1/sante` | Backend disponible ; bascule frontend à faire |
+| Authentification | `/api/auth/[...all]` | `/api/v1/auth/session` pour lecture de session ; Better Auth reste servi par son handler Next.js | Partiel, ne pas retirer le handler Better Auth |
+| Public / événements | `/api/events` | `/api/v1/evenements` | Lecture publique disponible ; vérifier parité des paramètres et réponses |
+| Commandes / checkout | `/api/checkout` | `/api/v1/commandes` | Création de commande disponible ; vérifier parité complète |
+| Webhook Wave | `/api/payments/wave/webhook` | `/api/v1/paiements/wave/webhook` | Backend disponible ; tests de signature/idempotence à maintenir |
+| Ventes comptant | `/api/organizer/cash-sales`, `/confirm`, `/pending` | `/api/v1/organisateur/commandes-especes` | Opérations backend disponibles ; parité des trois actions à confirmer |
+| Portefeuille organisateur | Utilisé par les vues organisateur | `/api/v1/organisateur/portefeuille` | Backend disponible |
+| Contrôle billets | `/api/organizer/check-in`, `/phone` | `/api/v1/organisateur/controle-billets` | Backend disponible ; test d'autorisation requis |
+| Mode hors ligne | `/api/organizer/offline/devices`, `/:deviceId`, `/manifest`, `/sync` | `/api/v1/organisateur/hors-ligne` | Backend disponible ; tests PostgreSQL de session, billet payé, rejeu et double scan |
+| Événements organisateur | Routes historiques de gestion d'événements | `/api/v1/organisateur/evenements` | Backend disponible ; vérifier parité des champs et permissions |
+| Agents | `/api/organizer/events/[eventId]/agents` | Aucun équivalent identifié | À migrer |
+| Ambassadeurs | `/api/organizer/events/[eventId]/ambassadors` | Aucun équivalent identifié | À migrer |
+| Rapports | `/api/organizer/reports/summary` | Aucun équivalent identifié | À migrer |
+| Administration événements | `/api/admin/events`, `/[id]/review` | Aucun équivalent identifié | À migrer |
+| Administration financière | `/api/admin/fees`, `/orders/cancel`, `/orders/refund-cash`, `/payment-reconciliation` | Aucun équivalent identifié | À migrer |
+| Administration accès | `/api/admin/permissions`, `/users`, `/users/[userId]/role` | Aucun équivalent identifié | À migrer |
+
+> « Backend disponible » signifie qu'une route Express existe. Cela ne prouve pas à lui seul une équivalence fonctionnelle complète avec l'ancienne route Next.js. La comparaison des contrats, permissions, erreurs et effets de bord reste obligatoire avant bascule.
+
+## Routes et contrôleurs Express actuellement enregistrés
+
+Le routeur central `backend/src/routes/index.ts` enregistre les domaines suivants :
+
+- Santé : `/sante`
+- Session : `/auth`
+- Événements publics : `/evenements`
+- Événements organisateur : `/organisateur/evenements`
+- Commandes : `/commandes`
+- Paiements Wave : `/paiements/wave`
+- Commandes espèces : `/organisateur/commandes-especes`
+- Portefeuille organisateur : `/organisateur/portefeuille`
+- Contrôle billets : `/organisateur/controle-billets`
+- Synchronisation hors ligne et appareils : `/organisateur/hors-ligne`
 
 ## Couplages à traiter
 
 1. **Transport HTTP :** remplacer les usages `NextRequest`/`NextResponse` par les objets Express.
-2. **Authentification :** remplacer l'adaptateur Next.js de Better Auth par un branchement Node/Express compatible, sans perdre les sessions existantes.
-3. **Autorisations :** extraire les vérifications de rôles et de permissions dans des middlewares réutilisables.
+2. **Authentification :** garder la compatibilité des sessions Better Auth pendant l'extraction du transport ; ne pas supprimer prématurément le handler Next.js.
+3. **Autorisations :** centraliser les rôles et permissions dans des middlewares réutilisables.
 4. **Persistance :** isoler les accès Prisma dans les modèles/repositories et garder les transactions dans la couche métier appropriée.
-5. **Fichiers :** vérifier le stockage des médias ; aucun chemin local de l'instance Web ne doit être considéré comme stockage durable.
-6. **Paiements :** préserver les signatures de webhook, l'idempotence, les empreintes de commande et les transitions de statut.
-7. **Hors ligne :** préserver les identifiants d'opération, les protections anti-rejeu et l'atomicité anti double-scan.
+5. **Fichiers :** garantir un stockage média durable, indépendant du disque éphémère du serveur Web.
+6. **Paiements :** préserver signatures webhook, idempotence, références de commande et transitions d'état.
+7. **Hors ligne :** préserver les identifiants d'opération, protections anti-rejeu et atomicité anti double-scan.
 
-## Ordre de migration recommandé
+## Ordre de migration restant
 
-1. Santé et configuration, puis authentification.
-2. Lecture publique des événements.
-3. Commandes et inventaire, avec tests d'idempotence.
-4. Paiements et webhooks.
-5. Ventes comptant et commissions ambassadeurs.
-6. Administration et remboursements.
-7. Check-in et protocole hors ligne.
+1. Finaliser la parité contractuelle des domaines Express déjà présents.
+2. Migrer agents et ambassadeurs, avec permissions organisateur et tests de propriété d'événement.
+3. Migrer rapports et administration, avec matrice de rôles explicite.
+4. Basculer le frontend domaine par domaine vers l'API Express.
+5. Retirer une route Next.js uniquement après bascule vérifiée, tests de non-régression et absence d'appelant historique.
 
-Chaque route migrée doit avoir un test HTTP de contrat, un test d'autorisation et, lorsque nécessaire, un test d'idempotence. La route Next.js reste active tant que son équivalent Express n'est pas validé et que le frontend n'a pas basculé.
+Chaque route migrée doit avoir un test HTTP de contrat, un test d'autorisation et, lorsque nécessaire, un test d'idempotence. Les API publiques ne doivent pas changer de forme sans versionnement explicite.
