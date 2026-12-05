@@ -22,7 +22,8 @@
 - [ ] Migrer événements et billetterie/inventaire.
 - [ ] Migrer commandes et paiements.
 - [ ] Migrer ventes comptant, ambassadeurs et commissions.
-- [ ] Migrer contrôle des billets et synchronisation hors ligne.
+- [x] Ajouter le contrôle QR en ligne dans Express (droits organisateur/scanner/admin, vérification paiement, anti double-scan, audit) — tests d'accès sans session ajoutés.
+- [ ] Migrer la recherche par téléphone, les appareils et la synchronisation hors ligne avec tests de non-régression.
 - [ ] Migrer administration, finances et remboursements.
 - [ ] Basculer le frontend Web vers l'API Express.
 - [ ] Retirer les routes API Next.js uniquement après validation.
