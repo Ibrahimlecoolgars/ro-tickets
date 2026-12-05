@@ -1,6 +1,7 @@
 import type { AdminPermissionCode } from "@prisma/client";
 import type { NextFunction, Request, Response } from "express";
 import { prisma } from "../configuration/base-donnees.js";
+import { environnement } from "../configuration/environnement.js";
 import { repondreErreur } from "../vues/reponse-json.js";
 
 type SessionAdministrateur = { user: { id: string; role?: string } };
@@ -70,4 +71,19 @@ export function exigerSuperAdministrateur(
     reponse.locals.administrateurId = session.user.id;
     suivant();
   }).catch(suivant);
+}
+
+/** Refuse les mutations provenant d'une origine autre que l'application configurée. */
+export function exigerOrigineMutationAutorisee(
+  requete: Request,
+  reponse: Response,
+  suivant: NextFunction,
+) {
+  if (["GET", "HEAD"].includes(requete.method)) return suivant();
+  const origine = requete.get("origin");
+  const origineApplication = new URL(environnement.BETTER_AUTH_URL).origin;
+  if (origine && origine !== origineApplication) {
+    return repondreErreur(reponse, "ORIGINE_NON_AUTORISEE", "Origine de requête non autorisée.", 403);
+  }
+  return suivant();
 }
