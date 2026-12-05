@@ -10,6 +10,7 @@ import { routesPortefeuilleOrganisateur } from "./portefeuille-organisateur.rout
 import { routesControleBillets } from "./controle-billets.routes.js";
 import { routesSynchronisationHorsLigne } from "./synchronisation-hors-ligne.routes.js";
 import { routesAppareilsHorsLigne } from "./appareils-hors-ligne.routes.js";
+import { routesRapportsOrganisateur } from "./rapports-organisateur.routes.js";
 
 export const routesApi = Router();
 
@@ -21,6 +22,7 @@ routesApi.use("/commandes", routesCommandes);
 routesApi.use("/paiements/wave", routesPaiementsWave);
 routesApi.use("/organisateur/commandes-especes", routesCommandesEspeces);
 routesApi.use("/organisateur/portefeuille", routesPortefeuilleOrganisateur);
+routesApi.use("/organisateur/rapports", routesRapportsOrganisateur);
 routesApi.use("/organisateur/controle-billets", routesControleBillets);
 routesApi.use("/organisateur/hors-ligne", routesSynchronisationHorsLigne);
 routesApi.use("/organisateur/hors-ligne", routesAppareilsHorsLigne);
