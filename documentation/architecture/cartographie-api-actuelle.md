@@ -20,8 +20,8 @@ La migration des routes reste progressive : **les routes Next.js historiques res
 | Contrôle billets | `/api/organizer/check-in`, `/phone` | `/api/v1/organisateur/controle-billets` | Backend disponible ; test d'autorisation requis |
 | Mode hors ligne | `/api/organizer/offline/devices`, `/:deviceId`, `/manifest`, `/sync` | `/api/v1/organisateur/hors-ligne` | Backend disponible ; tests PostgreSQL de session, billet payé, rejeu et double scan |
 | Événements organisateur | Routes historiques de gestion d'événements | `/api/v1/organisateur/evenements` | Backend disponible ; vérifier parité des champs et permissions |
-| Agents | `/api/organizer/events/[eventId]/agents` | Aucun équivalent identifié | À migrer |
-| Ambassadeurs | `/api/organizer/events/[eventId]/ambassadors` | Aucun équivalent identifié | À migrer |
+| Agents | `/api/organizer/events/[eventId]/agents` | `GET/POST/DELETE /api/v1/organisateur/evenements/:eventId/agents` | Express ajouté ; tests d’intégration en cours |
+| Ambassadeurs | `/api/organizer/events/[eventId]/ambassadors` | `GET/POST/DELETE /api/v1/organisateur/evenements/:eventId/ambassadors` | Express ajouté ; tests d’intégration en cours |
 | Rapports | `/api/organizer/reports/summary` | Aucun équivalent identifié | À migrer |
 | Administration événements | `/api/admin/events`, `/[id]/review` | Aucun équivalent identifié | À migrer |
 | Administration financière | `/api/admin/fees`, `/orders/cancel`, `/orders/refund-cash`, `/payment-reconciliation` | Aucun équivalent identifié | À migrer |
@@ -36,7 +36,7 @@ Le routeur central `backend/src/routes/index.ts` enregistre les domaines suivant
 - Santé : `/sante`
 - Session : `/auth`
 - Événements publics : `/evenements`
-- Événements organisateur : `/organisateur/evenements`
+- Événements organisateur et agents : `/organisateur/evenements` et `/:eventId/agents`\n- Ambassadeurs : `/:eventId/ambassadors`
 - Commandes : `/commandes`
 - Paiements Wave : `/paiements/wave`
 - Commandes espèces : `/organisateur/commandes-especes`
