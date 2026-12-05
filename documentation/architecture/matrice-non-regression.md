@@ -50,4 +50,7 @@ Pour chaque domaine, avant de désactiver son équivalent Next.js :
 - [x] Journalisation de l'acteur dans AuditLog.
 - [x] Test HTTP de refus sans session.
 - [ ] Tests d'intégration avec sessions réelles : billet valide, déjà utilisé, mauvais événement, commande non payée et concurrence multi-scanners.
-- [ ] Migration du lookup par téléphone et du protocole hors ligne après reprise des tests historiques.
+- [x] Route Express de synchronisation hors ligne avec vérification de la clé appareil, de l’affectation événement, du paiement, de l’idempotence et audit.
+- [x] Test HTTP de refus sans session sur la route de synchronisation.
+- [ ] Migrer création/révocation des appareils et manifeste.
+- [ ] Tests PostgreSQL de rejeu idempotent, clé réutilisée avec payload différent, billet déjà consommé et concurrence multi-scanners.
