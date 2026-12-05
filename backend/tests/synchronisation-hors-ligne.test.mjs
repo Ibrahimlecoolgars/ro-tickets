@@ -31,3 +31,22 @@ test("La synchronisation hors ligne exige une session", async () => {
   assert.equal(corps.succes, false);
   assert.equal(corps.erreur.code, "AUTHENTIFICATION_REQUISE");
 });
+
+test("Les routes des appareils et du manifeste exigent une session", async () => {
+  const cas = [
+    ["GET", "/api/v1/organisateur/hors-ligne/devices"],
+    ["POST", "/api/v1/organisateur/hors-ligne/devices", { eventId: "event-demo", label: "Scanner test" }],
+    ["DELETE", "/api/v1/organisateur/hors-ligne/devices/device-demo"],
+    ["GET", "/api/v1/organisateur/hors-ligne/manifest?eventId=event-demo"],
+  ];
+  for (const [method, path, body] of cas) {
+    const reponse = await fetch(`${origine}${path}`, {
+      method,
+      headers: { "content-type": "application/json" },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    const corps = await reponse.json();
+    assert.equal(reponse.status, 401, `${method} ${path}`);
+    assert.equal(corps.erreur.code, "AUTHENTIFICATION_REQUISE");
+  }
+});
