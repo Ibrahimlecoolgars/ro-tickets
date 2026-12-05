@@ -182,7 +182,7 @@ test("une session Better Auth réelle autorise l'enregistrement, le manifeste et
   assert.equal(rejeu.status, 200, await rejeu.clone().text());
   assert.equal((await rejeu.json()).donnees.results[0].status, "SYNCED");
   assert.equal(
-    await prisma.ticket.count({ where: { orderId: commandeId, status: "USED" } }),
+    await prisma.ticket.count({ where: { orderId: commandesIds[0], status: "USED" } }),
     1,
     "Le rejeu idempotent ne doit pas créer un second contrôle",
   );
