@@ -47,3 +47,17 @@ test("Le contrôle QR refuse un corps invalide", async () => {
   assert.equal(reponse.status, 401);
   assert.equal(corps.erreur.code, "AUTHENTIFICATION_REQUISE");
 });
+
+
+test("La recherche et le contrôle par téléphone exigent une session", async () => {
+  const reponse = await fetch(`${origine}/api/v1/organisateur/controle-billets/telephone`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ eventId: "event-demo", phone: "771234567" }),
+  });
+  const corps = await reponse.json();
+
+  assert.equal(reponse.status, 401);
+  assert.equal(corps.succes, false);
+  assert.equal(corps.erreur.code, "AUTHENTIFICATION_REQUISE");
+});
