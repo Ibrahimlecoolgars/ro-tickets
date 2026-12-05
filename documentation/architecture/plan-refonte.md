@@ -72,3 +72,12 @@ Objectif : livrer une version de préproduction testable de bout en bout, sans p
 - La préproduction est testable ; l'ouverture commerciale attend les identifiants et validations des prestataires de paiement.
 
 Le délai de 72 heures est un objectif de sprint, pas une garantie de disponibilité commerciale : les validations Wave/Orange Money et les essais sur appareils physiques dépendent aussi d'éléments externes.
+
+
+## État après séparation physique du frontend
+
+Le commit `22ec988` déplace l'application Next.js dans `frontend/web/` en conservant les routes API historiques pour assurer la continuité. Les dossiers `app/`, `components/`, `lib/`, `public/`, `src/` et `tests/` sont désormais sous le frontend Web. Le manifeste des dépendances et le lockfile y sont également déplacés.
+
+Le schéma Prisma et ses migrations restent dans `prisma/`, partagés par le frontend et le backend. Les commandes de génération et de migration utilisent désormais ce chemin central. La CI Web s'exécute depuis `frontend/web/`; la CI Backend reste isolée dans `backend/`.
+
+**À confirmer avant validation de cette étape :** CI Web verte sur le nouveau chemin, build Next.js, tests API historiques et tests backend sur le même commit. Les anciennes routes Next.js ne seront supprimées qu'après migration Express et tests de non-régression.
