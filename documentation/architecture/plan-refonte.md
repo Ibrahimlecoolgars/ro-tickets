@@ -24,15 +24,15 @@
 - [ ] Migrer ventes comptant, ambassadeurs et commissions.
 - [x] Ajouter le contrôle QR en ligne dans Express (droits organisateur/scanner/admin, vérification paiement, anti double-scan, audit) — tests d'accès sans session ajoutés.
 - [x] Migrer la recherche et le contrôle par téléphone dans Express, avec accès événementiel et audit.
-- [ ] Migrer la création/révocation des appareils et le téléchargement du manifeste.
+- [x] Migrer la création/révocation des appareils et le téléchargement du manifeste (clé secrète à usage unique, manifeste paginé de hashes, révocation contrôlée).
 - [x] Exposer la synchronisation des contrôles hors ligne dans Express avec clé d’appareil hachée, contrôle d’accès, idempotence, paiement vérifié, verrouillage transactionnel et audit ; test HTTP de refus sans session ajouté.
-- [ ] Ajouter les tests d’intégration avec appareils réels, rejeu idempotent et concurrence multi-scanners.
+- [x] Ajouter un test d’intégration PostgreSQL avec une vraie session Better Auth pour le cycle création/liste/manifeste/révocation des appareils.\n- [ ] Ajouter les tests d’intégration de synchronisation avec billet payé, rejeu idempotent et concurrence multi-scanners.
 - [ ] Migrer administration, finances et remboursements.
 - [ ] Basculer le frontend Web vers l'API Express.
 - [ ] Retirer les routes API Next.js uniquement après validation.
 
 ## Phase 4 — Base de données et nomenclature
-- [ ] Centraliser le schéma Prisma et les migrations.
+- [x] Centraliser le schéma Prisma et les migrations dans `prisma/`, partagé par Web et backend.
 - [ ] Renommer les modules internes progressivement.
 - [ ] Conserver les identifiants et contrats externes stables.
 - [ ] Documenter les correspondances entre anciens et nouveaux noms.
@@ -52,3 +52,23 @@
 - Paiements idempotents et webhooks sécurisés.
 - Scan hors ligne avec synchronisation contrôlée.
 - Documentation d'installation et d'exploitation à jour.
+
+
+## Sprint d'accélération — 72 heures
+
+Objectif : livrer une version de préproduction testable de bout en bout, sans présenter les validations externes comme acquises.
+
+1. **Fiabilité backend** : sessions Better Auth réelles, droits, événements, commandes, paiements, contrôle QR et synchronisation hors ligne.
+2. **Séparation Web/API** : déplacer Next.js vers `frontend/web` uniquement après adaptation vérifiée des scripts, alias, configurations, fichiers publics et CI.
+3. **Parcours critiques** : création d'événement, achat, confirmation fournisseur, émission du billet, scan en ligne et hors ligne.
+4. **Préproduction** : tests de non-régression, variables d'environnement, CORS, logs, procédure de déploiement et guide de test.
+
+### Conditions de sortie
+
+- CI Web et backend vertes sur le même commit.
+- Tests d'intégration PostgreSQL avec sessions réelles.
+- Tests de rejeu idempotent et de double scan concurrent.
+- Aucun secret réel dans le dépôt et aucun paiement déclaré réussi sans confirmation fournisseur.
+- La préproduction est testable ; l'ouverture commerciale attend les identifiants et validations des prestataires de paiement.
+
+Le délai de 72 heures est un objectif de sprint, pas une garantie de disponibilité commerciale : les validations Wave/Orange Money et les essais sur appareils physiques dépendent aussi d'éléments externes.
