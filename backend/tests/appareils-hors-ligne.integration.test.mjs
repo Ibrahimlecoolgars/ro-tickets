@@ -206,6 +206,15 @@ test("les sessions réelles couvrent les droits organisateur, agents, ambassadeu
   });
   assert.equal(retraitAmbassadeur.status, 200, await retraitAmbassadeur.clone().text());
 
+  const rapport = await fetch(`${origine}/api/v1/organisateur/evenements/rapports/summary`, {
+    headers: { cookie },
+  });
+  assert.equal(rapport.status, 200, await rapport.clone().text());
+  const donneesRapport = await rapport.json();
+  assert.ok(donneesRapport.donnees.stats.eventCount >= 1);
+  assert.equal(donneesRapport.donnees.dailySales.length, 90);
+  assert.ok(Array.isArray(donneesRapport.donnees.revenue));
+
   const session = await fetch(`${origine}/api/v1/auth/session`, {
     headers: { cookie },
   });
