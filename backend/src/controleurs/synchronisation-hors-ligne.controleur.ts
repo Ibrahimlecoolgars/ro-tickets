@@ -1,16 +1,8 @@
 import { createHash } from "node:crypto";
 import type { Request, Response } from "express";
-import { z } from "zod";
+import { validerLotSynchronisation } from "../services/validation-synchronisation-hors-ligne.js";
 import { prisma } from "../configuration/base-donnees.js";
 import { repondreErreur, repondreSucces } from "../vues/reponse-json.js";
-
-const schemaSynchronisation = z.object({
-  operations: z.array(z.object({
-    localOperationId: z.string().uuid(),
-    eventId: z.string().min(1).max(128),
-    payload: z.object({ ticketCodeHash: z.string().regex(/^[a-f0-9]{64}$/) }).strict(),
-  }).strict()).min(1).max(100),
-}).strict();
 
 type Utilisateur = { id: string; role?: string };
 type Session = { user: Utilisateur };
@@ -59,17 +51,13 @@ export async function synchroniserControlesHorsLigne(requete: Request, reponse: 
     return repondreErreur(reponse, "ACCES_EVENEMENT_RETIRE", "Événement non publié ou accès retiré; aucune opération synchronisée.", 409);
   }
 
-  const validation = schemaSynchronisation.safeParse(requete.body);
+  const validation = validerLotSynchronisation(requete.body, device.eventId);
   if (!validation.success) {
     return repondreErreur(reponse, "OPERATIONS_INVALIDES", "Liste d’opérations invalide ou données non autorisées.", 400);
   }
-  if (validation.data.operations.some((operation) => operation.eventId !== device.eventId) ||
-      new Set(validation.data.operations.map((operation) => operation.localOperationId)).size !== validation.data.operations.length) {
-    return repondreErreur(reponse, "OPERATIONS_INVALIDES", "Une opération contient des données non autorisées.", 400);
-  }
 
   const resultats = [];
-  for (const operation of validation.data.operations) {
+  for (const operation of validation.operations) {
     try {
       const resultat = await prisma.$transaction(async (tx) => {
         const existing = await tx.offlineOperation.findUnique({
