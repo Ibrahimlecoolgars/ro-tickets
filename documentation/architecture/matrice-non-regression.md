@@ -51,6 +51,6 @@ Pour chaque domaine, avant de désactiver son équivalent Next.js :
 - [x] Test HTTP de refus sans session.
 - [ ] Tests d'intégration avec sessions réelles : billet valide, déjà utilisé, mauvais événement, commande non payée et concurrence multi-scanners.
 - [x] Route Express de synchronisation hors ligne avec vérification de la clé appareil, de l’affectation événement, du paiement, de l’idempotence et audit.
-- [x] Test HTTP de refus sans session sur la route de synchronisation.
+- [x] Tests HTTP de refus sans session sur les routes de synchronisation, appareils et manifeste.\n- [x] Tests unitaires du validateur : lot nominal, limites 1–100, identifiants dupliqués, événement différent, hash invalide et champs supplémentaires.
 - [ ] Migrer création/révocation des appareils et manifeste.
 - [ ] Tests PostgreSQL de rejeu idempotent, clé réutilisée avec payload différent, billet déjà consommé et concurrence multi-scanners.
