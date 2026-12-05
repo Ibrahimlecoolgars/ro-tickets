@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { controlerBilletQr } from "../controleurs/controle-billets.controleur.js";
+import { controlerBilletParTelephone, controlerBilletQr } from "../controleurs/controle-billets.controleur.js";
 import {
   exigerAuthentification,
   exigerRole,
@@ -14,4 +14,12 @@ routesControleBillets.post(
   exigerAuthentification,
   exigerRole("ORGANIZER", "SCANNER", "ADMIN"),
   controlerBilletQr,
+);
+
+routesControleBillets.post(
+  "/telephone",
+  sessionOptionnelle,
+  exigerAuthentification,
+  exigerRole("ORGANIZER", "SCANNER", "ADMIN"),
+  controlerBilletParTelephone,
 );
