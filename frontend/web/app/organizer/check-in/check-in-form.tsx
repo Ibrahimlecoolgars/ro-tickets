@@ -159,7 +159,7 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
             }
           }
         } catch (cause) {
-          const permanentClientError = cause instanceof ApiFetchError && cause.status >= 400 && cause.status < 500;
+          const permanentClientError = cause instanceof ApiFetchError && cause.status >= 400 && cause.status < 500 && ![408, 425, 429].includes(cause.status);
           const message = cause instanceof Error
             ? cause.message
             : "Connexion interrompue. Le contrôle local reste conservé.";
