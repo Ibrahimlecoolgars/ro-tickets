@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { apiFetch } from "@/lib/api-client";
 
 type EventItem = {
   id: string;
@@ -48,12 +49,10 @@ export default function ReviewPage() {
     setError("");
 
     try {
-      const response = await fetch("/api/admin/events");
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Impossible de charger les événements.");
-      }
+      const data = await apiFetch<{ events: EventItem[]; stats: EventStats }>(
+        "/admin/events",
+        { cache: "no-store" },
+      );
 
       setEvents(data.events);
       setStats(data.stats);
@@ -90,19 +89,11 @@ export default function ReviewPage() {
     setError("");
 
     try {
-      const response = await fetch(`/api/admin/events/${id}/review`, {
+      await apiFetch(`/admin/events/${encodeURIComponent(id)}/review`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, reason }),
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Impossible de traiter cet événement.");
-      }
 
       await loadEvents();
     } catch (err) {
@@ -260,9 +251,8 @@ export default function ReviewPage() {
           </div>
         )}
 
-        <div className="mt-8 rounded-xl border border-amber-300/20 bg-amber-300/10 p-4 text-xs leading-5 text-amber-100">
-          Version de développement : données lues depuis PostgreSQL.
-          Les protections d'accès administrateur restent à implémenter.
+        <div className="mt-8 rounded-xl border border-white/10 bg-white/5 p-4 text-xs leading-5 text-slate-400">
+          Chaque décision est vérifiée côté serveur. Les validations et refus sont journalisés dans l'audit administratif.
         </div>
       </div>
     </main>

@@ -1,0 +1,45 @@
+type ReponseApi<T> = {
+  succes?: boolean;
+  donnees?: T;
+  erreur?: { code?: string; message?: string };
+  error?: string;
+};
+
+const origineApi = (process.env.NEXT_PUBLIC_RO_API_URL || "/api").replace(/\\/+$/, "");
+
+/**
+ * Client HTTP commun du frontend RO TICKETS.
+ * - En développement historique, utilise les routes Next.js /api.
+ * - Lorsque NEXT_PUBLIC_RO_API_URL est configurée, appelle directement l'API MVC.
+ * - Transmet le cookie Better Auth pour conserver la session existante.
+ */
+export async function apiFetch<T>(chemin: string, options: RequestInit = {}): Promise<T> {
+  const cheminNormalise = chemin.startsWith("/") ? chemin : `/${chemin}`;
+  const entetes = new Headers(options.headers);
+
+  if (options.body && !entetes.has("Content-Type")) {
+    entetes.set("Content-Type", "application/json");
+  }
+
+  const reponse = await fetch(`${origineApi}${cheminNormalise}`, {
+    ...options,
+    headers: entetes,
+    credentials: "include",
+  });
+
+  const contenu = (await reponse.json().catch(() => null)) as ReponseApi<T> | null;
+
+  if (!reponse.ok) {
+    throw new Error(
+      contenu?.erreur?.message ||
+        contenu?.error ||
+        `La requête a échoué (HTTP ${reponse.status}).`,
+    );
+  }
+
+  if (contenu?.succes === true && "donnees" in contenu) {
+    return contenu.donnees as T;
+  }
+
+  return contenu as T;
+}
