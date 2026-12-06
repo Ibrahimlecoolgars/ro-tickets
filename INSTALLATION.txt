@@ -1,14 +1,26 @@
-RO TICKETS — Phase 1
+RO TICKETS — Installation actuelle
 
-Fichiers inclus :
-- app/events/[slug]/page.tsx : fiche événement connectée à PostgreSQL via Prisma, affichage des vraies informations et des types de billets.
-- app/not-found.tsx : page 404 dédiée.
+Le dépôt est organisé en trois parties :
+- frontend/web/ : application Next.js (site public, organisateur, administration et routes API historiques en transition).
+- backend/ : API REST Express en architecture MVC.
+- prisma/ : schéma PostgreSQL et migrations partagés.
 
-Installation :
-1. Faire une copie de sauvegarde des deux fichiers existants.
-2. Extraire cette archive à la racine du projet ro-tickets en autorisant le remplacement des deux fichiers correspondants.
-3. Depuis le dossier du projet, exécuter : npx tsc --noEmit
-4. Exécuter : npm run build
-5. Démarrer le serveur et ouvrir la page d'un événement dont le statut est PUBLISHED.
+Frontend Web :
+1. cd frontend/web
+2. cp .env.example .env
+3. npm ci
+4. npx prisma generate --schema ../../prisma/schema.prisma
+5. npx prisma migrate deploy --schema ../../prisma/schema.prisma
+6. npm run dev
 
-Important : cette phase ne contient pas encore le parcours d'achat. Le bouton de prévente reste volontairement désactivé tant que les commandes et les confirmations de paiement ne sont pas implémentées et testées.
+Backend API, dans un second terminal :
+1. cd backend
+2. cp .env.example .env
+3. npm install
+4. npm run prisma:generate
+5. npx prisma migrate deploy --schema ../prisma/schema.prisma
+6. npm run dev
+
+L'API écoute par défaut sur http://localhost:4000/api/v1 ; le frontend Web sur http://localhost:3000.
+
+Ne pas supprimer les routes app/api historiques tant que leur équivalent Express n'a pas été migré et validé par les tests de non-régression.
