@@ -5,7 +5,7 @@ type ReponseApi<T> = {
   error?: string;
 };
 
-const origineApi = (process.env.NEXT_PUBLIC_RO_API_URL || "/api").replace(/\\/+$/, "");
+const origineApi = (process.env.NEXT_PUBLIC_RO_API_URL || "/api").replace(/\/+$/, "");
 
 /**
  * Client HTTP commun du frontend RO TICKETS.
