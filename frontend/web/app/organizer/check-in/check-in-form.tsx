@@ -158,11 +158,20 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
               await enqueueOfflineOperation({ ...operation, lastError: result.message ?? "Erreur temporaire, nouvelle tentative nécessaire.", manualOnly: false });
             }
           }
-        } catch {
+        } catch (cause) {
+          const permanentClientError = cause instanceof ApiFetchError && cause.status >= 400 && cause.status < 500;
+          const message = cause instanceof Error
+            ? cause.message
+            : "Connexion interrompue. Le contrôle local reste conservé.";
           for (const operation of group) {
-            await enqueueOfflineOperation({ ...operation, lastError: "Connexion interrompue. Le contrôle local reste conservé.", manualOnly: false });
+            await enqueueOfflineOperation({
+              ...operation,
+              lastError: message,
+              // Ne pas boucler sur un appareil révoqué, une session expirée ou un accès retiré.
+              manualOnly: permanentClientError,
+            });
           }
-          break;
+          if (!permanentClientError) break;
         }
       }
     } catch {
