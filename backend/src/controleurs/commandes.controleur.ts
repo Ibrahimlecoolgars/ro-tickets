@@ -14,6 +14,7 @@ const creationCommandeSchema = z.object({
   requestId: z.string().uuid(),
   eventId: z.string().trim().min(1).max(128),
   method: z.enum(["WAVE", "CASH"]),
+  ambassadorCode: z.string().trim().toUpperCase().regex(/^RO[A-F0-9]{10}$/).optional(),
   customer: z.object({
     phoneE164: z.string().regex(/^\+[1-9]\d{7,14}$/),
     fullName: z.string().trim().max(120).optional().default(""),
@@ -40,6 +41,7 @@ function empreinteCommande(donnees: z.infer<typeof creationCommandeSchema>): str
       phoneE164: donnees.customer.phoneE164,
       fullName: donnees.customer.fullName,
       email: donnees.customer.email,
+      ambassadorCode: donnees.ambassadorCode ?? null,
       items: [...donnees.items].sort((a, b) => a.ticketTypeId.localeCompare(b.ticketTypeId)),
     }))
     .digest("hex");
@@ -64,6 +66,13 @@ export async function creerCommandePublique(requete: Request, reponse: Response)
   const fingerprint = empreinteCommande(donnees);
   const reference = "RT-" + donnees.requestId;
 
+  const ambassadrice = donnees.ambassadorCode
+    ? await prisma.eventAmbassador.findFirst({
+        where: { eventId: donnees.eventId, referralCode: donnees.ambassadorCode },
+        select: { id: true, status: true },
+      })
+    : null;
+
   const existante = await prisma.order.findUnique({
     where: { reference },
     include: {
@@ -72,6 +81,10 @@ export async function creerCommandePublique(requete: Request, reponse: Response)
       items: { select: { ticketTypeId: true, quantity: true } },
     },
   });
+
+  if (donnees.ambassadorCode && (!ambassadrice || (ambassadrice.status !== "ACTIVE" && existante?.ambassadorId !== ambassadrice.id))) {
+    return repondreErreur(reponse, "CODE_AMBASSADEUR_INACTIF", "Ce code ambassadeur n’est pas actif pour cet événement.", 409);
+  }
 
   if (existante) {
     const lignesExistantes = [...existante.items]
@@ -83,6 +96,7 @@ export async function creerCommandePublique(requete: Request, reponse: Response)
     const identique = existante.requestFingerprint === fingerprint &&
       existante.payment?.provider === donnees.method &&
       existante.customer?.phoneE164 === donnees.customer.phoneE164 &&
+      existante.ambassadorId === (ambassadrice?.id ?? null) &&
       lignesExistantes.length === lignesDemandees.length &&
       lignesExistantes.every((ligne, index) =>
         ligne.ticketTypeId === lignesDemandees[index].ticketTypeId &&
@@ -112,6 +126,13 @@ export async function creerCommandePublique(requete: Request, reponse: Response)
         select: { id: true, currency: true, countryCode: true },
       });
       if (!evenement) throw new Error("EVENEMENT_INDISPONIBLE");
+      if (ambassadrice) {
+        const active = await transaction.eventAmbassador.findFirst({
+          where: { id: ambassadrice.id, eventId: evenement.id, status: "ACTIVE" },
+          select: { id: true },
+        });
+        if (!active) throw new Error("AMBASSADEUR_INACTIF");
+      }
 
       const lignes: Array<{ ticketTypeId: string; quantity: number; unitPrice: number }> = [];
       let sousTotal = 0;
@@ -169,6 +190,7 @@ export async function creerCommandePublique(requete: Request, reponse: Response)
           customerId: client.id,
           reference,
           requestFingerprint: fingerprint,
+          ambassadorId: ambassadrice?.id ?? null,
           status: "PENDING",
           currency: evenement.currency,
           subtotal: sousTotal,
@@ -200,6 +222,9 @@ export async function creerCommandePublique(requete: Request, reponse: Response)
     }, 201);
   } catch (erreur) {
     const code = erreur instanceof Error ? erreur.message : "";
+    if (code === "AMBASSADEUR_INACTIF") {
+      return repondreErreur(reponse, "CODE_AMBASSADEUR_INACTIF", "Ce code ambassadeur vient d’être désactivé. Actualise la page avant de réessayer.", 409);
+    }
     if (["EVENEMENT_INDISPONIBLE", "TARIF_INDISPONIBLE", "STOCK_INSUFFISANT"].includes(code)) {
       return repondreErreur(reponse, "BILLETS_INDISPONIBLES", "L'événement ou les quantités demandées ne sont plus disponibles.", 409);
     }

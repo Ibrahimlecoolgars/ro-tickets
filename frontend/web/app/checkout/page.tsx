@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -47,26 +49,31 @@ function PaymentForm({ event }: { event: CartEvent }) {
       localStorage.setItem(key, requestId);
     }
     try {
-      const response = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          requestId,
-          eventId: event.id,
-          method,
-          customer: { phoneE164, fullName, email },
-          ambassadorCode: event.ambassadorCode ?? undefined,
-          items: event.tickets.map((ticket) => ({ ticketTypeId: ticket.id, quantity: ticket.quantity })),
-        }),
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Impossible de démarrer le paiement.");
+      const commande = await apiFetch<{ reference: string; status: string; expiresAt: string }>(
+        "/commandes",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            requestId,
+            eventId: event.id,
+            method,
+            customer: { phoneE164, fullName, email },
+            ambassadorCode: event.ambassadorCode ?? undefined,
+            items: event.tickets.map((ticket) => ({ ticketTypeId: ticket.id, quantity: ticket.quantity })),
+          }),
+        },
+      );
+
       if (method === "CASH") {
-        if (typeof payload.statusUrl !== "string") throw new Error("La commande espèces n’a pas été créée.");
-        window.location.assign(payload.statusUrl);
+        window.location.assign(`/checkout/status?reference=${encodeURIComponent(commande.reference)}`);
       } else {
-        if (typeof payload.checkoutUrl !== "string") throw new Error("Le lien de paiement n’est pas disponible.");
-        window.location.assign(payload.checkoutUrl);
+        const paiement = await apiFetch<{ checkoutUrl: string }>(
+          `/paiements/wave/${encodeURIComponent(commande.reference)}/initialiser`,
+          { method: "POST" },
+        );
+        if (!paiement.checkoutUrl) throw new Error("Le lien de paiement Wave n’est pas disponible.");
+        window.location.assign(paiement.checkoutUrl);
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Connexion interrompue. Réessaie avec la même sélection.");
