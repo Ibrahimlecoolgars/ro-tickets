@@ -1,3 +1,14 @@
+export class ApiFetchError extends Error {
+  readonly status: number;
+  readonly code?: string;
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = "ApiFetchError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
 type ReponseApi<T> = {
   succes?: boolean;
   donnees?: T;
@@ -30,10 +41,10 @@ export async function apiFetch<T>(chemin: string, options: RequestInit = {}): Pr
   const contenu = (await reponse.json().catch(() => null)) as ReponseApi<T> | null;
 
   if (!reponse.ok) {
-    throw new Error(
-      contenu?.erreur?.message ||
-        contenu?.error ||
-        `La requête a échoué (HTTP ${reponse.status}).`,
+    throw new ApiFetchError(
+      contenu?.erreur?.message || contenu?.error || `La requête a échoué (HTTP ${reponse.status}).`,
+      reponse.status,
+      contenu?.erreur?.code,
     );
   }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { ModernSelect } from "@/components/ui/modern-select";
-import { apiFetch, apiPath } from "@/lib/api-client";
+import { ApiFetchError, apiFetch, apiPath } from "@/lib/api-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   enqueueOfflineOperation,
@@ -300,15 +300,27 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
     setPhoneTickets([]);
     setPhoneSearched(false);
     try {
-      const response = await fetch("/api/organizer/check-in/phone", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eventId, phone: country.dial + normalized.local, action: "LOOKUP" }),
-        cache: "no-store",
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Recherche impossible.");
-      const tickets = Array.isArray(payload.tickets) ? payload.tickets as PhoneTicket[] : [];
+      let tickets: PhoneTicket[];
+      if (process.env.NEXT_PUBLIC_RO_API_URL) {
+        const payload = await apiFetch<{ billets: Array<{ id: string; statut: string; controleLe: string | null; typeBillet: string; reference: string; nomAcheteur: string }> }>(
+          "/organisateur/controle-billets/telephone",
+          { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId, phone: country.dial + normalized.local, action: "LOOKUP" }), cache: "no-store" },
+        );
+        tickets = payload.billets.map((billet) => ({
+          id: billet.id, status: billet.statut, checkedInAt: billet.controleLe,
+          ticketType: billet.typeBillet, reference: billet.reference, customerName: billet.nomAcheteur,
+        }));
+      } else {
+        const response = await fetch("/api/organizer/check-in/phone", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ eventId, phone: country.dial + normalized.local, action: "LOOKUP" }),
+          cache: "no-store",
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "Recherche impossible.");
+        tickets = Array.isArray(payload.tickets) ? payload.tickets as PhoneTicket[] : [];
+      }
       setPhoneTickets(tickets);
       setPhoneSearched(true);
       setPhoneMessage(tickets.length ? `${tickets.length} billet(s) retrouvé(s) pour ce numéro.` : "Aucun billet payé trouvé pour ce numéro et cet événement.");
@@ -324,15 +336,26 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
     setPhoneBusy(true);
     setPhoneMessage("");
     try {
-      const response = await fetch("/api/organizer/check-in/phone", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eventId, phone: country.dial + normalized.local, ticketId: ticket.id, action: "CHECK_IN" }),
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.message || payload.error || "Contrôle impossible.");
-      setPhoneTickets((current) => current.map((item) => item.id === ticket.id ? { ...item, status: "USED", checkedInAt: new Date().toISOString() } : item));
-      setPhoneMessage(payload.message || "Billet contrôlé avec succès.");
+      let message = "Billet contrôlé avec succès.";
+      if (process.env.NEXT_PUBLIC_RO_API_URL) {
+        const payload = await apiFetch<{ valide: boolean; message: string; controleLe: string }>(
+          "/organisateur/controle-billets/telephone",
+          { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId, phone: country.dial + normalized.local, ticketId: ticket.id, action: "CHECK_IN" }) },
+        );
+        message = payload.message || message;
+        setPhoneTickets((current) => current.map((item) => item.id === ticket.id ? { ...item, status: "USED", checkedInAt: payload.controleLe ?? new Date().toISOString() } : item));
+      } else {
+        const response = await fetch("/api/organizer/check-in/phone", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ eventId, phone: country.dial + normalized.local, ticketId: ticket.id, action: "CHECK_IN" }),
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.message || payload.error || "Contrôle impossible.");
+        message = payload.message || message;
+        setPhoneTickets((current) => current.map((item) => item.id === ticket.id ? { ...item, status: "USED", checkedInAt: new Date().toISOString() } : item));
+      }
+      setPhoneMessage(message);
     } catch (cause) {
       setPhoneMessage(cause instanceof Error ? cause.message : "Contrôle impossible.");
       if (cause instanceof Error && cause.message.includes("déjà été contrôlé")) {
@@ -353,13 +376,29 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
         return;
       }
       const codeHash = await hashToken(token.trim());
-      const response = await fetch("/api/organizer/check-in", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eventId, token: token.trim() }),
-      });
-      const result = await response.json();
-      const accepted = response.ok;
+      let result: { code?: string; message?: string; checkedInAt?: string } = {};
+      let accepted = false;
+      if (process.env.NEXT_PUBLIC_RO_API_URL) {
+        try {
+          const payload = await apiFetch<{ valide: boolean; message: string; controleLe: string }>(
+            "/organisateur/controle-billets/qr",
+            { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId, token: token.trim() }) },
+          );
+          result = { message: payload.message, checkedInAt: payload.controleLe };
+          accepted = payload.valide === true;
+        } catch (cause) {
+          if (!(cause instanceof ApiFetchError)) throw cause;
+          result = { code: cause.code, message: cause.message };
+        }
+      } else {
+        const response = await fetch("/api/organizer/check-in", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ eventId, token: token.trim() }),
+        });
+        result = await response.json();
+        accepted = response.ok;
+      }
       if (accepted || result.code === "ALREADY_USED") {
         const device = await getOfflineDevice(eventId);
         if (device) {
