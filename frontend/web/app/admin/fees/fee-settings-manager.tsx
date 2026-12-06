@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
+
 import { useEffect, useState } from "react";
 
 type FeeSetting = {
@@ -21,9 +23,7 @@ export function FeeSettingsManager() {
   async function load() {
     setError("");
     try {
-      const response = await fetch("/api/admin/fees", { cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Chargement impossible.");
+      const data = await apiFetch<{ settings: FeeSetting[] }>("/admin/fees", { cache: "no-store" });
       setSettings(data.settings);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erreur de chargement.");
@@ -45,17 +45,11 @@ export function FeeSettingsManager() {
     setError("");
     setMessage("");
     try {
-      const response = await fetch("/api/admin/fees", {
+      await apiFetch<{ setting: FeeSetting }>("/admin/fees", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          currency,
-          amountPerTicket: Number(amount),
-          active,
-        }),
+        body: JSON.stringify({ currency, amountPerTicket: Number(amount), active }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Enregistrement impossible.");
       setMessage("Paramètres enregistrés. Ils s'appliquent uniquement aux nouvelles ventes payées.");
       await load();
     } catch (err) {

@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
+
 import { useEffect, useState } from "react";
 import { ModernSelect } from "@/components/ui/modern-select";
 
@@ -19,10 +21,11 @@ export function UserRoleManager() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`/api/admin/users${search ? `?q=${encodeURIComponent(search)}` : ""}`, { cache: "no-store" });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Chargement des utilisateurs impossible.");
-      const records = payload.users as UserRecord[];
+      const payload = await apiFetch<{ users: UserRecord[] }>(
+        `/admin/users${search ? `?q=${encodeURIComponent(search)}` : ""}`,
+        { cache: "no-store" },
+      );
+      const records = payload.users;
       setUsers(records);
       setRoles(Object.fromEntries(records.map((user) => [user.id, user.role])));
     } catch (cause) {
@@ -40,13 +43,11 @@ export function UserRoleManager() {
     setError("");
     setNotice("");
     try {
-      const response = await fetch(`/api/admin/users/${encodeURIComponent(user.id)}/role`, {
+      await apiFetch(`/admin/users/${encodeURIComponent(user.id)}/role`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ role }),
       });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Modification du rôle impossible.");
       setNotice(`Le rôle de ${user.email} est maintenant ${role}. La personne devra se reconnecter; elle devra être réassignée à ses événements si elle redevient SCANNER.`);
       await loadUsers(query);
     } catch (cause) {

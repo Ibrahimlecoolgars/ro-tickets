@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-client";
+
 import { useEffect, useState } from "react";
 import { ModernSelect } from "@/components/ui/modern-select";
 
@@ -33,9 +35,7 @@ export function AdminPermissionsManager() {
   const [message, setMessage] = useState("");
 
   async function load() {
-    const response = await fetch("/api/admin/permissions", { cache: "no-store" });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Chargement impossible.");
+    const data = await apiFetch<{ admins: Admin[] }>("/admin/permissions", { cache: "no-store" });
     setAdmins(data.admins);
     if (!userId && data.admins.length) {
       const delegated = data.admins.find((admin: Admin) => !admin.isSuperAdmin);
@@ -52,13 +52,11 @@ export function AdminPermissionsManager() {
     setError("");
     setMessage("");
     try {
-      const response = await fetch("/api/admin/permissions", {
+      await apiFetch("/admin/permissions", {
         method: action === "grant" ? "POST" : "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId: targetId, permission: code }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Opération impossible.");
       setMessage(action === "grant" ? "Permission attribuée." : "Permission révoquée.");
       await load();
     } catch (err) {
