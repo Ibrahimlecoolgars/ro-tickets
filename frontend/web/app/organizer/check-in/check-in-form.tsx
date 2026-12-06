@@ -1,6 +1,7 @@
 "use client";
 
 import { ModernSelect } from "@/components/ui/modern-select";
+import { apiFetch, apiPath } from "@/lib/api-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   enqueueOfflineOperation,
@@ -104,10 +105,12 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
 
   const refreshDevices = useCallback(async () => {
     if (!navigator.onLine) return;
-    const response = await fetch("/api/organizer/offline/devices", { cache: "no-store" });
-    if (!response.ok) return;
-    const payload = await response.json();
-    if (Array.isArray(payload.devices)) setDevices(payload.devices as DeviceListItem[]);
+    try {
+      const payload = await apiFetch<{ devices: DeviceListItem[] }>(apiPath(
+        "/organizer/offline/devices", "/organisateur/hors-ligne/devices",
+      ), { cache: "no-store" });
+      if (Array.isArray(payload.devices)) setDevices(payload.devices);
+    } catch { /* La liste sera rechargée à la prochaine reconnexion. */ }
   }, []);
 
   const syncOfflineQueue = useCallback(async (manual = false) => {
@@ -127,21 +130,19 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
           continue;
         }
         try {
-          const response = await fetch("/api/organizer/offline/sync", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "x-ro-device-key": device.deviceKey },
-            body: JSON.stringify({ operations: group.map((operation) => ({
-              localOperationId: operation.localOperationId,
-              eventId: operation.eventId,
-              payload: { ticketCodeHash: operation.payload.ticketCodeHash },
-            })) }),
-          });
-          const payload = await response.json().catch(() => ({}));
-          if (!response.ok || !Array.isArray(payload.results)) {
-            const message = typeof payload.error === "string" ? payload.error : "Synchronisation refusée par le serveur.";
-            for (const operation of group) await enqueueOfflineOperation({ ...operation, lastError: message, manualOnly: true });
-            continue;
-          }
+          const payload = await apiFetch<{ results: Array<{ localOperationId: string; status: string; message?: string }> }>(
+            apiPath("/organizer/offline/sync", "/organisateur/hors-ligne/sync"),
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "x-ro-device-key": device.deviceKey },
+              body: JSON.stringify({ operations: group.map((operation) => ({
+                localOperationId: operation.localOperationId,
+                eventId: operation.eventId,
+                payload: { ticketCodeHash: operation.payload.ticketCodeHash },
+              })) }),
+            },
+          );
+          if (!Array.isArray(payload.results)) throw new Error("Synchronisation refusée par le serveur.");
           for (const result of payload.results as Array<{ localOperationId: string; status: string; message?: string }>) {
             const operation = group.find((item) => item.localOperationId === result.localOperationId);
             if (!operation) continue;
@@ -196,13 +197,10 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
       let device: OfflineDeviceCredential | null = await getOfflineDevice(eventId);
       if (!device) {
         const label = `Appareil de contrôle · ${new Date().toLocaleDateString("fr-FR")}`;
-        const response = await fetch("/api/organizer/offline/devices", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ eventId, label }),
-        });
-        const payload = await response.json();
-        if (!response.ok) throw new Error(payload.error || "Impossible d’autoriser cet appareil.");
+        const payload = await apiFetch<{ device: { id: string; eventId: string; label: string; createdAt: string }; deviceKey: string }>(
+          apiPath("/organizer/offline/devices", "/organisateur/hors-ligne/devices"),
+          { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId, label }) },
+        );
         device = {
           deviceId: payload.device.id,
           eventId: payload.device.eventId,
@@ -221,12 +219,10 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
       const cursors = new Set<string>();
       do {
         const query = new URLSearchParams({ eventId, ...(cursor ? { cursor } : {}) });
-        const response = await fetch(`/api/organizer/offline/manifest?${query}`, {
-          headers: { "x-ro-device-key": device.deviceKey },
-          cache: "no-store",
-        });
-        const page = await response.json();
-        if (!response.ok) throw new Error(page.error || "Téléchargement du manifeste impossible.");
+        const page = await apiFetch<{ generatedAt: string; expiresAt: string; eventTitle?: string; tickets: string[]; nextCursor: string | null }>(
+          `${apiPath("/organizer/offline/manifest", "/organisateur/hors-ligne/manifest")}?${query}`,
+          { headers: { "x-ro-device-key": device.deviceKey }, cache: "no-store" },
+        );
         if (!generatedAt) { generatedAt = page.generatedAt; expiresAt = page.expiresAt; eventTitle = page.eventTitle || eventTitle; }
         if (!Array.isArray(page.tickets) || page.tickets.some((hash: unknown) => typeof hash !== "string" || !/^[a-f0-9]{64}$/.test(hash))) {
           throw new Error("Le manifeste reçu est invalide.");
@@ -257,9 +253,10 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(`/api/organizer/offline/devices/${encodeURIComponent(device.id)}`, { method: "DELETE" });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || "Révocation impossible.");
+      await apiFetch(apiPath(
+        `/organizer/offline/devices/${encodeURIComponent(device.id)}`,
+        `/organisateur/hors-ligne/devices/${encodeURIComponent(device.id)}`,
+      ), { method: "DELETE" });
       await removeOfflineDevice(device.eventId ?? "", device.id);
       await refreshDevices();
     } catch (cause) {

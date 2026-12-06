@@ -43,3 +43,8 @@ export async function apiFetch<T>(chemin: string, options: RequestInit = {}): Pr
 
   return contenu as T;
 }
+
+/** Choisit la route historique Next.js ou la route REST MVC selon la configuration API. */
+export function apiPath(routeHistorique: string, routeMvc: string): string {
+  return process.env.NEXT_PUBLIC_RO_API_URL ? routeMvc : routeHistorique;
+}
