@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { apiFetch, apiPath } from "@/lib/api-client";
 
 type PendingOrder = {
   id: string;
@@ -27,13 +28,16 @@ export function PendingCashOrders({ orders: initialOrders }: { orders: PendingOr
     setBusyId(order.id);
     setError("");
     try {
-      const response = await fetch("/api/organizer/cash-sales/confirm", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId: order.id, cashReceived: true }),
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Confirmation impossible.");
+      await apiFetch<{ reference: string; ticketCount?: number; alreadyPaid?: boolean }>(
+        apiPath(
+          "/organizer/cash-sales/confirm",
+          `/organisateur/commandes-especes/${encodeURIComponent(order.id)}/confirmer`,
+        ),
+        {
+          method: "POST",
+          body: JSON.stringify({ cashReceived: true }),
+        },
+      );
       setOrders((current) => current.filter((item) => item.id !== order.id));
       window.location.assign(`/checkout/status?reference=${encodeURIComponent(order.reference)}`);
     } catch (cause) {
