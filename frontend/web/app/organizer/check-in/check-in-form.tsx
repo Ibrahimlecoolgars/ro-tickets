@@ -388,7 +388,10 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
           accepted = payload.valide === true;
         } catch (cause) {
           if (!(cause instanceof ApiFetchError)) throw cause;
-          result = { code: cause.code, message: cause.message };
+          result = {
+            code: cause.code === "BILLET_DEJA_UTILISE" ? "ALREADY_USED" : cause.code,
+            message: cause.message,
+          };
         }
       } else {
         const response = await fetch("/api/organizer/check-in", {
