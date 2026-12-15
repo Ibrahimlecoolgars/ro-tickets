@@ -49,7 +49,7 @@ function PaymentForm({ event }: { event: CartEvent }) {
       localStorage.setItem(key, requestId);
     }
     try {
-      const commande = await apiFetch<{ reference: string; status: string; expiresAt: string }>(
+      const commande = await apiFetch<{ reference: string; accessToken: string; status: string; expiresAt: string }>(
         "/commandes",
         {
           method: "POST",
@@ -66,7 +66,7 @@ function PaymentForm({ event }: { event: CartEvent }) {
       );
 
       if (method === "CASH") {
-        window.location.assign(`/checkout/status?reference=${encodeURIComponent(commande.reference)}`);
+        window.location.assign(`/checkout/status?reference=${encodeURIComponent(commande.reference)}&token=${encodeURIComponent(commande.accessToken)}`);
       } else {
         const paiement = await apiFetch<{ checkoutUrl: string }>(
           `/paiements/wave/${encodeURIComponent(commande.reference)}/initialiser`,
