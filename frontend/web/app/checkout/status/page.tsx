@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { createTicketCode } from "@/lib/ticket-code";
 import { CopyReferenceButton } from "./copy-reference-button";
+import { PaymentSuccessPopup } from "./payment-success-popup";
 
 export const dynamic = "force-dynamic";
 
