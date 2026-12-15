@@ -2,23 +2,25 @@
 
 ## Décision produit
 
-Le parcours de paiement doit être direct, sans écran intermédiaire inutile :
+**Wave est l'unique moyen de paiement mobile retenu pour le lancement.** Orange Money est mis de côté et ne fait pas partie du périmètre actuel. Le paiement en espèces au guichet reste un mode distinct si l'organisateur l'active.
+
+Le parcours Wave est direct :
 
 1. Le client choisit un événement et un tarif.
-2. Il saisit le numéro de téléphone associé à l'achat.
-3. Il choisit un fournisseur de paiement activé.
-4. Il appuie sur « Payer ».
-5. RO TICKETS crée une commande en attente et une session chez le fournisseur.
-6. Le navigateur ouvre directement l'URL de paiement fournie par le fournisseur. Pour Wave, utiliser le `wave_launch_url` retourné par Checkout.
-7. Le fournisseur traite le paiement et notifie le backend.
-8. Le backend vérifie la signature, la référence, le montant, la devise et l'état de la commande avant de marquer le paiement comme réussi et d'émettre les billets.
-9. À son retour, le client voit une célébration de confirmation puis accède à son billet.
+2. Il saisit son numéro de téléphone.
+3. Il choisit Wave et appuie sur « Payer ».
+4. RO TICKETS crée une commande en attente et une session Wave.
+5. Le navigateur ouvre directement l'URL de paiement Wave fournie par Checkout (`wave_launch_url`).
+6. Le client confirme le paiement dans Wave.
+7. Wave notifie le backend.
+8. Le backend vérifie la signature, la référence, le montant, la devise et l'état de la commande avant de confirmer le paiement et d'émettre les billets.
+9. Au retour du client, RO TICKETS affiche le popup de réussite et donne accès au billet.
 
 ## Règle de vérité
 
 Le retour navigateur, un paramètre `result=success`, une capture d'écran ou un clic du client ne constituent jamais une preuve de paiement. Seule la confirmation vérifiée côté serveur déclenche l'émission des billets et le popup « C'est validé ! ».
 
-Si le client revient avant la notification du fournisseur, la page affiche « Vérification de votre paiement en cours… » et actualise l'état depuis le serveur. Si le fournisseur confirme un échec, aucun billet n'est émis.
+Si le client revient avant la notification Wave, la page affiche « Vérification de votre paiement en cours… » et actualise l'état depuis le serveur. Si Wave confirme un échec, aucun billet n'est émis.
 
 ## Expérience de confirmation
 
@@ -28,25 +30,23 @@ Si le client revient avant la notification du fournisseur, la page affiche « V�
 - Animation respectueuse de `prefers-reduced-motion`.
 - Aucun son forcé ; toute lecture audio éventuelle devra être activée explicitement par le client.
 
-## Fournisseurs
+## Périmètre fournisseur
 
-### Wave
+### Wave — actif pour le lancement
 
 Le backend Express possède déjà une initialisation de session Wave, une redirection vers l'URL de lancement et un webhook signé qui vérifie montant, devise et référence avant l'émission des billets. Le frontend checkout ouvre directement l'URL retournée.
 
-### Orange Money
+### Orange Money — hors périmètre
 
-L'option doit être activée uniquement après intégration du produit marchand Orange Money retenu, réception des identifiants marchands et validation des callbacks en environnement de test. Ne pas simuler une URL de lancement ni afficher Orange Money comme moyen de paiement opérationnel avant ces prérequis.
-
-Le portail développeur Orange Sonatel demande une entreprise légalement enregistrée et des pièces administratives, notamment RCCM et NINEA, pour le passage en production. Les contrats et identifiants du marchand sont requis avant d'activer les paiements réels.
+Aucun développement, écran, adaptateur actif ni test Orange Money n'est requis pour cette phase. La décision pourra être réexaminée ultérieurement, sans bloquer le lancement Wave.
 
 ## État de cette livraison
 
+- [x] Wave retenu comme unique paiement mobile du lancement.
 - [x] Clarification du parcours direct Wave.
-- [x] Popup client affiché uniquement sur la page rendue après confirmation serveur du paiement.
+- [x] Popup client affiché uniquement après confirmation serveur.
 - [x] Montant et référence affichés dans le popup.
 - [x] Animation avec prise en compte de la réduction des animations.
 - [x] Texte de checkout précisant l'ouverture directe de Wave.
 - [ ] Tests automatisés du popup et du parcours complet de retour après webhook.
-- [ ] Intégration Orange Money et tests sandbox avec les identifiants marchands.
-- [ ] Vérification end-to-end sur iOS et Android, y compris le retour de l'application de paiement vers le navigateur.
+- [ ] Vérification end-to-end sur iOS et Android, y compris le retour de Wave vers le navigateur.
