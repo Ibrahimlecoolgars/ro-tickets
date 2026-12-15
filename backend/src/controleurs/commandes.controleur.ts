@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "../configuration/base-donnees.js";
 import { environnement } from "../configuration/environnement.js";
 import { repondreErreur, repondreSucces } from "../vues/reponse-json.js";
+import { creerJetonAccesBillets, hasherJetonAccesBillets } from "../services/securite/jeton-acces-billets.js";
 
 const ligneSchema = z.object({
   ticketTypeId: z.string().trim().min(1).max(128),
@@ -107,8 +108,17 @@ export async function creerCommandePublique(requete: Request, reponse: Response)
       return repondreErreur(reponse, "IDEMPOTENCY_CONFLICT", "Cette référence de commande est déjà utilisée avec un autre panier ou d'autres coordonnées.", 409);
     }
 
+    // Backfill les commandes créées avant l'ajout du jeton, sans changer le jeton
+    // déterministe déjà remis lors d'une précédente reprise idempotente.
+    const accessToken = creerJetonAccesBillets(existante.reference, environnement.BETTER_AUTH_SECRET);
+    await prisma.order.update({
+      where: { id: existante.id },
+      data: { ticketAccessTokenHash: hasherJetonAccesBillets(accessToken) },
+    });
+
     return repondreSucces(reponse, {
       reference: existante.reference,
+      accessToken,
       status: existante.status,
       paymentStatus: existante.payment?.status ?? null,
       expiresAt: existante.expiresAt,
@@ -189,6 +199,7 @@ export async function creerCommandePublique(requete: Request, reponse: Response)
         data: {
           customerId: client.id,
           reference,
+          ticketAccessTokenHash: createHash("sha256").update(creerJetonAccesBillets(reference, environnement.BETTER_AUTH_SECRET), "utf8").digest("hex"),
           requestFingerprint: fingerprint,
           ambassadorId: ambassadrice?.id ?? null,
           status: "PENDING",
@@ -213,6 +224,7 @@ export async function creerCommandePublique(requete: Request, reponse: Response)
 
     return repondreSucces(reponse, {
       reference: commande.reference,
+      accessToken: jetonAccesBillets(commande.reference),
       status: commande.status,
       total: commande.total,
       currency: commande.currency,
