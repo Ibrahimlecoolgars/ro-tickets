@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { createHash, timingSafeEqual } from "node:crypto";
 import QRCode from "qrcode";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -19,15 +20,16 @@ function money(amount: number, currency: string) {
 export default async function CheckoutStatusPage({
   searchParams,
 }: {
-  searchParams: Promise<{ reference?: string }>;
+  searchParams: Promise<{ reference?: string; token?: string }>;
 }) {
-  const { reference } = await searchParams;
+  const { reference, token } = await searchParams;
   if (!reference || !/^RT-[0-9a-f-]{36}$/i.test(reference)) notFound();
 
   const order = await prisma.order.findUnique({
     where: { reference },
     select: {
       reference: true,
+      ticketAccessTokenHash: true,
       status: true,
       total: true,
       currency: true,
@@ -36,7 +38,10 @@ export default async function CheckoutStatusPage({
       tickets: { select: { id: true, ticketType: { select: { name: true } } } },
     },
   });
-  if (!order) notFound();
+  if (!order || !token || !order.ticketAccessTokenHash) notFound();
+  const tokenHash = createHash("sha256").update(token, "utf8").digest();
+  const storedHash = Buffer.from(order.ticketAccessTokenHash, "hex");
+  if (storedHash.length !== tokenHash.length || !timingSafeEqual(storedHash, tokenHash)) notFound();
 
   const expired = order.status === "PENDING" && (!order.expiresAt || order.expiresAt <= new Date());
   const secret = process.env.TICKET_SIGNING_SECRET;
