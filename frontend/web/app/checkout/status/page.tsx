@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { createTicketCode } from "@/lib/ticket-code";
 import { CopyReferenceButton } from "./copy-reference-button";
 import { PaymentSuccessPopup } from "./payment-success-popup";
+import { PrintTicketsButton } from "./print-tickets-button";
 
 export const dynamic = "force-dynamic";
 
@@ -55,17 +56,17 @@ export default async function CheckoutStatusPage({
   const isCash = order.payment?.provider === "CASH";
 
   return (
-    <main className="relative min-h-screen overflow-x-hidden bg-[#080914] px-4 py-5 text-white sm:px-6 sm:py-6">
+    <main className="relative min-h-screen overflow-x-hidden bg-[#080914] px-4 py-5 text-white print:bg-white print:text-slate-900 sm:px-6 sm:py-6">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-96 bg-[radial-gradient(ellipse_at_top,rgba(109,66,232,.18),transparent_68%)]" />
       <div className="relative mx-auto flex min-h-[calc(100svh-2.5rem)] max-w-6xl flex-col">
-        <header className="flex items-center justify-between">
+        <header className="flex items-center justify-between print:hidden">
           <Link href="/" className="text-lg font-black tracking-tight">RO TICKETS<span className="text-orange-400">.</span></Link>
           <Link href="/" className="text-sm font-semibold text-white/55 transition hover:text-white">Retour aux événements</Link>
         </header>
 
         {order.status === "PAID" ? (
           <section className="my-auto py-12">
-            <div className="rounded-[2rem] border border-emerald-300/20 bg-[#111326] p-6 shadow-2xl shadow-black/20 sm:p-10">
+            <div className="rounded-[2rem] border border-emerald-300/20 bg-[#111326] p-6 shadow-2xl shadow-black/20 print:border-0 print:bg-white print:p-0 print:shadow-none sm:p-10">
               <p className="text-xs font-black uppercase tracking-[.22em] text-emerald-300">Paiement confirmé</p>
               <h1 className="mt-3 text-3xl font-black sm:text-5xl">Tes billets sont prêts.</h1>
               <p className="mt-4 text-sm text-white/55">Commande {order.reference} · {money(order.total, order.currency)}</p>
@@ -78,7 +79,8 @@ export default async function CheckoutStatusPage({
                   </article>
                 ))}
               </div>
-              <p className="mt-6 text-sm leading-6 text-white/55">Garde cette page ou imprime-la. Chaque code ne peut être contrôlé qu’une seule fois.</p>
+              <p className="mt-6 text-sm leading-6 text-white/55 print:hidden">Garde cette page ou imprime-la. Chaque code ne peut être contrôlé qu’une seule fois.</p>
+              <PrintTicketsButton />
             </div>
           </section>
         ) : expired || order.status === "FAILED" ? (
@@ -135,7 +137,7 @@ export default async function CheckoutStatusPage({
           </section>
         )}
 
-        <footer className="mt-auto pt-8 text-center text-xs text-white/30">© {new Date().getFullYear()} RO TICKETS · La billetterie qui rassemble.</footer>
+        <footer className="mt-auto pt-8 text-center text-xs text-white/30 print:hidden">© {new Date().getFullYear()} RO TICKETS · La billetterie qui rassemble.</footer>
       </div>
       {order.status === "PENDING" && !expired && <meta httpEquiv="refresh" content="15" />}
     </main>
