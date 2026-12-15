@@ -111,9 +111,17 @@ export async function creerCommandePublique(requete: Request, reponse: Response)
       return repondreErreur(reponse, "IDEMPOTENCY_CONFLICT", "Cette référence de commande est déjà utilisée avec un autre panier ou d'autres coordonnées.", 409);
     }
 
+    // Backfill les commandes créées avant l'ajout du jeton, sans changer le jeton
+    // déterministe déjà remis lors d'une précédente reprise idempotente.
+    const accessToken = jetonAccesBillets(existante.reference);
+    await prisma.order.update({
+      where: { id: existante.id },
+      data: { ticketAccessTokenHash: createHash("sha256").update(accessToken, "utf8").digest("hex") },
+    });
+
     return repondreSucces(reponse, {
       reference: existante.reference,
-      accessToken: jetonAccesBillets(existante.reference),
+      accessToken,
       status: existante.status,
       paymentStatus: existante.payment?.status ?? null,
       expiresAt: existante.expiresAt,
