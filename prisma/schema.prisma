@@ -343,6 +343,7 @@ model Order {
   customerId String?
   customer   Customer?   @relation(fields: [customerId], references: [id])
   reference  String      @unique
+  ticketAccessTokenHash String? @unique @db.Char(64)
   requestFingerprint String? @db.Char(64)
   ambassadorId String?
   ambassador EventAmbassador? @relation(fields: [ambassadorId], references: [id], onDelete: SetNull)
