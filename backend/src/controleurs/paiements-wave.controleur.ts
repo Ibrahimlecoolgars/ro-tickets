@@ -12,6 +12,12 @@ import {
 } from "../services/ledger-financier-wave.service.js";
 
 
+function jetonAccesBillets(reference: string): string {
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (!secret || secret.length < 32) throw new Error("BETTER_AUTH_SECRET_INVALIDE");
+  return createHmac("sha256", secret).update("ro-tickets:ticket-access:" + reference).digest("base64url");
+}
+
 function creerCodeBillet(ticketId: string, secret: string): string {
   return createHmac("sha256", secret).update("ro-tickets:" + ticketId).digest("base64url");
 }
@@ -326,7 +332,7 @@ export async function initialiserPaiementWave(requete: Request, reponse: Respons
       return repondreErreur(reponse, "INITIALISATION_EN_COURS", "La création du paiement est en cours. Réessaie dans quelques instants.", 503);
     }
 
-    const retourBase = baseUrl.origin + "/checkout/status?reference=" + encodeURIComponent(claim.reference);
+    const retourBase = baseUrl.origin + "/checkout/status?reference=" + encodeURIComponent(claim.reference) + "&token=" + encodeURIComponent(jetonAccesBillets(claim.reference));
     const session = await fournisseurWave.creerSession({
       reference: claim.reference,
       idempotencyKey: "order-payment:" + claim.paymentId,
