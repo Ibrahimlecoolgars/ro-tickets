@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { prisma } from "../configuration/base-donnees.js";
@@ -32,6 +32,10 @@ type LigneVerrouillee = {
   salesStart: Date | null;
   salesEnd: Date | null;
 };
+
+function jetonAccesBillets(reference: string): string {
+  return createHmac("sha256", environnement.BETTER_AUTH_SECRET).update("ro-tickets:ticket-access:" + reference).digest("base64url");
+}
 
 function empreinteCommande(donnees: z.infer<typeof creationCommandeSchema>): string {
   return createHmac("sha256", environnement.BETTER_AUTH_SECRET)
@@ -109,6 +113,7 @@ export async function creerCommandePublique(requete: Request, reponse: Response)
 
     return repondreSucces(reponse, {
       reference: existante.reference,
+      accessToken: jetonAccesBillets(existante.reference),
       status: existante.status,
       paymentStatus: existante.payment?.status ?? null,
       expiresAt: existante.expiresAt,
@@ -189,6 +194,7 @@ export async function creerCommandePublique(requete: Request, reponse: Response)
         data: {
           customerId: client.id,
           reference,
+          ticketAccessTokenHash: createHash("sha256").update(jetonAccesBillets(reference), "utf8").digest("hex"),
           requestFingerprint: fingerprint,
           ambassadorId: ambassadrice?.id ?? null,
           status: "PENDING",
@@ -213,6 +219,7 @@ export async function creerCommandePublique(requete: Request, reponse: Response)
 
     return repondreSucces(reponse, {
       reference: commande.reference,
+      accessToken: jetonAccesBillets(commande.reference),
       status: commande.status,
       total: commande.total,
       currency: commande.currency,
