@@ -23,11 +23,11 @@ Cette décision ne modifie ni les moyens de paiement ni les frais de plateforme.
 
 La référence de commande ne doit pas être utilisée comme seul secret d’accès aux QR codes.
 
-Le parcours cible doit utiliser un jeton de récupération aléatoire, à forte entropie, distinct de la référence :
+Le parcours cible doit utiliser un jeton de récupération opaque, dérivé par HMAC avec un secret serveur et distinct de la référence :
 - seul le hash du jeton est conservé en base ;
 - le jeton brut est remis au client dans l’URL privée de confirmation après création de la commande ;
 - les routes de lecture des billets vérifient le jeton et l’état payé de la commande ;
-- le jeton n’est jamais inclus dans les QR codes des billets, les journaux applicatifs ou les notifications ;
+- le jeton n’est jamais inclus dans les QR codes des billets ou les notifications ; les URL contenant le jeton doivent être exclues des journaux applicatifs et protégées par une politique Referrer-Policy stricte ;
 - les réponses publiques ne divulguent pas les billets si le jeton est absent ou invalide.
 
 Comme aucun canal de vérification n’est payé, la récupération sur un autre appareil après perte du lien ne peut pas être automatique. Le support organisateur/admin devra appliquer une procédure manuelle de vérification avant toute réémission ou assistance. Ne jamais utiliser le seul numéro de téléphone non vérifié comme preuve de propriété.
@@ -54,7 +54,7 @@ La branche auditée dispose déjà d’une page de statut qui affiche les QR cod
 
 Travaux requis :
 1. Ajouter un champ de hash de jeton de livraison sur Order et une migration additive.
-2. Générer un jeton cryptographiquement aléatoire côté serveur et ne conserver que son hash.
+2. Dériver un jeton opaque avec un secret serveur fort, puis ne conserver que son hash en base ; le même jeton peut être reproduit lors d'une reprise idempotente.
 3. Remettre le jeton brut au client dans l’URL de suivi ; préserver le même jeton lors d’une reprise idempotente, sans permettre de le reconstruire depuis la base.
 4. Protéger toutes les lectures publiques de billets par ce jeton et par le statut PAID.
 5. Retirer la référence seule comme moyen d’accès aux QR codes.
