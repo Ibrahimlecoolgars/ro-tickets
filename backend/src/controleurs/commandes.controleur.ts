@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "../configuration/base-donnees.js";
 import { environnement } from "../configuration/environnement.js";
 import { repondreErreur, repondreSucces } from "../vues/reponse-json.js";
+import { creerJetonAccesBillets, hasherJetonAccesBillets } from "../services/securite/jeton-acces-billets.js";
 
 const ligneSchema = z.object({
   ticketTypeId: z.string().trim().min(1).max(128),
@@ -32,10 +33,6 @@ type LigneVerrouillee = {
   salesStart: Date | null;
   salesEnd: Date | null;
 };
-
-function jetonAccesBillets(reference: string): string {
-  return createHmac("sha256", environnement.BETTER_AUTH_SECRET).update("ro-tickets:ticket-access:" + reference).digest("base64url");
-}
 
 function empreinteCommande(donnees: z.infer<typeof creationCommandeSchema>): string {
   return createHmac("sha256", environnement.BETTER_AUTH_SECRET)
@@ -113,10 +110,10 @@ export async function creerCommandePublique(requete: Request, reponse: Response)
 
     // Backfill les commandes créées avant l'ajout du jeton, sans changer le jeton
     // déterministe déjà remis lors d'une précédente reprise idempotente.
-    const accessToken = jetonAccesBillets(existante.reference);
+    const accessToken = creerJetonAccesBillets(existante.reference, environnement.BETTER_AUTH_SECRET);
     await prisma.order.update({
       where: { id: existante.id },
-      data: { ticketAccessTokenHash: createHash("sha256").update(accessToken, "utf8").digest("hex") },
+      data: { ticketAccessTokenHash: hasherJetonAccesBillets(accessToken) },
     });
 
     return repondreSucces(reponse, {
@@ -202,7 +199,7 @@ export async function creerCommandePublique(requete: Request, reponse: Response)
         data: {
           customerId: client.id,
           reference,
-          ticketAccessTokenHash: createHash("sha256").update(jetonAccesBillets(reference), "utf8").digest("hex"),
+          ticketAccessTokenHash: createHash("sha256").update(creerJetonAccesBillets(reference, environnement.BETTER_AUTH_SECRET), "utf8").digest("hex"),
           requestFingerprint: fingerprint,
           ambassadorId: ambassadrice?.id ?? null,
           status: "PENDING",
