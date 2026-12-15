@@ -58,7 +58,7 @@ Travaux requis :
 3. Remettre le jeton brut au client dans l’URL de suivi ; préserver le même jeton lors d’une reprise idempotente, sans permettre de le reconstruire depuis la base.
 4. Protéger toutes les lectures publiques de billets par ce jeton et par le statut PAID.
 5. Retirer la référence seule comme moyen d’accès aux QR codes.
-6. Ajouter impression et téléchargement des billets (PDF ou document imprimable), sans envoyer de message.
+6. Ajouter une action d'impression / « enregistrer en PDF » depuis la page de billets, sans envoyer de message.
 7. Ajouter des tests : jeton invalide, absence de jeton, commande non payée, commande payée, reprise idempotente, absence de fuite du jeton dans les logs.
 8. Désactiver le déclenchement de l’outbox de notification dans le flux de paiement tant que le modèle FREE est actif.
 
