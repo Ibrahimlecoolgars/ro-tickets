@@ -86,3 +86,18 @@ Le statut de remise du bracelet doit être distinct du statut du billet (VALID/U
 - Chaque remise et chaque mouvement de stock sont auditables.
 - Les permissions des partenaires sont strictement limitées à leur point.
 - Aucun service SMS/WhatsApp payant n'est nécessaire pour choisir un point ou confirmer une remise.
+
+## Identifiant imprimé sur le bracelet
+
+Chaque bracelet remis doit porter l'identifiant unique du billet auquel il est associé. Cette règle s'applique aux remises chez un partenaire comme aux remises à l'entrée.
+
+- L'identifiant imprimé doit être exactement celui du billet, sans être tronqué ni réutilisé.
+- Le bracelet comporte l'identifiant en clair, lisible par un agent, ainsi qu'un QR code ou code-barres permettant de retrouver le billet dans RO TICKETS.
+- Le QR code du bracelet doit être un identifiant de contrôle opaque ou un pointeur sécurisé ; il ne doit pas exposer le jeton privé de récupération du billet ni permettre de révéler les données personnelles du participant.
+- À la remise, l'application associe atomiquement le billet et l'identifiant du bracelet, puis enregistre le point, l'opérateur et l'heure.
+- Le système refuse toute tentative d'associer un second bracelet au même billet ou de réassocier un identifiant de bracelet déjà attribué.
+- Le contrôle à l'entrée compare le billet présenté avec l'identifiant imprimé/scanné sur le bracelet et signale toute discordance.
+- Si l'impression est illisible, endommagée ou si le bracelet doit être remplacé, seul un responsable habilité peut effectuer un remplacement tracé : ancien identifiant invalidé, nouveau identifiant lié au même billet, motif et opérateur enregistrés.
+- L'identifiant imprimé ne remplace jamais la validation serveur du billet : une copie visuelle ou un bracelet contrefait ne doit pas suffire à autoriser l'accès.
+
+Le modèle de données devra donc conserver un identifiant de bracelet unique et son lien avec le billet dans l'enregistrement de remise (ou une entité Bracelet dédiée si nécessaire). Les contraintes d'unicité doivent être garanties en base de données, pas seulement dans l'interface.
