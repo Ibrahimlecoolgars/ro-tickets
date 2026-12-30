@@ -117,11 +117,24 @@ test("confirme une commande espèces, émet les billets une seule fois et débit
     assert.equal(typeMisAJour?.sold, 2);
     assert.ok(walletMisAJour);
 
+    // L'encaissement doit produire exactement une écriture de commission plateforme.
+    const ecrituresCommission = await prisma.platformLedgerEntry.findMany({
+      where: { orderId: commandeId, type: "CHARGE" },
+      select: { idempotencyKey: true },
+    });
+    assert.equal(ecrituresCommission.length, 1);
+    assert.equal(ecrituresCommission[0].idempotencyKey, "platform-fee:charge:" + commandeId);
+
     const replay = await confirmer();
     assert.equal(replay.status, 200, await replay.clone().text());
     assert.equal((await replay.json()).donnees.alreadyPaid, true);
     assert.equal(await prisma.ticket.count({ where: { orderId: commandeId } }), 2);
     assert.equal((await prisma.ticketType.findUnique({ where: { id: ticketTypeId } }))?.sold, 2);
+    assert.equal(
+      await prisma.platformLedgerEntry.count({ where: { orderId: commandeId, type: "CHARGE" } }),
+      1,
+      "Le rejeu de l'encaissement ne doit pas dupliquer la commission plateforme",
+    );
   } finally {
     if (commandeId) {
       await prisma.auditLog.deleteMany({ where: { entityId: commandeId } });
