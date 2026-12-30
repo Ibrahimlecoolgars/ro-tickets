@@ -139,6 +139,7 @@ export default async function CheckoutStatusPage({
 
         <footer className="mt-auto pt-8 text-center text-xs text-white/30 print:hidden">© {new Date().getFullYear()} RO TICKETS · La billetterie qui rassemble.</footer>
       </div>
+      {order.status === "PAID" && <PaymentSuccessPopup amountLabel={money(order.total, order.currency)} reference={order.reference} />}
       {order.status === "PENDING" && !expired && <meta httpEquiv="refresh" content="15" />}
     </main>
   );
