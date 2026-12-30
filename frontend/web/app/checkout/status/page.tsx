@@ -7,6 +7,7 @@ import { createTicketCode } from "@/lib/ticket-code";
 import { CopyReferenceButton } from "./copy-reference-button";
 import { PaymentSuccessPopup } from "./payment-success-popup";
 import { PrintTicketsButton } from "./print-tickets-button";
+import { ClearCheckoutRequest } from "./clear-checkout-request";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,7 @@ export default async function CheckoutStatusPage({
       expiresAt: true,
       payment: { select: { provider: true } },
       tickets: { select: { id: true, ticketType: { select: { name: true } } } },
+      items: { select: { ticketType: { select: { event: { select: { slug: true } } } } } },
     },
   });
   if (!order || !token || !order.ticketAccessTokenHash) notFound();
@@ -140,6 +142,9 @@ export default async function CheckoutStatusPage({
         <footer className="mt-auto pt-8 text-center text-xs text-white/30 print:hidden">© {new Date().getFullYear()} RO TICKETS · La billetterie qui rassemble.</footer>
       </div>
       {order.status === "PAID" && <PaymentSuccessPopup amountLabel={money(order.total, order.currency)} reference={order.reference} />}
+      {(order.status === "PAID" || order.status === "FAILED" || expired) && (
+        <ClearCheckoutRequest eventSlug={order.items[0]?.ticketType.event.slug ?? null} />
+      )}
       {order.status === "PENDING" && !expired && <meta httpEquiv="refresh" content="15" />}
     </main>
   );
