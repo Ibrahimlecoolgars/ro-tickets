@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import type { Request, Response } from "express";
 import { prisma } from "../configuration/base-donnees.js";
+import { environnement } from "../configuration/environnement.js";
 import { creerJetonAccesBillets } from "../services/securite/jeton-acces-billets.js";
 import { repondreErreur, repondreSucces } from "../vues/reponse-json.js";
 import { mettreEnFileConfirmationCommande } from "../services/outbox-notifications.js";
@@ -327,7 +328,7 @@ export async function initialiserPaiementWave(requete: Request, reponse: Respons
       return repondreErreur(reponse, "INITIALISATION_EN_COURS", "La création du paiement est en cours. Réessaie dans quelques instants.", 503);
     }
 
-    const retourBase = baseUrl.origin + "/checkout/status?reference=" + encodeURIComponent(claim.reference) + "&token=" + encodeURIComponent(creerJetonAccesBillets(claim.reference, process.env.BETTER_AUTH_SECRET ?? ''));
+    const retourBase = baseUrl.origin + "/checkout/status?reference=" + encodeURIComponent(claim.reference) + "&token=" + encodeURIComponent(creerJetonAccesBillets(claim.reference, environnement.BETTER_AUTH_SECRET));
     const session = await fournisseurWave.creerSession({
       reference: claim.reference,
       idempotencyKey: "order-payment:" + claim.paymentId,
