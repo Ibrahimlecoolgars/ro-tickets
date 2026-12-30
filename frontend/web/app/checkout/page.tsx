@@ -1,9 +1,12 @@
 "use client";
 
 import { apiFetch } from "@/lib/api-client";
-
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ArrowLeft, ArrowUpRight, ShoppingBag, Trash2 } from "lucide-react";
+import {
+  Alert, Badge, Button, ButtonLink, Card, EmptyState, Input,
+} from "@/components/ui/ro-ui";
 
 type CartEvent = {
   id: string;
@@ -26,7 +29,11 @@ function loadCart(): CartEvent[] {
 }
 
 function formatPrice(amount: number, currency: string) {
-  return new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
+  return new Intl.NumberFormat("fr-FR", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 0,
+  }).format(amount);
 }
 
 function PaymentForm({ event }: { event: CartEvent }) {
@@ -42,7 +49,7 @@ function PaymentForm({ event }: { event: CartEvent }) {
     if (busy) return;
     setBusy(true);
     setError("");
-    const key = `ro-tickets-checkout-${event.slug}`;
+    const key = \`ro-tickets-checkout-${event.slug}\`;
     let requestId = localStorage.getItem(key);
     if (!requestId) {
       requestId = crypto.randomUUID();
@@ -66,10 +73,10 @@ function PaymentForm({ event }: { event: CartEvent }) {
       );
 
       if (method === "CASH") {
-        window.location.assign(`/checkout/status?reference=${encodeURIComponent(commande.reference)}&token=${encodeURIComponent(commande.accessToken)}`);
+        window.location.assign(\`/checkout/status?reference=${encodeURIComponent(commande.reference)}&token=${encodeURIComponent(commande.accessToken)}\`);
       } else {
         const paiement = await apiFetch<{ checkoutUrl: string }>(
-          `/paiements/wave/${encodeURIComponent(commande.reference)}/initialiser`,
+          \`/paiements/wave/${encodeURIComponent(commande.reference)}/initialiser\`,
           { method: "POST" },
         );
         if (!paiement.checkoutUrl) throw new Error("Le lien de paiement Wave n’est pas disponible.");
@@ -82,36 +89,67 @@ function PaymentForm({ event }: { event: CartEvent }) {
     }
   }
 
-  const input = "mt-2 w-full rounded-xl border border-white/15 bg-[#0b0c19] px-4 py-3 text-white outline-none focus:border-violet-400";
   return (
-    <form onSubmit={pay} className="mt-5 border-t border-white/10 pt-5">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-xs font-semibold text-white/65">Téléphone (format international)
-          <input className={input} type="tel" inputMode="tel" autoComplete="tel" placeholder="+221771234567" pattern="\+[1-9][0-9]{7,14}" title="Saisis le numéro au format international, par exemple +221771234567." required value={phoneE164} onChange={(e) => setPhoneE164(e.target.value)} />
+    <form onSubmit={pay} className="mt-6 border-t border-slate-200 pt-6">
+      <div className="mb-5">
+        <p className="text-[10px] font-black uppercase tracking-[.18em] text-violet-700">Coordonnées d’achat</p>
+        <h3 className="mt-2 text-lg font-black tracking-tight text-[#111326]">À qui réserver ces billets ?</h3>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block text-xs font-bold text-slate-600">
+          Téléphone (format international)
+          <Input className="mt-2" type="tel" inputMode="tel" autoComplete="tel" placeholder="+221771234567" pattern="\+[1-9][0-9]{7,14}" title="Saisis le numéro au format international, par exemple +221771234567." required value={phoneE164} onChange={(e) => setPhoneE164(e.target.value)} />
         </label>
-        <label className="text-xs font-semibold text-white/65">Nom (facultatif)
-          <input className={input} maxLength={120} value={fullName} onChange={(e) => setFullName(e.target.value)} />
+        <label className="block text-xs font-bold text-slate-600">
+          Nom <span className="font-normal text-slate-400">(facultatif)</span>
+          <Input className="mt-2" maxLength={120} value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Votre nom complet" />
         </label>
-        <label className="text-xs font-semibold text-white/65 sm:col-span-2">E-mail (facultatif)
-          <input className={input} type="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
+        <label className="block text-xs font-bold text-slate-600 sm:col-span-2">
+          E-mail <span className="font-normal text-slate-400">(facultatif)</span>
+          <Input className="mt-2" type="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@exemple.com" />
         </label>
       </div>
-      {error && <p role="alert" className="mt-4 rounded-xl bg-red-950/50 p-3 text-sm text-red-200">{error}</p>}
-      <fieldset className="mt-5">
-        <legend className="text-xs font-bold uppercase tracking-wide text-white/55">Mode de paiement</legend>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          <label className={`cursor-pointer rounded-xl border p-3 text-sm font-bold ${method === "WAVE" ? "border-orange-300 bg-orange-300/10" : "border-white/10"}`}>
-            <input className="mr-2 accent-orange-400" type="radio" name={`payment-${event.slug}`} checked={method === "WAVE"} onChange={() => setMethod("WAVE")} />Wave
+
+      {error ? <Alert tone="danger" className="mt-4">{error}</Alert> : null}
+
+      <fieldset className="mt-6">
+        <legend className="text-[10px] font-black uppercase tracking-[.18em] text-slate-500">Mode de paiement</legend>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className={[
+            "flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition",
+            method === "WAVE" ? "border-violet-300 bg-violet-50 ring-2 ring-violet-100" : "border-slate-200 bg-white hover:border-slate-300",
+          ].join(" ")}>
+            <input className="h-4 w-4 accent-violet-700" type="radio" name={\`payment-${event.slug}\`} checked={method === "WAVE"} onChange={() => setMethod("WAVE")} />
+            <span className="min-w-0">
+              <span className="block text-sm font-black text-[#111326]">Wave</span>
+              <span className="mt-0.5 block text-xs text-slate-500">Paiement mobile sécurisé</span>
+            </span>
+            {method === "WAVE" ? <Badge tone="violet" className="ml-auto">Choisi</Badge> : null}
           </label>
-          <label className={`cursor-pointer rounded-xl border p-3 text-sm font-bold ${method === "CASH" ? "border-emerald-300 bg-emerald-300/10" : "border-white/10"}`}>
-            <input className="mr-2 accent-emerald-400" type="radio" name={`payment-${event.slug}`} checked={method === "CASH"} onChange={() => setMethod("CASH")} />Espèces au guichet
+          <label className={[
+            "flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition",
+            method === "CASH" ? "border-orange-300 bg-orange-50 ring-2 ring-orange-100" : "border-slate-200 bg-white hover:border-slate-300",
+          ].join(" ")}>
+            <input className="h-4 w-4 accent-orange-600" type="radio" name={\`payment-${event.slug}\`} checked={method === "CASH"} onChange={() => setMethod("CASH")} />
+            <span className="min-w-0">
+              <span className="block text-sm font-black text-[#111326]">Espèces au guichet</span>
+              <span className="mt-0.5 block text-xs text-slate-500">Réservation avant règlement sur place</span>
+            </span>
+            {method === "CASH" ? <Badge tone="coral" className="ml-auto">Choisi</Badge> : null}
           </label>
         </div>
       </fieldset>
-      <button disabled={busy} className="mt-4 w-full rounded-full bg-orange-400 px-5 py-4 text-sm font-black text-[#171019] disabled:opacity-50">
-        {busy ? "Ouverture du paiement…" : method === "CASH" ? "Réserver et payer au guichet" : "Payer avec Wave"}
-      </button>
-      <p className="mt-3 text-xs leading-5 text-white/45">{method === "WAVE" ? "Après validation, Wave s’ouvrira directement pour confirmer le paiement. Ton billet sera affiché ici après confirmation sécurisée." : "Le stock est réservé 30 minutes. Le billet sera émis uniquement après confirmation de l’encaissement par l’organisateur."}</p>
+
+      <Button type="submit" loading={busy} variant={method === "CASH" ? "primary" : "coral"} size="lg" className="mt-6 w-full">
+        {busy ? "Ouverture du paiement…" : method === "CASH" ? "Réserver et payer au guichet" : "Continuer avec Wave"}
+        {!busy ? <ArrowUpRight size={16} aria-hidden="true" /> : null}
+      </Button>
+      <p className="mt-3 text-xs leading-5 text-slate-500">
+        {method === "WAVE"
+          ? "Après validation, Wave s’ouvrira directement pour confirmer le paiement. Ton billet sera affiché ici après confirmation sécurisée."
+          : "Le stock est réservé 30 minutes. Le billet sera émis uniquement après confirmation de l’encaissement par l’organisateur."}
+      </p>
     </form>
   );
 }
@@ -129,47 +167,73 @@ export default function CheckoutPage() {
   const totalItems = cart.reduce((sum, event) => sum + event.tickets.reduce((count, ticket) => count + ticket.quantity, 0), 0);
 
   return (
-    <main className="min-h-screen bg-[#080914] px-5 py-10 text-white sm:px-8">
-      <div className="mx-auto max-w-3xl">
-        <Link href="/" className="text-sm font-bold text-violet-300">← RO TICKETS</Link>
-        <p className="mt-10 text-xs font-black uppercase tracking-[.22em] text-orange-300">Panier conservé sur cet appareil</p>
-        <h1 className="mt-3 text-4xl font-black">Ta sélection</h1>
-        <p className="mt-3 text-sm leading-6 text-white/55">{totalItems} billet{totalItems > 1 ? "s" : ""} sélectionné{totalItems > 1 ? "s" : ""}. La sélection survit à une fermeture de page ou à une coupure réseau sur cet appareil.</p>
+    <main className="rt-page px-4 py-7 sm:px-6 sm:py-10">
+      <div className="mx-auto max-w-4xl">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <Link href="/" className="inline-flex min-h-10 items-center gap-2 text-sm font-bold text-violet-700 transition hover:text-violet-900">
+            <ArrowLeft size={16} aria-hidden="true" /> Continuer mes découvertes
+          </Link>
+          <Link href="/" className="text-lg font-black tracking-[-.06em] text-[#111326]"><span className="text-violet-700">RO</span> TICKETS<span className="text-[#ff713d]">.</span></Link>
+        </div>
+
+        <div className="mt-10 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="rt-kicker">Votre réservation</p>
+            <h1 className="mt-2 text-4xl font-black tracking-[-.06em] text-[#111326]">Votre panier.</h1>
+            <p className="mt-3 text-sm leading-6 text-slate-500">{totalItems} billet{totalItems > 1 ? "s" : ""} sélectionné{totalItems > 1 ? "s" : ""}. Votre sélection est conservée sur cet appareil.</p>
+          </div>
+          <Badge tone="violet" className="px-4 py-2">{cart.length} événement{cart.length > 1 ? "s" : ""}</Badge>
+        </div>
 
         {cart.length === 0 ? (
-          <section className="mt-8 rounded-3xl border border-white/10 bg-white/[.04] p-8 text-center">
-            <h2 className="text-xl font-bold">Ton panier est vide</h2>
-            <p className="mt-2 text-sm text-white/55">Choisis tes billets sur une page événement; ils seront gardés ici.</p>
-            <Link href="/" className="mt-5 inline-block rounded-full bg-orange-400 px-5 py-3 text-sm font-black text-[#171019]">Explorer les événements</Link>
-          </section>
+          <Card className="mt-8">
+            <EmptyState
+              icon={<ShoppingBag size={22} aria-hidden="true" />}
+              title="Votre panier est vide"
+              description="Choisissez vos billets sur une page événement ; votre sélection sera conservée ici."
+              action={<ButtonLink href="/" variant="coral">Explorer les événements <ArrowUpRight size={16} /></ButtonLink>}
+            />
+          </Card>
         ) : (
-          <div className="mt-8 space-y-4">
+          <div className="mt-8 grid gap-5">
             {cart.map((event) => (
-              <section key={event.slug} className="rounded-3xl border border-white/10 bg-white/[.04] p-6">
+              <Card key={event.slug} className="overflow-hidden p-5 sm:p-7">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-xl font-bold">{event.title}</h2>
-                    <Link href={`/events/${event.slug}`} className="mt-1 inline-block text-sm text-violet-300 underline">Revoir l’événement</Link>
+                  <div className="min-w-0">
+                    <Badge tone="violet">Événement sélectionné</Badge>
+                    <h2 className="mt-3 text-xl font-black tracking-tight text-[#111326]">{event.title}</h2>
+                    <Link href={\`/events/${event.slug}\`} className="mt-1 inline-flex text-xs font-semibold text-violet-700 underline underline-offset-4 hover:text-violet-900">Revoir l’événement</Link>
                   </div>
-                  <button type="button" onClick={() => removeEvent(event.slug)} className="text-sm text-white/50 underline underline-offset-4">Retirer</button>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => removeEvent(event.slug)} className="text-rose-600 hover:bg-rose-50 hover:text-rose-700">
+                    <Trash2 size={14} aria-hidden="true" /> Retirer
+                  </Button>
                 </div>
-                <ul className="mt-5 divide-y divide-white/10">
+
+                <ul className="mt-5 divide-y divide-slate-100 border-y border-slate-100">
                   {event.tickets.map((ticket) => (
-                    <li key={ticket.id} className="flex justify-between gap-4 py-3 text-sm">
-                      <span>{ticket.name} × {ticket.quantity}</span>
-                      <span className="font-bold">{formatPrice(ticket.price * ticket.quantity, event.currency)}</span>
+                    <li key={ticket.id} className="flex flex-wrap justify-between gap-3 py-3 text-sm">
+                      <span className="text-slate-600">{ticket.name} <span className="font-semibold text-slate-400">× {ticket.quantity}</span></span>
+                      <span className="font-bold tabular-nums text-[#111326]">{formatPrice(ticket.price * ticket.quantity, event.currency)}</span>
                     </li>
                   ))}
                 </ul>
+                <div className="mt-4 flex items-center justify-between gap-3">
+                  <span className="text-xs font-semibold text-slate-500">Sous-total de l’événement</span>
+                  <strong className="text-lg font-black tabular-nums text-[#111326]">{formatPrice(event.tickets.reduce((sum, ticket) => sum + ticket.price * ticket.quantity, 0), event.currency)}</strong>
+                </div>
+
                 <PaymentForm event={event} />
-              </section>
+              </Card>
             ))}
-            <div className="rounded-2xl border border-amber-300/20 bg-amber-300/5 p-5 text-sm leading-6 text-amber-100/80">
-              <strong className="text-amber-100">Le panier n’est pas une réservation.</strong> Le stock ne sera bloqué qu’au démarrage du paiement et sera revérifié côté serveur.
-            </div>
+            <Alert tone="warning">
+              <strong>Le panier n’est pas une réservation.</strong> Le stock ne sera bloqué qu’au démarrage du paiement et sera revérifié côté serveur.
+            </Alert>
           </div>
         )}
       </div>
+      <footer className="mx-auto mt-12 max-w-4xl border-t border-slate-200 pt-5 text-center text-[11px] text-slate-400">
+        RO TICKETS · Les billets sont émis après confirmation du règlement.
+      </footer>
     </main>
   );
 }

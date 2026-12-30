@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requirePageRole } from "@/lib/auth-guard";
 import { ScrollDownButton } from "@/components/navigation/scroll-down-button";
+import { Badge, ButtonLink, PageHeader, Progress, StatCard } from "@/components/ui/ro-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -81,53 +82,37 @@ export default async function OrganizerEventsPage() {
     { sold: 0, published: 0, pending: 0 }
   );
 
+  const totalRevenue = Array.from(
+    events.reduce((amounts, event) => {
+      const revenue = event.ticketTypes.reduce(
+        (sum, tier) => sum + tier.orderItems.reduce(
+          (tierSum, item) => tierSum + item.quantity * item.unitPrice,
+          0
+        ),
+        0
+      );
+      amounts.set(event.currency, (amounts.get(event.currency) ?? 0) + revenue);
+      return amounts;
+    }, new Map<string, number>())
+  ).map(([currency, amount]) => formatMoney(amount, currency)).join(" · ") || "0 FCFA";
+
   return (
     <main className="min-h-screen bg-[#f7f7fb]">
       <ScrollDownButton />
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-xs font-black tracking-[.2em] text-violet-600">ESPACE ORGANISATEUR</p>
-            <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Vos événements</h1>
-            <p className="mt-2 max-w-2xl text-sm text-slate-600">
-              Retrouvez vos événements, leur statut de validation et l’état de votre billetterie.
-            </p>
-          </div>
-          <Link href="/organizer/events/new" className="inline-flex items-center justify-center rounded-full bg-violet-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-violet-700">
-            <span aria-hidden="true" className="mr-2 text-lg leading-none">+</span>
-            Créer un événement
-          </Link>
-        </div>
+        <PageHeader
+          eyebrow="Espace organisateur"
+          title="Vos événements"
+          description="Retrouvez vos événements, leur statut de validation et l’état de votre billetterie."
+          action={<ButtonLink href="/organizer/events/new">+ Créer un événement</ButtonLink>}
+        />
 
-        <section aria-label="Résumé des événements" className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            { label: "Total événements", value: formatNumber(events.length) },
-            { label: "Publiés", value: formatNumber(totals.published) },
-            { label: "En attente", value: formatNumber(totals.pending) },
-            { label: "Billets vendus", value: formatNumber(totals.sold) },
-            {
-              label: "Chiffre d'affaires encaissé",
-              value: Array.from(
-                events.reduce((amounts, event) => {
-                  const revenue = event.ticketTypes.reduce(
-                    (sum, tier) =>
-                      sum + tier.orderItems.reduce(
-                        (tierSum, item) => tierSum + item.quantity * item.unitPrice,
-                        0
-                      ),
-                    0
-                  );
-                  amounts.set(event.currency, (amounts.get(event.currency) ?? 0) + revenue);
-                  return amounts;
-                }, new Map<string, number>())
-              ).map(([currency, amount]) => formatMoney(amount, currency)).join(" · ") || "0 FCFA",
-            },
-          ].map((item) => (
-            <div key={item.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <p className="text-sm font-medium text-slate-500">{item.label}</p>
-              <p className="mt-2 break-words text-2xl font-black tabular-nums text-slate-950">{item.value}</p>
-            </div>
-          ))}
+        <section aria-label="Résumé des événements" className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <StatCard label="Total événements" value={formatNumber(events.length)} />
+          <StatCard label="Publiés" value={formatNumber(totals.published)} accent="lime" />
+          <StatCard label="En attente" value={formatNumber(totals.pending)} accent="coral" />
+          <StatCard label="Billets vendus" value={formatNumber(totals.sold)} accent="blue" />
+          <StatCard label="Chiffre d'affaires encaissé" value={totalRevenue} accent="violet" />
         </section>
 
         <section className="mt-8 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
@@ -193,9 +178,7 @@ export default async function OrganizerEventsPage() {
                             <span>{formatNumber(sold)} billets vendus</span>
                             <span>{formatNumber(remaining)} restants / {formatNumber(capacity)}</span>
                           </div>
-                          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                            <div className="h-full rounded-full bg-violet-600" style={{ width: progress + "%" }} />
-                          </div>
+                          <Progress value={capacity > 0 ? progress : 0} className="mt-1.5 max-w-xl" />
                         </div>
                       </div>
                     </div>

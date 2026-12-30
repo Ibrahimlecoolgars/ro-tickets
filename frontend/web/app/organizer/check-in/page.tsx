@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requirePageRole } from "@/lib/auth-guard";
-import { SignOutButton } from "@/app/organizer/sign-out-button";
 import { CheckInForm } from "./check-in-form";
+import { Badge, Card, EmptyState, PageHeader } from "@/components/ui/ro-ui";
+import { ScanLine } from "lucide-react";
 
 export default async function CheckInPage() {
   const user = await requirePageRole(["ORGANIZER", "SCANNER", "ADMIN"]);
@@ -18,17 +19,24 @@ export default async function CheckInPage() {
   });
 
   return (
-    <main className="min-h-screen bg-[#f7f7fb] px-5 py-10 text-slate-900 sm:px-8">
-      <div className="mx-auto max-w-3xl">
-        <div className="flex items-center justify-between gap-4">
-          {user.role === "SCANNER" ? <span className="text-sm font-bold text-violet-700">Espace contrôleur</span> : <Link href="/organizer" className="text-sm font-bold text-violet-700">← Tableau de bord</Link>}
-          <SignOutButton />
+    <main className="rt-page">
+      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {user.role === "SCANNER" ? (
+            <span className="text-xs font-bold text-slate-500">Espace contrôleur</span>
+          ) : (
+            <Link href="/organizer" className="text-xs font-bold text-violet-700 transition hover:text-violet-900">← Tableau de bord</Link>
+          )}
+          <Badge tone="neutral">Contrôle des billets</Badge>
         </div>
-        <p className="mt-10 text-xs font-black uppercase tracking-[.2em] text-violet-700">RO TICKETS · ACCUEIL</p>
-        <h1 className="mt-2 text-4xl font-black">Contrôler un billet</h1>
-        <p className="mt-3 max-w-2xl leading-7 text-slate-600">
-          Choisis l’événement, puis scanne le QR ou saisis le code du billet. Le contrôle est enregistré immédiatement et un billet déjà utilisé sera refusé.
-        </p>
+
+        <PageHeader
+          className="mt-7"
+          eyebrow="RO TICKETS · Accueil"
+          title="Contrôler un billet"
+          description="Choisissez l’événement, puis scannez le QR ou saisissez le code du billet. En ligne, le contrôle est confirmé immédiatement. Hors ligne, les contrôles restent provisoires jusqu’à leur synchronisation."
+          action={<span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-100 text-violet-700"><ScanLine size={22} aria-hidden="true" /></span>}
+        />
 
         {events.length ? (
           <CheckInForm events={events.map((event) => ({
@@ -36,10 +44,13 @@ export default async function CheckInPage() {
             startsAt: event.startsAt.toISOString(),
           }))} />
         ) : (
-          <div className="mt-8 rounded-3xl border border-slate-200 bg-white p-8 text-center">
-            <h2 className="text-xl font-bold">Aucun événement accessible</h2>
-            <p className="mt-2 text-sm text-slate-600">Les événements auxquels tu as accès apparaîtront ici.</p>
-          </div>
+          <Card className="mt-8">
+            <EmptyState
+              icon={<ScanLine size={22} aria-hidden="true" />}
+              title="Aucun événement accessible"
+              description="Les événements publiés auxquels votre compte a accès apparaîtront ici."
+            />
+          </Card>
         )}
       </div>
     </main>

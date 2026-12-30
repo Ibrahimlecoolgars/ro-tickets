@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ModernSelect } from "@/components/ui/modern-select";
+import { Button } from "@/components/ui/ro-ui";
 
 type TicketOption = {
   id: string;
@@ -96,41 +97,36 @@ export function TicketSelector({
     <>
       <div className="mt-7 space-y-3">
         {tickets.map((ticket) => (
-          <div key={ticket.id} className="rounded-2xl border border-white/10 bg-black/15 p-4">
+          <div key={ticket.id} className="rounded-2xl border border-slate-200 bg-white p-4 text-[#111326]">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="font-bold">{ticket.name}</p>
-                <p className="mt-1 text-xs text-white/45">{ticket.remaining} disponible{ticket.remaining > 1 ? "s" : ""}</p>
+                <p className="mt-1 text-xs text-slate-500">{ticket.remaining} disponible{ticket.remaining > 1 ? "s" : ""}</p>
                 <p className="mt-2 text-sm font-black">{formatPrice(ticket.price, currency)}</p>
               </div>
-              <label className="text-xs text-white/60">
+              <label className="text-xs text-slate-500">
                 Quantité
-                <div className="mt-1 w-24"><ModernSelect compact ariaLabel={`Quantité ${ticket.name}`} value={String(quantities[ticket.id] ?? 0)} onChange={(value) => { setSaved(false); setQuantities((current) => ({ ...current, [ticket.id]: Number(value) })); }} className="border-white/15 bg-[#111326] text-white" options={Array.from({ length: Math.min(ticket.remaining, 10) + 1 }, (_, count) => ({ value: String(count), label: String(count) }))} /></div>
+                <div className="mt-1 w-24"><ModernSelect compact ariaLabel={`Quantité ${ticket.name}`} value={String(quantities[ticket.id] ?? 0)} onChange={(value) => { setSaved(false); setQuantities((current) => ({ ...current, [ticket.id]: Number(value) })); }} className="border-slate-200 bg-white text-slate-900" options={Array.from({ length: Math.min(ticket.remaining, 10) + 1 }, (_, count) => ({ value: String(count), label: String(count) }))} /></div>
               </label>
             </div>
           </div>
         ))}
       </div>
-      <div className="mt-5 rounded-2xl border border-white/10 bg-white/[.05] p-4">
+      <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-[#111326]">
         <div className="flex items-center justify-between gap-3 text-sm">
-          <span className="text-white/55">Ta sélection</span>
+          <span className="text-slate-500">Ta sélection</span>
           <strong className="tabular-nums">{selectedCount} billet{selectedCount > 1 ? "s" : ""}</strong>
         </div>
         <div className="mt-3 flex items-end justify-between gap-3">
-          <span className="text-xs font-semibold text-white/45">Total estimé</span>
+          <span className="text-xs font-semibold text-slate-500">Total estimé</span>
           <strong className="text-2xl font-black tabular-nums">{formatPrice(selectedTotal, currency)}</strong>
         </div>
         <p className="mt-2 text-[11px] leading-5 text-white/40">Le montant et la disponibilité seront revérifiés au moment du paiement.</p>
       </div>
-      <button
-        type="button"
-        onClick={persistSelection}
-        disabled={selectedCount === 0}
-        className="mt-4 w-full rounded-full bg-orange-400 px-6 py-4 text-sm font-black text-[#171019] transition hover:bg-orange-300 disabled:cursor-not-allowed disabled:opacity-40"
-      >
+      <Button type="button" onClick={persistSelection} disabled={selectedCount === 0} variant="coral" size="lg" className="mt-4 w-full rounded-xl">
         {saved ? "✓ Panier mis à jour" : inCart > 0 ? "Mettre à jour mon panier" : "Ajouter au panier"}
-      </button>
-      <p aria-live="polite" className="mt-3 text-center text-xs text-white/50">
+      </Button>
+      <p aria-live="polite" className="mt-3 text-center text-xs text-slate-500">
         {saved
           ? `Sélection conservée sur cet appareil · ${inCart} billet${inCart > 1 ? "s" : ""}`
           : inCart > 0
@@ -138,7 +134,7 @@ export function TicketSelector({
             : "Ta sélection sera conservée sur cet appareil, même après fermeture de la page."}
       </p>
       {inCart > 0 && (
-        <Link href="/checkout" className="mt-3 block text-center text-sm font-bold text-violet-200 underline underline-offset-4">
+        <Link href="/checkout" className="mt-3 block text-center text-sm font-bold text-violet-700 underline underline-offset-4">
           Voir mon panier →
         </Link>
       )}
