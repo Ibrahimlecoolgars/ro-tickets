@@ -10,6 +10,7 @@ function rejectionMessage(code) {
   if (code === "NOT_PAID") return "La commande n’est pas confirmée comme payée.";
   if (code === "NOT_VALID") return "Billet inconnu, annulé ou non valide pour cet événement.";
   if (code === "IDEMPOTENCY_CONFLICT") return "Cette clé d’opération a déjà été utilisée pour un autre contrôle.";
+  if (code === "DEVICE_REVOKED") return "Cet appareil a été révoqué; les contrôles de ce lot ne sont pas acceptés.";
   return "Le contrôle n’a pas pu être confirmé.";
 }
 
@@ -59,6 +60,10 @@ export function createOfflineCheckInSyncHandler({
     for (const operation of validation.operations) {
       try {
         const outcome = await prisma.$transaction(async (tx) => {
+          // Serialize against device revocation before processing any operation.
+          const deviceLock = await tx.$queryRaw`SELECT "id" FROM "OfflineDevice" WHERE "id" = ${device.id} AND "userId" = ${access.user.id} AND "eventId" = ${device.eventId} AND "revokedAt" IS NULL FOR UPDATE`;
+          if (!deviceLock.length) return { status: "REJECTED", code: "DEVICE_REVOKED" };
+
           const existing = await tx.offlineOperation.findUnique({
             where: {
               deviceKeyHash_localOperationId: { deviceKeyHash, localOperationId: operation.localOperationId },
