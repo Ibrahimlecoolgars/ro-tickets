@@ -59,7 +59,10 @@ export function createOfflineCheckInSyncHandler({
     const results = [];
     for (const operation of validation.operations) {
       try {
-        const outcome = await prisma.$transaction(async (tx) => {
+        let outcome = null;
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          try {
+            outcome = await prisma.$transaction(async (tx) => {
           // Serialize against device revocation before processing any operation.
           const deviceLock = await tx.$queryRaw`SELECT "id" FROM "OfflineDevice" WHERE "id" = ${device.id} AND "userId" = ${access.user.id} AND "eventId" = ${device.eventId} AND "revokedAt" IS NULL FOR UPDATE`;
           if (!deviceLock.length) return { status: "REJECTED", code: "DEVICE_REVOKED" };
@@ -159,6 +162,14 @@ export function createOfflineCheckInSyncHandler({
           });
           return { status: "SYNCED", code: null };
         }, { isolationLevel: "Serializable" });
+            break;
+          } catch (error) {
+            const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+            if (code !== "P2034" || attempt === 2) throw error;
+          }
+        }
+        if (!outcome) outcome = { status: "RETRY", code: "TEMPORARY_ERROR" };
+
 
         const message = outcome.status === "SYNCED"
           ? "Contrôle synchronisé."
