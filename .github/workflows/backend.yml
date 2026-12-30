@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - "refactor/**"
+      - "delivery/**"
+      - "work/**"
     paths:
       - "backend/**"
       - "prisma/**"
