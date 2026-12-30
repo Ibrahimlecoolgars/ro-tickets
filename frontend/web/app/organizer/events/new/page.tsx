@@ -365,7 +365,7 @@ export default function NewEventPage() {
           </div>
 
           <aside className="hidden lg:block">
-            <div className="sticky top-24 overflow-hidden rounded-[24px] border border-[#28243e] bg-[#17152b] p-6 text-white shadow-[0_18px_50px_rgba(23,21,43,0.18)]">
+            <div className="sticky top-28 z-0 overflow-hidden rounded-[24px] border border-[#28243e] bg-[#17152b] p-6 text-white shadow-[0_18px_50px_rgba(23,21,43,0.18)]">
               <div className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-[.18em] text-violet-200">Aperçu en direct</span><span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold text-white/70">Brouillon</span></div>
               <div className="mt-8 flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-black/20 p-2 text-xs text-white/40">
                 {coverPreviewUrl ? (
