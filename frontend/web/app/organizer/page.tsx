@@ -5,10 +5,23 @@ import { redirect } from "next/navigation";
 import { SalesActivityChart } from "./sales-activity-chart";
 
 function formatCurrency(amount: number | bigint, currency: string) {
+  const formattedAmount = new Intl.NumberFormat("fr-FR", {
+    maximumFractionDigits: 0,
+    useGrouping: true,
+  }).format(amount);
+
+  // XOF is displayed with the familiar FCFA label instead of Intl's
+  // narrow currency glyph sequence, which can wrap awkwardly in KPI cards.
+  if (currency.toUpperCase() === "XOF") return `${formattedAmount} FCFA`;
+
   try {
-    return new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
+    return new Intl.NumberFormat("fr-FR", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 0,
+    }).format(amount);
   } catch {
-    return `${amount.toLocaleString("fr-FR")} ${currency}`;
+    return `${formattedAmount} ${currency}`;
   }
 }
 
@@ -81,7 +94,7 @@ export default async function Organizer() {
                 <p className="text-xs font-bold text-slate-500">{stat.label}</p>
                 <span className={`flex h-9 w-9 items-center justify-center rounded-xl text-[10px] font-black ${stat.tone === "violet" ? "bg-violet-100 text-violet-700" : stat.tone === "orange" ? "bg-orange-100 text-orange-700" : stat.tone === "lime" ? "bg-lime-100 text-lime-800" : "bg-sky-100 text-sky-700"}`}>{stat.icon}</span>
               </div>
-              <p className="mt-5 break-words text-[clamp(1.5rem,2.5vw,2.1rem)] font-black leading-tight tracking-[-.055em] text-[#111326]">{stat.value}</p>
+              <p className={`mt-5 text-[clamp(1.5rem,2.5vw,2.1rem)] font-black leading-tight tracking-[-.055em] text-[#111326] ${stat.label === "Ventes encaissées" ? "whitespace-nowrap text-[clamp(1.15rem,2vw,1.8rem)] tracking-[-.045em]" : "break-words"}`}>{stat.value}</p>
               <p className="mt-3 text-[11px] font-medium text-slate-400">{stat.detail}</p>
             </article>
           ))}
