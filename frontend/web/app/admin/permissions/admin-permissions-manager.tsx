@@ -11,7 +11,6 @@ const permissions = [
   ["USERS_MANAGE", "Gérer les utilisateurs"],
   ["ORGANIZERS_MANAGE", "Gérer les organisateurs"],
   ["FINANCE_VIEW", "Consulter les finances"],
-  ["REFUNDS_MANAGE", "Gérer les remboursements"],
   ["PAYMENTS_VIEW", "Consulter les paiements"],
   ["REPORTS_VIEW", "Consulter les rapports"],
   ["SUPPORT_MANAGE", "Gérer le support"],
@@ -85,6 +84,16 @@ export function AdminPermissionsManager() {
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <h2 className="text-lg font-black">Permissions de {selected.fullName}</h2>
           <div className="mt-4 divide-y divide-slate-100">
+            {selected.adminPermissions.some((item) => item.permission === "REFUNDS_MANAGE") && (
+              <div className="flex items-center justify-between gap-4 py-3">
+                <span className="text-sm font-medium">Ancienne permission de remboursement — désactivée</span>
+                <button type="button" disabled={busy}
+                  onClick={() => changeGrant("revoke", selected.id, "REFUNDS_MANAGE")}
+                  className="rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700">
+                  Révoquer
+                </button>
+              </div>
+            )}
             {permissions.map(([code, label]) => {
               const granted = selected.adminPermissions.some((item) => item.permission === code);
               return (
