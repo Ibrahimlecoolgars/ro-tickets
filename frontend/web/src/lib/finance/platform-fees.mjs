@@ -1,7 +1,7 @@
 /**
  * Transactional platform-fee ledger operations.
  * The caller supplies the active Prisma transaction so the ledger write rolls
- * back together with the paid/refunded order transition.
+ * back together with the paid-order transition.
  */
 export async function recordPlatformFeeForPaidOrder(tx, orderId) {
   const order = await tx.order.findUnique({
