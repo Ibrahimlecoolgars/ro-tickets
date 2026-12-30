@@ -114,12 +114,18 @@ export async function revoquerAppareilHorsLigne(requete: Request, reponse: Respo
     where: { id: deviceId, userId: session.user.id, revokedAt: null },
   });
   if (!appareil) return repondreErreur(reponse, "APPAREIL_INTROUVABLE", "Appareil introuvable.", 404);
-  await prisma.$transaction([
-    prisma.offlineDevice.update({ where: { id: appareil.id }, data: { revokedAt: new Date() } }),
-    prisma.auditLog.create({
+  const revoked = await prisma.$transaction(async (tx) => {
+    const changed = await tx.offlineDevice.updateMany({
+      where: { id: appareil.id, userId: session.user.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    if (!changed.count) return false;
+    await tx.auditLog.create({
       data: { actorId: session.user.id, action: "OFFLINE_DEVICE_REVOKED", entityType: "OfflineDevice", entityId: appareil.id, metadata: { eventId: appareil.eventId } },
-    }),
-  ]);
+    });
+    return true;
+  });
+  if (!revoked) return repondreErreur(reponse, "APPAREIL_DEJA_REVOQUE", "Appareil déjà révoqué.", 409);
   return repondreSucces(reponse, { ok: true });
 }
 
