@@ -12,6 +12,8 @@ on:
       - "integration/**"
       - "ci/**"
       - "refactor/**"
+      - "delivery/**"
+      - "work/**"
   workflow_dispatch:
 
 permissions:
