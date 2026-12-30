@@ -165,10 +165,7 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
             : "Connexion interrompue. Le contrôle local reste conservé.";
           if (cause instanceof ApiFetchError && cause.status === 403) {
             await removeOfflineDevice(group[0].eventId, device.deviceId);
-            setOfflineDevice(null);
-            setOfflineManifest(null);
-            setOfflineMode(false);
-            setOfflineMessage("Appareil révoqué ou accès retiré. Clé et manifeste locaux effacés; les contrôles en attente restent à examiner.");
+            setPreparation("Appareil révoqué ou accès retiré. Clé et manifeste locaux effacés; les contrôles en attente restent à examiner.");
           }
           for (const operation of group) {
             await enqueueOfflineOperation({
