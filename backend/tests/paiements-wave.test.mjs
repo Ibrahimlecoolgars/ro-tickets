@@ -411,6 +411,10 @@ test("parcours complet checkout invité → session Wave simulée → webhook si
           headers: { "content-type": "application/json" },
         });
       }
+      // Fail closed: an unexpected provider URL must never reach the real Wave API.
+      if (new URL(url).hostname === "api.wave.com") {
+        throw new Error("Appel Wave réel interdit dans ce test : endpoint non simulé.");
+      }
       return originalFetch(input, init);
     };
 
