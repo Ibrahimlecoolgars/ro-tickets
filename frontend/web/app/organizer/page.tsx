@@ -14,7 +14,7 @@ function formatCurrency(amount: number | bigint, currency: string) {
     useGrouping: true,
   }).format(amount);
 
-  if (currency.toUpperCase() === "XOF") return \`${formattedAmount} FCFA\`;
+  if (currency.toUpperCase() === "XOF") return `${formattedAmount} FCFA`;
 
   try {
     return new Intl.NumberFormat("fr-FR", {
@@ -23,7 +23,7 @@ function formatCurrency(amount: number | bigint, currency: string) {
       maximumFractionDigits: 0,
     }).format(amount);
   } catch {
-    return \`${formattedAmount} ${currency}\`;
+    return `${formattedAmount} ${currency}`;
   }
 }
 
@@ -61,7 +61,7 @@ export default async function Organizer() {
     { label: "Billets vendus", value: summary.stats.soldTicketCount.toLocaleString("fr-FR"), detail: "Billets confirmés", icon: "01", accent: "violet" as const },
     { label: "Ventes encaissées", value: paidAmount, detail: "Paiements confirmés", icon: "02", accent: "coral" as const },
     { label: "Événements à venir", value: summary.stats.upcomingEventCount.toLocaleString("fr-FR"), detail: "Programmation active", icon: "03", accent: "lime" as const },
-    { label: "Taux de contrôle", value: \`${summary.stats.scanRate} %\`, detail: "Billets déjà scannés", icon: "04", accent: "blue" as const },
+    { label: "Taux de contrôle", value: `${summary.stats.scanRate} %`, detail: "Billets déjà scannés", icon: "04", accent: "blue" as const },
   ];
 
   const shortcuts = [
@@ -114,7 +114,7 @@ export default async function Organizer() {
               return (
                 <Link key={item.href} href={item.href} className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_28px_rgba(17,19,38,.035)] transition duration-200 hover:-translate-y-1 hover:border-violet-200 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-100">
                   <div className="flex items-center justify-between">
-                    <span className={\`flex h-11 w-11 items-center justify-center rounded-xl ${tone}\`}><Icon size={19} aria-hidden="true" /></span>
+                    <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${tone}`}><Icon size={19} aria-hidden="true" /></span>
                     <ArrowUpRight size={17} className="text-slate-300 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-violet-700" aria-hidden="true" />
                   </div>
                   <h3 className="mt-5 text-base font-black text-[#111326]">{item.title}</h3>

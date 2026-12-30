@@ -92,7 +92,7 @@ export default async function EventPage({
         <article className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-[0_24px_70px_rgba(17,19,38,.08)]">
           <div className="relative min-h-[300px] overflow-hidden bg-[#17152b] sm:min-h-[440px]">
             {event.coverImage ? (
-              <Image src={event.coverImage} alt={\`Affiche de ${event.title}\`} fill priority sizes="100vw" className="object-cover" />
+              <Image src={event.coverImage} alt={`Affiche de ${event.title}`} fill priority sizes="100vw" className="object-cover" />
             ) : (
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(139,92,246,.8),transparent_40%),radial-gradient(circle_at_80%_70%,rgba(249,115,22,.6),transparent_35%),linear-gradient(135deg,#17152e,#090a16)]" />
             )}

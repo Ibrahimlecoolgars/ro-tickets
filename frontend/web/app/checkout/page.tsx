@@ -49,7 +49,7 @@ function PaymentForm({ event }: { event: CartEvent }) {
     if (busy) return;
     setBusy(true);
     setError("");
-    const key = \`ro-tickets-checkout-${event.slug}\`;
+    const key = `ro-tickets-checkout-${event.slug}`;
     let requestId = localStorage.getItem(key);
     if (!requestId) {
       requestId = crypto.randomUUID();
@@ -73,10 +73,10 @@ function PaymentForm({ event }: { event: CartEvent }) {
       );
 
       if (method === "CASH") {
-        window.location.assign(\`/checkout/status?reference=${encodeURIComponent(commande.reference)}&token=${encodeURIComponent(commande.accessToken)}\`);
+        window.location.assign(`/checkout/status?reference=${encodeURIComponent(commande.reference)}&token=${encodeURIComponent(commande.accessToken)}`);
       } else {
         const paiement = await apiFetch<{ checkoutUrl: string }>(
-          \`/paiements/wave/${encodeURIComponent(commande.reference)}/initialiser\`,
+          `/paiements/wave/${encodeURIComponent(commande.reference)}/initialiser`,
           { method: "POST" },
         );
         if (!paiement.checkoutUrl) throw new Error("Le lien de paiement Wave n’est pas disponible.");
@@ -120,7 +120,7 @@ function PaymentForm({ event }: { event: CartEvent }) {
             "flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition",
             method === "WAVE" ? "border-violet-300 bg-violet-50 ring-2 ring-violet-100" : "border-slate-200 bg-white hover:border-slate-300",
           ].join(" ")}>
-            <input className="h-4 w-4 accent-violet-700" type="radio" name={\`payment-${event.slug}\`} checked={method === "WAVE"} onChange={() => setMethod("WAVE")} />
+            <input className="h-4 w-4 accent-violet-700" type="radio" name={`payment-${event.slug}`} checked={method === "WAVE"} onChange={() => setMethod("WAVE")} />
             <span className="min-w-0">
               <span className="block text-sm font-black text-[#111326]">Wave</span>
               <span className="mt-0.5 block text-xs text-slate-500">Paiement mobile sécurisé</span>
@@ -131,7 +131,7 @@ function PaymentForm({ event }: { event: CartEvent }) {
             "flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition",
             method === "CASH" ? "border-orange-300 bg-orange-50 ring-2 ring-orange-100" : "border-slate-200 bg-white hover:border-slate-300",
           ].join(" ")}>
-            <input className="h-4 w-4 accent-orange-600" type="radio" name={\`payment-${event.slug}\`} checked={method === "CASH"} onChange={() => setMethod("CASH")} />
+            <input className="h-4 w-4 accent-orange-600" type="radio" name={`payment-${event.slug}`} checked={method === "CASH"} onChange={() => setMethod("CASH")} />
             <span className="min-w-0">
               <span className="block text-sm font-black text-[#111326]">Espèces au guichet</span>
               <span className="mt-0.5 block text-xs text-slate-500">Réservation avant règlement sur place</span>
@@ -202,7 +202,7 @@ export default function CheckoutPage() {
                   <div className="min-w-0">
                     <Badge tone="violet">Événement sélectionné</Badge>
                     <h2 className="mt-3 text-xl font-black tracking-tight text-[#111326]">{event.title}</h2>
-                    <Link href={\`/events/${event.slug}\`} className="mt-1 inline-flex text-xs font-semibold text-violet-700 underline underline-offset-4 hover:text-violet-900">Revoir l’événement</Link>
+                    <Link href={`/events/${event.slug}`} className="mt-1 inline-flex text-xs font-semibold text-violet-700 underline underline-offset-4 hover:text-violet-900">Revoir l’événement</Link>
                   </div>
                   <Button type="button" variant="ghost" size="sm" onClick={() => removeEvent(event.slug)} className="text-rose-600 hover:bg-rose-50 hover:text-rose-700">
                     <Trash2 size={14} aria-hidden="true" /> Retirer

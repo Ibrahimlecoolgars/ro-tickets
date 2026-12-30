@@ -89,7 +89,7 @@ export default function ReviewPage() {
     setError("");
 
     try {
-      await apiFetch(\`/admin/events/${encodeURIComponent(id)}/review\`, {
+      await apiFetch(`/admin/events/${encodeURIComponent(id)}/review`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, reason }),
