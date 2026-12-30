@@ -111,6 +111,11 @@ function createHarness(options = {}) {
     $transaction: async (callback, transactionOptions) => {
       calls.transactions += 1;
       calls.transactionOptions.push(transactionOptions);
+      if (options.serializationConflictOnce && calls.transactions === 1) {
+        const conflict = new Error("serialization conflict");
+        conflict.code = "P2034";
+        throw conflict;
+      }
       if (options.revokeBeforeTransaction && state.device) state.device.revokedAt = NOW;
       const before = structuredClone(state);
       try {
@@ -197,6 +202,18 @@ test("rejects a batch if the device is revoked after preflight but before the sy
   assert.equal(harness.state().ticket.status, "VALID");
   assert.equal(harness.calls.operationCreates, 0);
   assert.equal(harness.calls.ticketUpdates, 0);
+});
+
+test("retries a serializable conflict without duplicating the check-in", async () => {
+  const harness = createHarness({ serializationConflictOnce: true });
+  const result = await jsonResponse(await harness.handler(syncRequest([operation()])));
+
+  assert.equal(result.status, 200);
+  assert.equal(result.body.results[0].status, "SYNCED");
+  assert.equal(harness.calls.transactions, 2);
+  assert.equal(harness.calls.operationCreates, 1);
+  assert.equal(harness.calls.ticketUpdates, 1);
+  assert.equal(harness.state().ticket.status, "USED");
 });
 
 test("synchronizes a valid ticket exactly once and returns the stored result on replay", async () => {
