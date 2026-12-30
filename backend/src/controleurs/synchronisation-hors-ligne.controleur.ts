@@ -7,6 +7,11 @@ import { repondreErreur, repondreSucces } from "../vues/reponse-json.js";
 type Utilisateur = { id: string; role?: string };
 type Session = { user: Utilisateur };
 
+type ResultatControleHorsLigne =
+  | { status: "SYNCED"; code: null }
+  | { status: "REJECTED"; code: string }
+  | { status: "RETRY"; code: string };
+
 function cleAppareilValide(value: string) {
   return /^[A-Za-z0-9_-]{40,60}$/.test(value);
 }
@@ -60,7 +65,10 @@ export async function synchroniserControlesHorsLigne(requete: Request, reponse: 
   const resultats = [];
   for (const operation of validation.operations) {
     try {
-      const resultat = await prisma.$transaction(async (tx) => {
+      let resultat: ResultatControleHorsLigne | null = null;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          resultat = await prisma.$transaction(async (tx) => {
         // Serialize each sync operation against device revocation. If revocation
         // wins the lock, this operation is rejected before any ticket is changed.
         const deviceLock = await tx.$queryRaw<Array<{ id: string }>>`
@@ -125,6 +133,14 @@ export async function synchroniserControlesHorsLigne(requete: Request, reponse: 
         } });
         return { status: "SYNCED" as const, code: null };
       }, { isolationLevel: "Serializable" });
+          break;
+        } catch (erreur) {
+          const code = erreur && typeof erreur === "object" && "code" in erreur ? (erreur as { code?: unknown }).code : undefined;
+          if (code !== "P2034" || attempt === 2) throw erreur;
+        }
+      }
+      if (!resultat) resultat = { status: "RETRY", code: "TEMPORARY_ERROR" };
+
 
       resultats.push({
         localOperationId: operation.localOperationId, status: resultat.status, code: resultat.code,
