@@ -222,3 +222,124 @@ test("Une recharge Wave dont le montant ne correspond pas ne crédite pas la ré
     await prisma.user.delete({ where: { id: organizer.id } });
   }
 });
+
+test("un webhook Wave signé confirme une commande, émet les billets une seule fois et supporte le rejeu", async () => {
+  const suffix = randomUUID();
+  const organizer = await prisma.user.create({
+    data: {
+      email: `wave-order-e2e-${suffix}@example.test`,
+      fullName: "Organisateur Wave E2E",
+      role: "ORGANIZER",
+    },
+    select: { id: true },
+  });
+  let eventId;
+  let ticketTypeId;
+  let orderId;
+  const providerReference = `cos-order-${suffix.replaceAll("-", "")}`;
+  try {
+    const event = await prisma.event.create({
+      data: {
+        organizerId: organizer.id,
+        title: "Concert Wave E2E",
+        slug: `wave-e2e-${suffix}`,
+        description: "Fixture d'intégration webhook.",
+        venue: "Dakar",
+        city: "Dakar",
+        countryCode: "SN",
+        currency: "XOF",
+        startsAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        status: "PUBLISHED",
+      },
+      select: { id: true },
+    });
+    eventId = event.id;
+
+    const ticketType = await prisma.ticketType.create({
+      data: { eventId, name: "Entrée Wave", price: 7500, quantity: 10 },
+      select: { id: true },
+    });
+    ticketTypeId = ticketType.id;
+
+    const order = await prisma.order.create({
+      data: {
+        reference: `RT-WAVE-${suffix}`,
+        status: "PENDING",
+        currency: "XOF",
+        subtotal: 15000,
+        serviceFee: 0,
+        total: 15000,
+        expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+        payment: {
+          create: {
+            provider: "WAVE",
+            providerReference,
+            amount: 15000,
+            currency: "XOF",
+            status: "PENDING",
+          },
+        },
+        items: { create: [{ ticketTypeId, quantity: 2, unitPrice: 7500 }] },
+      },
+      select: { id: true, reference: true },
+    });
+    orderId = order.id;
+
+    const payload = JSON.stringify({
+      type: "checkout.session.completed",
+      data: {
+        id: providerReference,
+        client_reference: order.reference,
+        amount: "15000",
+        currency: "XOF",
+        payment_status: "succeeded",
+      },
+    });
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const signature = createHmac("sha256", process.env.WAVE_WEBHOOK_SECRET)
+      .update(timestamp + payload)
+      .digest("hex");
+    const send = () => fetch(`${origine}/api/v1/paiements/wave/webhook`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "wave-signature": `t=${timestamp},v1=${signature}`,
+      },
+      body: payload,
+    });
+
+    const first = await send();
+    assert.equal(first.status, 200, await first.clone().text());
+    assert.equal((await first.json()).donnees.result, "paid");
+
+    const [paidOrder, payment, tickets, type] = await Promise.all([
+      prisma.order.findUnique({ where: { id: orderId } }),
+      prisma.payment.findUnique({ where: { orderId } }),
+      prisma.ticket.findMany({ where: { orderId } }),
+      prisma.ticketType.findUnique({ where: { id: ticketTypeId } }),
+    ]);
+    assert.equal(paidOrder?.status, "PAID");
+    assert.equal(payment?.status, "SUCCEEDED");
+    assert.equal(tickets.length, 2);
+    assert.equal(type?.sold, 2);
+
+    const replay = await send();
+    assert.equal(replay.status, 200, await replay.clone().text());
+    assert.equal((await replay.json()).donnees.result, "duplicate");
+    assert.equal(await prisma.ticket.count({ where: { orderId } }), 2);
+    assert.equal((await prisma.ticketType.findUnique({ where: { id: ticketTypeId } }))?.sold, 2);
+  } finally {
+    if (orderId) {
+      await prisma.auditLog.deleteMany({ where: { entityId: orderId } });
+      await prisma.messageLog.deleteMany({ where: { relatedOrderId: orderId } });
+      await prisma.platformLedgerEntry.deleteMany({ where: { orderId } });
+      await prisma.ticket.deleteMany({ where: { orderId } });
+      await prisma.payment.deleteMany({ where: { orderId } });
+      await prisma.order.deleteMany({ where: { id: orderId } });
+    }
+    if (ticketTypeId) await prisma.ticketType.deleteMany({ where: { id: ticketTypeId } });
+    if (eventId) await prisma.event.deleteMany({ where: { id: eventId } });
+    await prisma.auditLog.deleteMany({ where: { actorId: organizer.id } });
+    await prisma.user.deleteMany({ where: { id: organizer.id } });
+  }
+});
