@@ -75,7 +75,12 @@ export default function NewEventPage() {
       return;
     }
 
-    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+    const extension = file.name.split(".").pop()?.toLowerCase();
+    const allowedExtensions = ["jpg", "jpeg", "png", "webp"];
+    const hasAllowedType = ALLOWED_IMAGE_TYPES.includes(file.type);
+    const hasAllowedExtension = Boolean(extension && allowedExtensions.includes(extension));
+
+    if (!hasAllowedType && !hasAllowedExtension) {
       setError("Choisis une image JPG, PNG ou WebP.");
       e.target.value = "";
       setCoverImage(null);
@@ -364,9 +369,14 @@ export default function NewEventPage() {
               <div className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-[.18em] text-violet-200">Aperçu en direct</span><span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold text-white/70">Brouillon</span></div>
               <div className="mt-8 flex h-36 items-center justify-center overflow-hidden rounded-2xl border border-dashed border-white/20 bg-white/[.04] text-xs text-white/40">
                 {coverPreviewUrl ? (
-                  <img src={coverPreviewUrl} alt={`Affiche de ${form.title.trim() || "ton événement"}`} className="h-full w-full object-cover" />
+                  <img
+                    src={coverPreviewUrl}
+                    alt={`Affiche de ${form.title.trim() || "ton événement"}`}
+                    className="h-full w-full object-cover"
+                    onError={() => setError("Impossible de lire cette image. Essaie un fichier JPG, PNG ou WebP standard.")}
+                  />
                 ) : (
-                  "Ton affiche apparaîtra ici"
+                  coverImage ? "Chargement de l’affiche…" : "Ton affiche apparaîtra ici"
                 )}
               </div>
               <h2 className="mt-5 break-words text-xl font-black tracking-tight">{form.title.trim() || "Nom de ton événement"}</h2>
