@@ -376,6 +376,9 @@ test("les sessions réelles couvrent les droits organisateur, agents, ambassadeu
   });
   assert.equal(revocation.status, 200);
 
+  const synchronisationApresRevocation = await synchroniser(hashBillet, randomUUID());
+  assert.equal(synchronisationApresRevocation.status, 403, "Un appareil révoqué ne doit plus pouvoir synchroniser des contrôles.");
+
   const manifesteApresRevocation = await fetch(
     `${origine}/api/v1/organisateur/hors-ligne/manifest?eventId=${encodeURIComponent(evenementId)}`,
     { headers: { cookie, "x-ro-device-key": cle } },
