@@ -37,6 +37,9 @@ async function getAdminContext(request?: Request) {
 export async function authorizeAdminPermission(permission: AdminPermissionCode, request?: Request) {
   const context = await getAdminContext(request);
   if ("response" in context) return context;
+  if (permission === "REFUNDS_MANAGE") {
+    return { response: NextResponse.json({ error: "La gestion des remboursements est désactivée." }, { status: 403 }) } as const;
+  }
   if (context.isSuperAdmin) return { user: context.user } as const;
 
   const grant = await prisma.adminPermission.findUnique({
