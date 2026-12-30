@@ -111,10 +111,14 @@ export async function creerCommandePublique(requete: Request, reponse: Response)
     // Backfill les commandes créées avant l'ajout du jeton, sans changer le jeton
     // déterministe déjà remis lors d'une précédente reprise idempotente.
     const accessToken = creerJetonAccesBillets(existante.reference, environnement.BETTER_AUTH_SECRET);
-    await prisma.order.update({
-      where: { id: existante.id },
-      data: { ticketAccessTokenHash: hasherJetonAccesBillets(accessToken) },
-    });
+    if (!existante.ticketAccessTokenHash) {
+      await prisma.order.updateMany({
+        where: { id: existante.id, ticketAccessTokenHash: null },
+        data: { ticketAccessTokenHash: hasherJetonAccesBillets(accessToken) },
+      });
+    } else if (existante.ticketAccessTokenHash !== hasherJetonAccesBillets(accessToken)) {
+      return repondreErreur(reponse, "JETON_ACCES_INDISPONIBLE", "Le lien privé de cette commande doit être régénéré par le support.", 409);
+    }
 
     return repondreSucces(reponse, {
       reference: existante.reference,
@@ -199,7 +203,7 @@ export async function creerCommandePublique(requete: Request, reponse: Response)
         data: {
           customerId: client.id,
           reference,
-          ticketAccessTokenHash: createHash("sha256").update(creerJetonAccesBillets(reference, environnement.BETTER_AUTH_SECRET), "utf8").digest("hex"),
+          ticketAccessTokenHash: hasherJetonAccesBillets(creerJetonAccesBillets(reference, environnement.BETTER_AUTH_SECRET)),
           requestFingerprint: fingerprint,
           ambassadorId: ambassadrice?.id ?? null,
           status: "PENDING",
@@ -224,7 +228,7 @@ export async function creerCommandePublique(requete: Request, reponse: Response)
 
     return repondreSucces(reponse, {
       reference: commande.reference,
-      accessToken: jetonAccesBillets(commande.reference),
+      accessToken: creerJetonAccesBillets(commande.reference, environnement.BETTER_AUTH_SECRET),
       status: commande.status,
       total: commande.total,
       currency: commande.currency,
