@@ -1,0 +1,231 @@
+/* From Uiverse.io by Lakshay-art - https://uiverse.io/Lakshay-art/curvy-earwig-22 */
+/* MIT License, Copyright (c) Lakshay-art (Lakshay Gupta) */
+
+.poda {
+  position: relative;
+  display: flex;
+  width: min(100%, 354px);
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+}
+
+.white,
+.border,
+.darkBorderBg,
+.glow {
+  position: absolute;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  max-width: 314px;
+  max-height: 70px;
+  overflow: hidden;
+  border-radius: 12px;
+  filter: blur(3px);
+  pointer-events: none;
+}
+
+.input {
+  width: 100%;
+  height: 56px;
+  border: 0;
+  border-radius: 10px;
+  background: #010201;
+  padding: 0 59px;
+  color: #fff;
+  font-size: 16px;
+  outline: none;
+  appearance: none;
+}
+
+.input::placeholder { color: #c0b9c0; opacity: 1; }
+.input:focus { outline: none; }
+.input::-webkit-search-cancel-button { filter: invert(1); }
+
+.main {
+  position: relative;
+  width: 100%;
+}
+
+.main:focus-within .inputMask { display: none; }
+
+.inputMask {
+  position: absolute;
+  top: 18px;
+  left: 70px;
+  width: 100px;
+  height: 20px;
+  background: linear-gradient(90deg, transparent, #010201);
+  pointer-events: none;
+}
+
+.pinkMask {
+  position: absolute;
+  top: 10px;
+  left: 5px;
+  width: 30px;
+  height: 20px;
+  background: #cf30aa;
+  filter: blur(20px);
+  opacity: .8;
+  pointer-events: none;
+  transition: opacity 2s;
+}
+
+.main:hover .pinkMask { opacity: 0; }
+
+.white {
+  max-width: 307px;
+  max-height: 63px;
+  border-radius: 10px;
+  filter: blur(2px);
+}
+.white::before,
+.border::before,
+.darkBorderBg::before,
+.glow::before,
+.filterBorder::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 600px;
+  height: 600px;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  content: "";
+}
+
+.white::before {
+  z-index: -2;
+  transform: translate(-50%, -50%) rotate(83deg);
+  filter: brightness(1.4);
+  background-image: conic-gradient(transparent 0%, #a099d8, transparent 8%, transparent 50%, #dfa2da, transparent 58%);
+  transition: transform 2s;
+}
+
+.border {
+  max-width: 303px;
+  max-height: 59px;
+  border-radius: 11px;
+  filter: blur(.5px);
+}
+.border::before {
+  z-index: -2;
+  transform: translate(-50%, -50%) rotate(70deg);
+  filter: brightness(1.3);
+  background-image: conic-gradient(#1c191c, #402fb5 5%, #1c191c 14%, #1c191c 50%, #cf30aa 60%, #1c191c 64%);
+  transition: transform 2s;
+}
+
+.darkBorderBg { max-width: 312px; max-height: 65px; }
+.darkBorderBg::before {
+  z-index: -2;
+  transform: translate(-50%, -50%) rotate(82deg);
+  background-image: conic-gradient(transparent, #18116a, transparent 10%, transparent 50%, #6e1b60, transparent 60%);
+  transition: transform 2s;
+}
+
+.glow {
+  max-width: 354px;
+  max-height: 130px;
+  overflow: hidden;
+  filter: blur(30px);
+  opacity: .4;
+}
+.glow::before {
+  z-index: -2;
+  transform: translate(-50%, -50%) rotate(60deg);
+  background-image: conic-gradient(#000, #402fb5 5%, #000 38%, #000 50%, #cf30aa 60%, #000 87%);
+  transition: transform 2s;
+}
+
+.poda:hover > .darkBorderBg::before { transform: translate(-50%, -50%) rotate(-98deg); }
+.poda:hover > .glow::before { transform: translate(-50%, -50%) rotate(-120deg); }
+.poda:hover > .white::before { transform: translate(-50%, -50%) rotate(-97deg); }
+.poda:hover > .border::before { transform: translate(-50%, -50%) rotate(-110deg); }
+
+.poda:focus-within > .darkBorderBg::before,
+.poda:focus-within > .glow::before,
+.poda:focus-within > .white::before,
+.poda:focus-within > .border::before {
+  transition: transform 4s;
+}
+.poda:focus-within > .darkBorderBg::before { transform: translate(-50%, -50%) rotate(442deg); }
+.poda:focus-within > .glow::before { transform: translate(-50%, -50%) rotate(420deg); }
+.poda:focus-within > .white::before { transform: translate(-50%, -50%) rotate(443deg); }
+.poda:focus-within > .border::before { transform: translate(-50%, -50%) rotate(430deg); }
+
+.filterIcon {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  width: 38px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #161329, #000, #1d1b4b);
+  color: #d6d6e6;
+  cursor: pointer;
+}
+.filterIcon svg { width: 27px; height: 27px; }
+.filterIcon:focus-visible { outline: 2px solid #dfa2da; outline-offset: 2px; }
+
+.filterBorder {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 40px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 10px;
+  pointer-events: none;
+}
+.filterBorder::before {
+  transform: translate(-50%, -50%) rotate(90deg);
+  filter: brightness(1.35);
+  background-image: conic-gradient(transparent, #3d3a4f, transparent 50%, transparent 50%, #3d3a4f, transparent 100%);
+  animation: uiverse-search-rotate 4s linear infinite;
+}
+
+.searchIcon {
+  position: absolute;
+  top: 15px;
+  left: 20px;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+}
+.searchIcon svg { width: 24px; height: 24px; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.searchIcon circle { stroke: #f8e7f8; }
+.searchIcon path { stroke: #b6a9b7; }
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes uiverse-search-rotate {
+  to { transform: translate(-50%, -50%) rotate(450deg); }
+}
+
+@media (max-width: 420px) {
+  .input { font-size: 16px; padding-left: 52px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .white::before, .border::before, .darkBorderBg::before, .glow::before,
+  .pinkMask, .filterBorder::before { transition: none; animation: none; }
+}
