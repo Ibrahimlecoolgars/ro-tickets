@@ -1,0 +1,117 @@
+/* From Uiverse.io by glisovic01 - https://uiverse.io/glisovic01/stale-chipmunk-33 */
+/* MIT License, Copyright (c) glisovic01 (Filip Glišović) */
+
+.loginBox {
+  position: relative;
+  width: min(400px, 100%);
+  margin: 20px auto;
+  padding: 40px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .92);
+  box-shadow: 0 15px 25px rgba(0, 0, 0, .6);
+  color: #fff;
+}
+.heading {
+  margin: 0 0 30px;
+  padding: 0;
+  color: #fff;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.userBox { position: relative; }
+.userBox input {
+  width: 100%;
+  margin-bottom: 30px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid #fff;
+  outline: none;
+  background: transparent;
+  color: #fff;
+  font-size: 16px;
+}
+.userBox label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 10px 0;
+  color: #fff;
+  font-size: 16px;
+  pointer-events: none;
+  transition: .5s;
+}
+.userBox input:focus ~ label,
+.userBox input:not(:placeholder-shown) ~ label {
+  top: -20px;
+  left: 0;
+  color: #fff;
+  font-size: 12px;
+}
+.submit {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  margin-top: 10px;
+  padding: 10px 20px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: .5s;
+}
+.submit:hover:not(:disabled), .submit:focus-visible {
+  border-radius: 5px;
+  background: #fff;
+  color: #272727;
+}
+.submit:disabled { cursor: wait; opacity: .6; }
+.submit span { position: absolute; display: block; pointer-events: none; }
+.submit span:nth-child(1) {
+  top: 0; left: -100%; width: 100%; height: 2px;
+  background: linear-gradient(90deg, transparent, #fff);
+  animation: ro-neon-btn-1 1.5s linear infinite;
+}
+.submit span:nth-child(2) {
+  top: -100%; right: 0; width: 2px; height: 100%;
+  background: linear-gradient(180deg, transparent, #fff);
+  animation: ro-neon-btn-2 1.5s linear infinite;
+  animation-delay: .375s;
+}
+.submit span:nth-child(3) {
+  right: -100%; bottom: 0; width: 100%; height: 2px;
+  background: linear-gradient(270deg, transparent, #fff);
+  animation: ro-neon-btn-3 1.5s linear infinite;
+  animation-delay: .75s;
+}
+.submit span:nth-child(4) {
+  bottom: -100%; left: 0; width: 2px; height: 100%;
+  background: linear-gradient(360deg, transparent, #fff);
+  animation: ro-neon-btn-4 1.5s linear infinite;
+  animation-delay: 1.125s;
+}
+@keyframes ro-neon-btn-1 { 0% { left: -100%; } 50%,100% { left: 100%; } }
+@keyframes ro-neon-btn-2 { 0% { top: -100%; } 50%,100% { top: 100%; } }
+@keyframes ro-neon-btn-3 { 0% { right: -100%; } 50%,100% { right: 100%; } }
+@keyframes ro-neon-btn-4 { 0% { bottom: -100%; } 50%,100% { bottom: 100%; } }
+.footer { margin: 22px 0 0; color: #aaa; font-size: 13px; }
+.signUp {
+  border: 0; padding: 0; background: transparent; color: #fff;
+  font: inherit; cursor: pointer;
+}
+.signUp:hover { color: #aaa; }
+.error { color: #ff8a8a; font-size: 13px; }
+.submit:focus-visible, .signUp:focus-visible, .userBox input:focus-visible {
+  outline: 2px solid #dfa2da; outline-offset: 4px;
+}
+@media (max-width: 480px) { .loginBox { padding: 28px 22px; } }
+@media (prefers-reduced-motion: reduce) {
+  .submit span { animation: none; }
+  .submit, .userBox label { transition: none; }
+}

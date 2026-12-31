@@ -163,6 +163,10 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
           const message = cause instanceof Error
             ? cause.message
             : "Connexion interrompue. Le contrôle local reste conservé.";
+          if (cause instanceof ApiFetchError && cause.status === 403) {
+            await removeOfflineDevice(group[0].eventId, device.deviceId);
+            setPreparation("Appareil révoqué ou accès retiré. Clé et manifeste locaux effacés; les contrôles en attente restent à examiner.");
+          }
           for (const operation of group) {
             await enqueueOfflineOperation({
               ...operation,
@@ -447,7 +451,7 @@ export function CheckInForm({ events }: { events: EventOption[] }) {
         </summary>
         <div className="border-t border-slate-200 bg-white p-4">
           <p className="text-sm leading-6 text-slate-600">Télécharge les empreintes des billets valides et payés de cet événement. Le manifeste expire après 24 h.</p>
-          <p className="mt-2 text-xs leading-5 text-slate-500">La clé d’accès et le manifeste sont conservés dans ce navigateur. Utilise un appareil contrôlé par ton équipe et révoque-le après l’événement.</p>
+          <p className="mt-2 text-xs leading-5 text-slate-500">La clé d’accès et le manifeste sont conservés dans ce navigateur. Un appareil hors ligne ne reçoit pas immédiatement une révocation; reconnecte-le pour qu’elle soit appliquée. Utilise un appareil contrôlé par ton équipe et révoque-le après l’événement.</p>
           <button type="button" onClick={() => void prepareOffline()} disabled={!online || preparing || !eventId} className="mt-4 w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white transition hover:bg-slate-700 disabled:opacity-50 sm:w-auto">
             {preparing ? "Téléchargement…" : "Autoriser cet appareil et télécharger"}
           </button>

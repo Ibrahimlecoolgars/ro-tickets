@@ -41,23 +41,30 @@ export async function POST(request: Request) {
   const hasAccess = await canAccessPublishedEvent(access.user, eventId);
   if (!hasAccess) return NextResponse.json({ error: "Événement introuvable ou inaccessible." }, { status: 404 });
 
-  const activeDevices = await prisma.offlineDevice.count({ where: { userId: access.user.id, revokedAt: null } });
-  if (activeDevices >= 10) {
-    return NextResponse.json({ error: "Limite de 10 appareils actifs atteinte. Révoque un appareil inutilisé." }, { status: 409 });
-  }
-
   const deviceKey = randomBytes(32).toString("base64url");
   const deviceKeyHash = createHash("sha256").update(deviceKey, "utf8").digest("hex");
-  const device = await prisma.$transaction(async (tx) => {
-    const created = await tx.offlineDevice.create({
-      data: { deviceKeyHash, userId: access.user.id, eventId, label },
-      select: { id: true, eventId: true, label: true, createdAt: true },
-    });
-    await tx.auditLog.create({
-      data: { actorId: access.user.id, action: "OFFLINE_DEVICE_CREATED", entityType: "OfflineDevice", entityId: created.id, metadata: { eventId, label } },
-    });
-    return created;
-  });
+  let device: { id: string; eventId: string | null; label: string; createdAt: Date } | null = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      device = await prisma.$transaction(async (tx) => {
+        const activeDevices = await tx.offlineDevice.count({ where: { userId: access.user.id, revokedAt: null } });
+        if (activeDevices >= 10) return null;
+        const created = await tx.offlineDevice.create({
+          data: { deviceKeyHash, userId: access.user.id, eventId, label },
+          select: { id: true, eventId: true, label: true, createdAt: true },
+        });
+        await tx.auditLog.create({
+          data: { actorId: access.user.id, action: "OFFLINE_DEVICE_CREATED", entityType: "OfflineDevice", entityId: created.id, metadata: { eventId, label } },
+        });
+        return created;
+      }, { isolationLevel: "Serializable" });
+      break;
+    } catch (error) {
+      const code = error && typeof error === "object" && "code" in error ? (error as { code?: unknown }).code : undefined;
+      if (code !== "P2034" || attempt === 2) throw error;
+    }
+  }
+  if (!device) return NextResponse.json({ error: "Limite de 10 appareils actifs atteinte. Révoque un appareil inutilisé." }, { status: 409 });
 
   return NextResponse.json({
     device: { ...device, createdAt: device.createdAt.toISOString() },

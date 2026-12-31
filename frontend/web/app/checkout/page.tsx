@@ -42,31 +42,46 @@ function PaymentForm({ event }: { event: CartEvent }) {
     if (busy) return;
     setBusy(true);
     setError("");
-    const key = `ro-tickets-checkout-${event.slug}`;
-    let requestId = localStorage.getItem(key);
-    if (!requestId) {
-      requestId = crypto.randomUUID();
-      localStorage.setItem(key, requestId);
-    }
+    const key = "ro-tickets-checkout-" + event.slug;
+    const requestData = {
+      eventId: event.id,
+      method,
+      customer: { phoneE164, fullName, email },
+      ambassadorCode: event.ambassadorCode ?? undefined,
+      items: event.tickets.map((ticket) => ({ ticketTypeId: ticket.id, quantity: ticket.quantity })),
+    };
+    // Reuse the idempotency key only when retrying the exact same purchase intent.
+    // A changed quantity, payment method or customer detail must create a new order reference.
+    const fingerprint = JSON.stringify(requestData);
+    let storedRequest: { fingerprint: string; requestId: string } | null = null;
     try {
-      const commande = await apiFetch<{ reference: string; status: string; expiresAt: string }>(
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const parsed: unknown = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && "fingerprint" in parsed && "requestId" in parsed &&
+            typeof parsed.fingerprint === "string" && typeof parsed.requestId === "string") {
+          storedRequest = parsed as { fingerprint: string; requestId: string };
+        }
+      }
+    } catch {
+      // Corrupt local state is replaced with a fresh request identifier.
+    }
+    const requestId = storedRequest?.fingerprint === fingerprint
+      ? storedRequest.requestId
+      : crypto.randomUUID();
+    localStorage.setItem(key, JSON.stringify({ fingerprint, requestId }));
+    try {
+      const commande = await apiFetch<{ reference: string; accessToken: string; status: string; expiresAt: string }>(
         "/commandes",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            requestId,
-            eventId: event.id,
-            method,
-            customer: { phoneE164, fullName, email },
-            ambassadorCode: event.ambassadorCode ?? undefined,
-            items: event.tickets.map((ticket) => ({ ticketTypeId: ticket.id, quantity: ticket.quantity })),
-          }),
+          body: JSON.stringify({ requestId, ...requestData }),
         },
       );
 
       if (method === "CASH") {
-        window.location.assign(`/checkout/status?reference=${encodeURIComponent(commande.reference)}`);
+        window.location.assign(`/checkout/status?reference=${encodeURIComponent(commande.reference)}&token=${encodeURIComponent(commande.accessToken)}`);
       } else {
         const paiement = await apiFetch<{ checkoutUrl: string }>(
           `/paiements/wave/${encodeURIComponent(commande.reference)}/initialiser`,
@@ -109,9 +124,9 @@ function PaymentForm({ event }: { event: CartEvent }) {
         </div>
       </fieldset>
       <button disabled={busy} className="mt-4 w-full rounded-full bg-orange-400 px-5 py-4 text-sm font-black text-[#171019] disabled:opacity-50">
-        {busy ? "Préparation…" : method === "CASH" ? "Réserver et payer au guichet" : "Continuer avec Wave"}
+        {busy ? "Ouverture du paiement…" : method === "CASH" ? "Réserver et payer au guichet" : "Payer avec Wave"}
       </button>
-      <p className="mt-3 text-xs leading-5 text-white/45">Le stock est réservé 30 minutes. En espèces, le billet sera émis uniquement après confirmation de l’encaissement par l’organisateur.</p>
+      <p className="mt-3 text-xs leading-5 text-white/45">{method === "WAVE" ? "Après validation, Wave s’ouvrira directement pour confirmer le paiement. Ton billet sera affiché ici après confirmation sécurisée." : "Le stock est réservé 30 minutes. Le billet sera émis uniquement après confirmation de l’encaissement par l’organisateur."}</p>
     </form>
   );
 }
@@ -131,8 +146,11 @@ export default function CheckoutPage() {
   return (
     <main className="min-h-screen bg-[#080914] px-5 py-10 text-white sm:px-8">
       <div className="mx-auto max-w-3xl">
-        <Link href="/" className="text-sm font-bold text-violet-300">← RO TICKETS</Link>
-        <p className="mt-10 text-xs font-black uppercase tracking-[.22em] text-orange-300">Panier conservé sur cet appareil</p>
+        <div className="flex items-center justify-between gap-4">
+          <Link href="/" className="text-sm font-bold text-violet-300">← RO TICKETS</Link>
+          <span className="rounded-full border border-white/10 bg-white/[.04] px-3 py-1.5 text-[9px] font-black uppercase tracking-[.16em] text-white/55">Espace public</span>
+        </div>
+        <p className="mt-10 text-xs font-black uppercase tracking-[.22em] text-orange-300">Finaliser mon achat · Panier conservé sur cet appareil</p>
         <h1 className="mt-3 text-4xl font-black">Ta sélection</h1>
         <p className="mt-3 text-sm leading-6 text-white/55">{totalItems} billet{totalItems > 1 ? "s" : ""} sélectionné{totalItems > 1 ? "s" : ""}. La sélection survit à une fermeture de page ou à une coupure réseau sur cet appareil.</p>
 

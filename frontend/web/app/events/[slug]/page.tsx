@@ -85,10 +85,13 @@ export default async function EventPage({
     <main className="min-h-screen bg-[#080914] text-white">
       <header className="border-b border-white/10 bg-[#080914]/90">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
-          <Link href="/" className="text-xl font-black tracking-tight">
-            <span className="text-violet-400">RO</span> TICKETS
-            <span className="text-orange-400">.</span>
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link href="/" className="text-xl font-black tracking-tight">
+              <span className="text-violet-400">RO</span> TICKETS
+              <span className="text-orange-400">.</span>
+            </Link>
+            <span className="hidden rounded-full border border-violet-300/20 bg-violet-300/10 px-3 py-1 text-[9px] font-black uppercase tracking-[.16em] text-violet-200 sm:inline-flex">Espace public</span>
+          </div>
           <Link
             href="/"
             className="rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-white/80 transition hover:border-white/40 hover:text-white"

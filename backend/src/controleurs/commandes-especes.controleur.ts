@@ -189,10 +189,15 @@ export async function confirmerEncaissementEspeces(requete: Request, reponse: Re
 
   try {
     const resultat = await prisma.$transaction(async (tx) => {
-      const verrou = await tx.$queryRaw<Array<{ id: string }>>`
+      // Lock Payment before Order, matching Wave webhook and cancellation paths.
+      const verrouPaiement = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "Payment" WHERE "orderId" = ${orderId} FOR UPDATE
+      `;
+      if (!verrouPaiement.length) return { kind: "not-found" as const };
+      const verrouCommande = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT "id" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE
       `;
-      if (!verrou.length) return { kind: "not-found" as const };
+      if (!verrouCommande.length) return { kind: "not-found" as const };
 
       const commande = await tx.order.findUnique({
         where: { id: orderId },

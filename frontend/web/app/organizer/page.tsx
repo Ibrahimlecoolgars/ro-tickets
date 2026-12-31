@@ -1,14 +1,28 @@
 import Link from "next/link";
+import { CalendarDays, ScanLine, Ticket, Wallet } from "lucide-react";
 import { requirePageRole } from "@/lib/auth-guard";
 import { getOrganizerSummary } from "@/src/lib/reports/organizer-summary";
 import { redirect } from "next/navigation";
 import { SalesActivityChart } from "./sales-activity-chart";
 
 function formatCurrency(amount: number | bigint, currency: string) {
+  const formattedAmount = new Intl.NumberFormat("fr-FR", {
+    maximumFractionDigits: 0,
+    useGrouping: true,
+  }).format(amount);
+
+  // XOF is displayed with the familiar FCFA label instead of Intl's
+  // narrow currency glyph sequence, which can wrap awkwardly in KPI cards.
+  if (currency.toUpperCase() === "XOF") return `${formattedAmount} FCFA`;
+
   try {
-    return new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
+    return new Intl.NumberFormat("fr-FR", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 0,
+    }).format(amount);
   } catch {
-    return `${amount.toLocaleString("fr-FR")} ${currency}`;
+    return `${formattedAmount} ${currency}`;
   }
 }
 
@@ -35,6 +49,7 @@ const statusStyles: Record<string, string> = {
 export default async function Organizer() {
   const user = await requirePageRole(["ORGANIZER", "SCANNER", "ADMIN"]);
   if (user.role === "SCANNER") redirect("/organizer/check-in");
+  if (user.role === "ADMIN") redirect("/admin");
   const summary = await getOrganizerSummary(user);
   const { events } = summary;
 
@@ -43,10 +58,10 @@ export default async function Organizer() {
     : "0 FCFA";
 
   const stats = [
-    { label: "Billets vendus", value: summary.stats.soldTicketCount.toLocaleString("fr-FR"), detail: "Billets confirmés", icon: "01", tone: "violet" },
-    { label: "Ventes encaissées", value: paidAmount, detail: "Paiements confirmés", icon: "02", tone: "orange" },
-    { label: "Événements à venir", value: summary.stats.upcomingEventCount.toLocaleString("fr-FR"), detail: "Programmation active", icon: "03", tone: "lime" },
-    { label: "Taux de contrôle", value: `${summary.stats.scanRate} %`, detail: "Billets déjà scannés", icon: "04", tone: "blue" },
+    { label: "Billets vendus", value: summary.stats.soldTicketCount.toLocaleString("fr-FR"), detail: "Billets confirmés", icon: Ticket, tone: "violet" },
+    { label: "Ventes encaissées", value: paidAmount, detail: "Paiements confirmés", icon: Wallet, tone: "orange" },
+    { label: "Événements à venir", value: summary.stats.upcomingEventCount.toLocaleString("fr-FR"), detail: "Programmation active", icon: CalendarDays, tone: "lime" },
+    { label: "Taux de contrôle", value: `${summary.stats.scanRate} %`, detail: "Billets déjà scannés", icon: ScanLine, tone: "blue" },
   ];
 
   const shortcuts = [
@@ -79,9 +94,9 @@ export default async function Organizer() {
             <article key={stat.label} className="rounded-[1.5rem] border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-900/[.02] sm:p-6">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-bold text-slate-500">{stat.label}</p>
-                <span className={`flex h-9 w-9 items-center justify-center rounded-xl text-[10px] font-black ${stat.tone === "violet" ? "bg-violet-100 text-violet-700" : stat.tone === "orange" ? "bg-orange-100 text-orange-700" : stat.tone === "lime" ? "bg-lime-100 text-lime-800" : "bg-sky-100 text-sky-700"}`}>{stat.icon}</span>
+                <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${stat.tone === "violet" ? "bg-violet-100 text-violet-700" : stat.tone === "orange" ? "bg-orange-100 text-orange-700" : stat.tone === "lime" ? "bg-lime-100 text-lime-800" : "bg-sky-100 text-sky-700"}`}><stat.icon size={18} strokeWidth={2.1} aria-hidden="true" /></span>
               </div>
-              <p className="mt-5 break-words text-[clamp(1.5rem,2.5vw,2.1rem)] font-black leading-tight tracking-[-.055em] text-[#111326]">{stat.value}</p>
+              <p className={`mt-5 text-[clamp(1.5rem,2.5vw,2.1rem)] font-black leading-tight tracking-[-.055em] text-[#111326] ${stat.label === "Ventes encaissées" ? "whitespace-nowrap text-[clamp(1.15rem,2vw,1.8rem)] tracking-[-.045em]" : "break-words"}`}>{stat.value}</p>
               <p className="mt-3 text-[11px] font-medium text-slate-400">{stat.detail}</p>
             </article>
           ))}

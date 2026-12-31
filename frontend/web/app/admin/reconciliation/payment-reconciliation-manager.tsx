@@ -34,7 +34,7 @@ const reasonLabels: Record<string, string> = {
 };
 const reasonLabel = (reason: string) => reasonLabels[reason] ?? reason.replaceAll("_", " ").toLowerCase();
 const statusLabel: Record<string, string> = {
-  OPEN: "À traiter", REFUNDING: "Remboursement en cours", REFUND_FAILED: "Échec du remboursement",
+  OPEN: "À traiter", REFUNDING: "Ancien état — vérification manuelle", REFUND_FAILED: "Ancien échec — vérification manuelle",
 };
 
 export function PaymentReconciliationManager() {
@@ -68,25 +68,20 @@ export function PaymentReconciliationManager() {
     return Array.from(amounts.entries());
   }, [cases]);
 
-  async function act(item: ReconciliationCase, action: "REFUND" | "RESOLVE_MANUALLY") {
-    if (action === "REFUND" && !window.confirm(
-      `Confirmer le remboursement intégral de ${money(item.amount, item.currency)} pour la commande ${item.order.reference} via Wave ?`
-    )) return;
+  async function act(item: ReconciliationCase) {
     const note = notes[item.id]?.trim() ?? "";
-    if (action === "RESOLVE_MANUALLY" && note.length < 10) {
+    if (note.length < 10) {
       setError("Ajoute une note d’au moins 10 caractères pour justifier la résolution manuelle."); return;
     }
     setBusyId(item.id); setError(""); setSuccess("");
     try {
       const response = await fetch("/api/admin/payment-reconciliation", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ caseId: item.id, action, ...(action === "RESOLVE_MANUALLY" ? { note } : {}) }),
+        body: JSON.stringify({ caseId: item.id, action: "RESOLVE_MANUALLY", note }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "L’opération a échoué.");
-      setSuccess(action === "REFUND"
-        ? `Remboursement Wave confirmé pour ${item.order.reference}.`
-        : `Dossier ${item.order.reference} clôturé avec note.`);
+      setSuccess(`Dossier ${item.order.reference} clôturé avec note.`);
       setNotes((current) => ({ ...current, [item.id]: "" }));
       await load(true);
     } catch (err) {
@@ -116,7 +111,7 @@ export function PaymentReconciliationManager() {
       {(error || success) && <div role="status" className={`rounded-xl border px-4 py-3 text-sm font-semibold ${error ? "border-red-200 bg-red-50 text-red-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>{error || success}</div>}
 
       <div className="flex items-center justify-between gap-3">
-        <div><h2 className="text-xl font-black">Dossiers nécessitant une action</h2><p className="mt-1 text-sm text-slate-500">Les remboursements sont intégraux et exécutés côté serveur.</p></div>
+        <div><h2 className="text-xl font-black">Dossiers nécessitant une action</h2><p className="mt-1 text-sm text-slate-500">Aucun remboursement n’est exécuté par RO TICKETS. Les écarts sont documentés et clôturés manuellement.</p></div>
         <button type="button" onClick={() => void load(true)} disabled={refreshing}
           className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
           {refreshing ? "Actualisation…" : "Actualiser"}
@@ -145,19 +140,17 @@ export function PaymentReconciliationManager() {
               <div className="flex justify-between gap-3"><span className="text-slate-500">Créée le</span><strong>{date(item.order.createdAt)}</strong></div>
             </div>
           </div>
-          {item.status === "REFUND_FAILED" && item.resolutionNote && <p className="mx-5 mb-4 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-800">Dernier retour : {item.resolutionNote}</p>}
+          {item.status === "REFUND_FAILED" && item.resolutionNote && <p className="mx-5 mb-4 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-800">Dernière note : {item.resolutionNote}</p>}
           <div className="border-t border-slate-100 bg-slate-50/70 px-5 py-4">
-            <label htmlFor={`note-${item.id}`} className="block text-xs font-bold uppercase tracking-wider text-slate-600">Note de résolution manuelle (obligatoire pour clôturer sans remboursement)</label>
+            <label htmlFor={`note-${item.id}`} className="block text-xs font-bold uppercase tracking-wider text-slate-600">Note de résolution manuelle (obligatoire)</label>
             <textarea id={`note-${item.id}`} rows={2} value={notes[item.id] ?? ""}
               onChange={(event) => setNotes((current) => ({ ...current, [item.id]: event.target.value }))}
-              placeholder="Ex. : remboursement effectué hors plateforme, référence de transaction…"
+              placeholder="Ex. : paiement vérifié auprès du prestataire, litige traité, référence de contrôle…"
               className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100" />
             <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:justify-end">
-              <button type="button" onClick={() => void act(item, "RESOLVE_MANUALLY")} disabled={busyId === item.id || !["OPEN", "REFUND_FAILED"].includes(item.status)}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50">Clôturer manuellement</button>
-              <button type="button" onClick={() => void act(item, "REFUND")} disabled={busyId === item.id}
-                className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50">
-                {busyId === item.id ? "Traitement…" : item.status === "REFUNDING" ? "Vérifier / relancer" : "Rembourser via Wave"}
+              <button type="button" onClick={() => void act(item)} disabled={busyId === item.id || !["OPEN", "REFUNDING", "REFUND_FAILED"].includes(item.status)}
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50">
+                {busyId === item.id ? "Traitement…" : "Clôturer manuellement"}
               </button>
             </div>
           </div>

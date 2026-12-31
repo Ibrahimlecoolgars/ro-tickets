@@ -110,12 +110,6 @@ export function EventDateTimePicker({ value, onChange, placeholder = "Choisir un
     setOpen(false);
   }
 
-  function changeTime(raw: string) {
-    const digits = raw.replace(/\D/g, "").slice(0, 4);
-    const formatted = digits.length > 2 ? digits.slice(0, 2) + ":" + digits.slice(2) : digits;
-    onChange((datePart || "") + "T" + formatted);
-  }
-
   const calendar = open && position && mounted ? createPortal(
     position.mobile ? (
       <div className="fixed inset-0 z-[1000] flex items-end bg-slate-950/35 p-2 sm:hidden" role="presentation">
@@ -146,24 +140,20 @@ export function EventDateTimePicker({ value, onChange, placeholder = "Choisir un
       </div>
       <label className="block min-w-0">
         <span className="mb-2 block text-[10px] font-bold uppercase tracking-[.12em] text-slate-400">Heure</span>
-        <span className="flex min-h-[56px] min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 transition focus-within:border-violet-400 focus-within:ring-4 focus-within:ring-violet-500/10">
+        <span className="group flex min-h-[56px] min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 px-3.5 transition hover:border-slate-300 focus-within:border-violet-500 focus-within:ring-4 focus-within:ring-violet-500/10">
           <Clock3 size={17} className="shrink-0 text-slate-400" />
           <input
-            type="text"
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={5}
-            placeholder="18:30"
+            type="time"
+            lang="fr-FR"
+            step={60}
+            required={!optional}
             value={timePart || ""}
-            onChange={(event) => changeTime(event.target.value)}
-            onBlur={() => {
-              if (!timePart) return;
-              const match = /^(\d{1,2}):(\d{2})$/.exec(timePart);
-              if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) onChange((datePart || "") + "T");
-              else onChange((datePart || "") + "T" + match[1].padStart(2, "0") + ":" + match[2]);
+            onChange={(event) => {
+              const nextTime = event.target.value;
+              onChange(nextTime ? `${datePart || ""}T${nextTime}` : datePart);
             }}
-            aria-label="Heure de l'événement au format heures minutes"
-            className="min-w-0 w-full border-0 bg-transparent p-0 text-base font-semibold tabular-nums text-slate-900 outline-none placeholder:text-slate-400 focus:ring-0"
+            aria-label="Heure de l'événement au format 24 heures"
+            className="min-w-0 w-full cursor-pointer border-0 bg-transparent p-0 text-lg font-bold tracking-tight text-slate-900 outline-none [color-scheme:light] focus:ring-0"
           />
         </span>
         {!datePart && <span className="mt-1 block text-[10px] font-medium text-violet-600">Tu peux saisir l’heure maintenant, puis choisir la date.</span>}

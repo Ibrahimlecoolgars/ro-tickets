@@ -1,7 +1,7 @@
 /**
  * Transactional platform-fee ledger operations.
  * The caller supplies the active Prisma transaction so the ledger write rolls
- * back together with the paid/refunded order transition.
+ * back together with the paid-order transition.
  */
 export async function recordPlatformFeeForPaidOrder(tx, orderId) {
   const order = await tx.order.findUnique({
@@ -56,28 +56,4 @@ export async function recordPlatformFeeForPaidOrder(tx, orderId) {
   });
 
   return { ticketCount, feePerTicket, amount, currency: order.currency };
-}
-
-export async function recordPlatformFeeReversalForRefundedOrder(tx, orderId) {
-  const charge = await tx.platformLedgerEntry.findUnique({
-    where: { idempotencyKey: `platform-fee:charge:${orderId}` },
-  });
-  if (!charge) return { reversed: false };
-
-  await tx.platformLedgerEntry.createMany({
-    data: [{
-      type: "REVERSAL",
-      orderId: charge.orderId,
-      eventId: charge.eventId,
-      organizerId: charge.organizerId,
-      ticketCount: charge.ticketCount,
-      feePerTicket: charge.feePerTicket,
-      amount: charge.amount,
-      currency: charge.currency,
-      idempotencyKey: `platform-fee:reversal:${orderId}`,
-    }],
-    skipDuplicates: true,
-  });
-
-  return { reversed: true, amount: charge.amount, currency: charge.currency };
 }

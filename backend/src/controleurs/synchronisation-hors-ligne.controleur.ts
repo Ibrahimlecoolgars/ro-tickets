@@ -7,6 +7,11 @@ import { repondreErreur, repondreSucces } from "../vues/reponse-json.js";
 type Utilisateur = { id: string; role?: string };
 type Session = { user: Utilisateur };
 
+type ResultatControleHorsLigne =
+  | { status: "SYNCED"; code: null }
+  | { status: "REJECTED"; code: string }
+  | { status: "RETRY"; code: string };
+
 function cleAppareilValide(value: string) {
   return /^[A-Za-z0-9_-]{40,60}$/.test(value);
 }
@@ -32,6 +37,7 @@ function messageRejet(code: string | null) {
   if (code === "NOT_PAID") return "La commande n’est pas confirmée comme payée.";
   if (code === "NOT_VALID") return "Billet inconnu, annulé ou non valide pour cet événement.";
   if (code === "IDEMPOTENCY_CONFLICT") return "Cette clé d’opération a déjà été utilisée pour un autre contrôle.";
+  if (code === "DEVICE_REVOKED") return "Cet appareil a été révoqué; les contrôles de ce lot ne sont pas acceptés.";
   return "Le contrôle n’a pas pu être confirmé.";
 }
 
@@ -59,7 +65,22 @@ export async function synchroniserControlesHorsLigne(requete: Request, reponse: 
   const resultats = [];
   for (const operation of validation.operations) {
     try {
-      const resultat = await prisma.$transaction(async (tx) => {
+      let resultat: ResultatControleHorsLigne | null = null;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          resultat = await prisma.$transaction(async (tx) => {
+        // Serialize each sync operation against device revocation. If revocation
+        // wins the lock, this operation is rejected before any ticket is changed.
+        const deviceLock = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT "id" FROM "OfflineDevice"
+          WHERE "id" = ${device.id}
+            AND "userId" = ${session.user.id}
+            AND "eventId" = ${device.eventId}
+            AND "revokedAt" IS NULL
+          FOR UPDATE
+        `;
+        if (!deviceLock.length) return { status: "REJECTED" as const, code: "DEVICE_REVOKED" };
+
         const existing = await tx.offlineOperation.findUnique({
           where: { deviceKeyHash_localOperationId: { deviceKeyHash, localOperationId: operation.localOperationId } },
         });
@@ -112,6 +133,14 @@ export async function synchroniserControlesHorsLigne(requete: Request, reponse: 
         } });
         return { status: "SYNCED" as const, code: null };
       }, { isolationLevel: "Serializable" });
+          break;
+        } catch (erreur) {
+          const code = erreur && typeof erreur === "object" && "code" in erreur ? (erreur as { code?: unknown }).code : undefined;
+          if (code !== "P2034" || attempt === 2) throw erreur;
+        }
+      }
+      if (!resultat) resultat = { status: "RETRY", code: "TEMPORARY_ERROR" };
+
 
       resultats.push({
         localOperationId: operation.localOperationId, status: resultat.status, code: resultat.code,

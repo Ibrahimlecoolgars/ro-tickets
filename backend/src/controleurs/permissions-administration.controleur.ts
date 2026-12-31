@@ -3,11 +3,15 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import { prisma } from "../configuration/base-donnees.js";
 import { repondreErreur, repondreSucces } from "../vues/reponse-json.js";
+import { permissionAdministrateurDelegable, permissionAdministrateurRevoquable } from "../services/securite/permissions-administrateur.js";
 
-const permissionsValides = new Set<string>(Object.values(AdminPermissionCode));
 const attributionSchema = z.object({
   userId: z.string().trim().min(1).max(128),
-  permission: z.string().refine((value) => permissionsValides.has(value)),
+  permission: z.string().refine(permissionAdministrateurDelegable),
+}).strict();
+const revocationSchema = z.object({
+  userId: z.string().trim().min(1).max(128),
+  permission: z.string().refine(permissionAdministrateurRevoquable),
 }).strict();
 
 export async function listerPermissionsAdministrateurs(_requete: Request, reponse: Response) {
@@ -78,7 +82,7 @@ export async function attribuerPermissionAdministrateur(requete: Request, repons
 }
 
 export async function revoquerPermissionAdministrateur(requete: Request, reponse: Response) {
-  const validation = attributionSchema.safeParse(requete.body);
+  const validation = revocationSchema.safeParse(requete.body);
   const administrateurId = reponse.locals.administrateurId as string | undefined;
   if (!validation.success) {
     return repondreErreur(reponse, "ATTRIBUTION_INVALIDE", "Utilisateur ou permission invalide.", 400);

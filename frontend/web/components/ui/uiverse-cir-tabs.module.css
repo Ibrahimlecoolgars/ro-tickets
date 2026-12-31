@@ -1,0 +1,54 @@
+/* From Uiverse.io by uiverse-astronaut */
+/* Adapted for RO UI; original visual design and MIT attribution supplied by user. */
+
+.tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 6px;
+  border: 1px solid var(--color-edge, #e3e8ee);
+  border-radius: 999px;
+  background: var(--color-cloud, #fff);
+  box-shadow: 0 1px 1px rgba(14,17,22,.04), 0 20px 40px -24px rgba(14,17,22,.18);
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+
+.radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.tab {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  border-radius: 999px;
+  color: var(--color-mist, #5b6472);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 220ms cubic-bezier(.22,1,.36,1), color 220ms cubic-bezier(.22,1,.36,1), box-shadow 220ms cubic-bezier(.22,1,.36,1);
+}
+
+.tab:hover { color: var(--color-ink, #0e1116); }
+.radio:checked + .tab {
+  background: var(--color-ink, #0e1116);
+  color: var(--color-cloud, #fff);
+  box-shadow: 0 1px 1px rgba(14,17,22,.06), 0 8px 18px -10px rgba(14,17,22,.5);
+}
+.radio:focus-visible + .tab { outline: 3px solid rgba(46,125,239,.45); outline-offset: 2px; }
+.radio:disabled + .tab { cursor: not-allowed; opacity: .45; }
+@media (max-width: 480px) {
+  .tabs { overflow-x: auto; }
+  .tab { padding-inline: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .tab { transition: none; } }

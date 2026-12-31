@@ -25,7 +25,6 @@ export default async function PendingOrdersPage() {
     },
     include: {
       customer: { select: { fullName: true, phoneE164: true } },
-      tickets: { select: { status: true, checkedInAt: true } },
       items: { select: { quantity: true, ticketType: { select: { name: true, event: { select: { title: true, startsAt: true } } } } } },
     },
     orderBy: { createdAt: "desc" },
@@ -58,8 +57,7 @@ export default async function PendingOrdersPage() {
           customer: order.customer,
           eventTitle: order.items[0]?.ticketType.event.title ?? "Événement",
           startsAt: order.items[0]?.ticketType.event.startsAt.toISOString() ?? "",
-          ticketCount: order.tickets.length,
-          allTicketsValid: order.tickets.length > 0 && order.tickets.every((ticket) => ticket.status === "VALID" && !ticket.checkedInAt),
+          ticketCount: order.items.reduce((total, item) => total + item.quantity, 0),
         }))} />
       </div>
     </main>

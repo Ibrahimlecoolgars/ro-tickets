@@ -11,11 +11,11 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
   const permissions = new Set(grants.map((grant) => grant.permission));
   const can = (permission: string) => Boolean(account?.isSuperAdmin || permissions.has(permission as never));
   const items: NavigationItem[] = [
-    { label: "Vue d’ensemble", href: "/organizer" },
+    { label: "Tableau de bord", href: "/admin" },
     { label: "Événements", href: "/admin/review" },
     ...(can("USERS_MANAGE") ? [{ label: "Personnes", href: "/admin/people" }] : []),
     ...(can("FINANCE_VIEW") ? [{ label: "Finances", href: "/admin/fees" }] : []),
-    ...(can("REFUNDS_MANAGE") ? [{ label: "Réconciliation", href: "/admin/reconciliation" }] : []),
+    ...(can("SUPPORT_MANAGE") ? [{ label: "Réconciliation", href: "/admin/reconciliation" }] : []),
     ...(account?.isSuperAdmin ? [{ label: "Permissions", href: "/admin/permissions" }] : []),
   ];
   return (

@@ -1,0 +1,58 @@
+/* From Uiverse.io by SchawnnahJ - https://uiverse.io/SchawnnahJ/tough-baboon-87 */
+/* MIT License, Copyright (c) SchawnnahJ */
+
+.container {
+  position: relative;
+  display: inline-flex;
+  width: 2.5em;
+  height: 2.5em;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+
+.loader {
+  position: relative;
+  width: 2.5em;
+  height: 2.5em;
+  transform: rotate(165deg);
+}
+.loader::before,
+.loader::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  width: .5em;
+  height: .5em;
+  border-radius: .25em;
+  content: "";
+  transform: translate(-50%, -50%);
+}
+.loader::before { animation: ro-loader-before 2s infinite; }
+.loader::after { animation: ro-loader-after 2s infinite; }
+
+@keyframes ro-loader-before {
+  0% { width: .5em; box-shadow: 1em -.5em rgba(225,20,98,.75), -1em .5em rgba(111,202,220,.75); }
+  35% { width: 2.5em; box-shadow: 0 -.5em rgba(225,20,98,.75), 0 .5em rgba(111,202,220,.75); }
+  70% { width: .5em; box-shadow: -1em -.5em rgba(225,20,98,.75), 1em .5em rgba(111,202,220,.75); }
+  100% { box-shadow: 1em -.5em rgba(225,20,98,.75), -1em .5em rgba(111,202,220,.75); }
+}
+@keyframes ro-loader-after {
+  0% { height: .5em; box-shadow: .5em 1em rgba(61,184,143,.75), -.5em -1em rgba(233,169,32,.75); }
+  35% { height: 2.5em; box-shadow: .5em 0 rgba(61,184,143,.75), -.5em 0 rgba(233,169,32,.75); }
+  70% { height: .5em; box-shadow: .5em -1em rgba(61,184,143,.75), -.5em 1em rgba(233,169,32,.75); }
+  100% { box-shadow: .5em 1em rgba(61,184,143,.75), -.5em -1em rgba(233,169,32,.75); }
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader::before, .loader::after { animation: none; }
+}

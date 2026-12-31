@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { EventDateTimePicker } from "./event-date-time-picker";
 import { ModernSelect } from "@/components/ui/modern-select";
@@ -37,6 +37,19 @@ export default function NewEventPage() {
   });
 
   const [coverImage, setCoverImage] = useState<File | null>(null);
+  const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!coverImage) {
+      setCoverPreviewUrl(null);
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(coverImage);
+    setCoverPreviewUrl(previewUrl);
+
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [coverImage]);
   const [ticketTiers, setTicketTiers] = useState<TicketTier[]>([
     { name: "Billet standard", price: "5000", quantity: "100", salesStart: "", salesEnd: "" },
   ]);
@@ -62,7 +75,12 @@ export default function NewEventPage() {
       return;
     }
 
-    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+    const extension = file.name.split(".").pop()?.toLowerCase();
+    const allowedExtensions = ["jpg", "jpeg", "png", "webp"];
+    const hasAllowedType = ALLOWED_IMAGE_TYPES.includes(file.type);
+    const hasAllowedExtension = Boolean(extension && allowedExtensions.includes(extension));
+
+    if (!hasAllowedType && !hasAllowedExtension) {
       setError("Choisis une image JPG, PNG ou WebP.");
       e.target.value = "";
       setCoverImage(null);
@@ -347,9 +365,20 @@ export default function NewEventPage() {
           </div>
 
           <aside className="hidden lg:block">
-            <div className="sticky top-6 overflow-hidden rounded-[24px] border border-[#28243e] bg-[#17152b] p-6 text-white shadow-[0_18px_50px_rgba(23,21,43,0.18)]">
+            <div className="sticky top-28 z-0 overflow-hidden rounded-[24px] border border-[#28243e] bg-[#17152b] p-6 text-white shadow-[0_18px_50px_rgba(23,21,43,0.18)]">
               <div className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-[.18em] text-violet-200">Aperçu en direct</span><span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold text-white/70">Brouillon</span></div>
-              <div className="mt-8 flex h-28 items-center justify-center rounded-2xl border border-dashed border-white/20 bg-white/[.04] text-xs text-white/40">{coverImage ? "Affiche sélectionnée" : "Ton affiche apparaîtra ici"}</div>
+              <div className="mt-8 flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-black/20 p-2 text-xs text-white/40">
+                {coverPreviewUrl ? (
+                  <img
+                    src={coverPreviewUrl}
+                    alt={`Affiche de ${form.title.trim() || "ton événement"}`}
+                    className="h-full w-full object-contain"
+                    onError={() => setError("Impossible de lire cette image. Essaie un fichier JPG, PNG ou WebP standard.")}
+                  />
+                ) : (
+                  coverImage ? "Chargement de l’affiche…" : "Ton affiche apparaîtra ici"
+                )}
+              </div>
               <h2 className="mt-5 break-words text-xl font-black tracking-tight">{form.title.trim() || "Nom de ton événement"}</h2>
               <p className="mt-2 text-sm text-white/60">{form.city || "Ville"}{form.country ? " · " + form.country : ""}</p>
               <p className="mt-1 text-xs text-white/40">{form.venue || "Lieu de l'événement"}</p>
