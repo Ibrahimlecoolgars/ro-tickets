@@ -42,26 +42,41 @@ function PaymentForm({ event }: { event: CartEvent }) {
     if (busy) return;
     setBusy(true);
     setError("");
-    const key = `ro-tickets-checkout-${event.slug}`;
-    let requestId = localStorage.getItem(key);
-    if (!requestId) {
-      requestId = crypto.randomUUID();
-      localStorage.setItem(key, requestId);
+    const key = "ro-tickets-checkout-" + event.slug;
+    const requestData = {
+      eventId: event.id,
+      method,
+      customer: { phoneE164, fullName, email },
+      ambassadorCode: event.ambassadorCode ?? undefined,
+      items: event.tickets.map((ticket) => ({ ticketTypeId: ticket.id, quantity: ticket.quantity })),
+    };
+    // Reuse the idempotency key only when retrying the exact same purchase intent.
+    // A changed quantity, payment method or customer detail must create a new order reference.
+    const fingerprint = JSON.stringify(requestData);
+    let storedRequest: { fingerprint: string; requestId: string } | null = null;
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const parsed: unknown = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && "fingerprint" in parsed && "requestId" in parsed &&
+            typeof parsed.fingerprint === "string" && typeof parsed.requestId === "string") {
+          storedRequest = parsed as { fingerprint: string; requestId: string };
+        }
+      }
+    } catch {
+      // Corrupt local state is replaced with a fresh request identifier.
     }
+    const requestId = storedRequest?.fingerprint === fingerprint
+      ? storedRequest.requestId
+      : crypto.randomUUID();
+    localStorage.setItem(key, JSON.stringify({ fingerprint, requestId }));
     try {
       const commande = await apiFetch<{ reference: string; accessToken: string; status: string; expiresAt: string }>(
         "/commandes",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            requestId,
-            eventId: event.id,
-            method,
-            customer: { phoneE164, fullName, email },
-            ambassadorCode: event.ambassadorCode ?? undefined,
-            items: event.tickets.map((ticket) => ({ ticketTypeId: ticket.id, quantity: ticket.quantity })),
-          }),
+          body: JSON.stringify({ requestId, ...requestData }),
         },
       );
 
