@@ -3,6 +3,25 @@
 @tailwind utilities;
 
 :root {
+  --background: 0 0% 100%;
+  --foreground: 230 25% 10%;
+  --card: 0 0% 100%;
+  --card-foreground: 230 25% 10%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 230 25% 10%;
+  --primary: 252 78% 59%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 20% 96%;
+  --secondary-foreground: 230 25% 14%;
+  --muted: 240 20% 96%;
+  --muted-foreground: 225 10% 43%;
+  --accent: 252 80% 96%;
+  --accent-foreground: 252 65% 38%;
+  --destructive: 0 72% 51%;
+  --border: 228 18% 90%;
+  --input: 228 18% 90%;
+  --ring: 252 78% 59%;
+  --radius: 0.8rem;
   color-scheme: light;
   --rt-ink: #111326;
   --rt-muted: #697086;
