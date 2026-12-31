@@ -1,0 +1,70 @@
+/* RO UI dashboard banner — adapted from the supplied responsive Tailwind layout. */
+
+.section { padding-block: 12px; }
+.banner {
+  position: relative;
+  display: flex;
+  min-height: 260px;
+  align-items: center;
+  overflow: hidden;
+  padding: 48px 32px;
+  border-radius: 16px;
+  background: linear-gradient(115deg, #172554 0%, #312e81 55%, #164e63 100%);
+  isolation: isolate;
+}
+.background, .backgroundFallback {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.backgroundFallback {
+  background:
+    radial-gradient(circle at 80% 15%, rgba(45,212,191,.3), transparent 35%),
+    linear-gradient(115deg, #172554, #312e81 55%, #164e63);
+}
+.banner::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(9,15,40,.82), rgba(9,15,40,.35));
+  content: "";
+}
+.content { position: relative; z-index: 1; width: min(100%, 390px); }
+.title { margin: 0 0 12px; color: #fff; font-size: clamp(1.55rem, 3vw, 2rem); font-weight: 750; line-height: 1.15; letter-spacing: -.03em; }
+.description { margin: 0 0 24px; color: #bfdbfe; font-size: 15px; font-weight: 500; line-height: 1.5; }
+.action {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 24px;
+  border-radius: 9px;
+  background: rgba(71,85,105,.92);
+  color: #eff6ff;
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background .2s ease, transform .2s ease;
+}
+.action:hover { transform: translateY(-1px); background: #334155; }
+.action:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
+.illustration { display: none; }
+@media (min-width: 1024px) {
+  .banner { min-height: 320px; padding: 56px 64px; }
+  .content { margin-right: 42%; }
+  .illustration {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: block;
+    width: min(52%, 620px);
+    height: auto;
+    max-height: 95%;
+    object-fit: contain;
+    object-position: right bottom;
+  }
+}
+@media (prefers-reduced-motion: reduce) { .action { transition: none; } }
