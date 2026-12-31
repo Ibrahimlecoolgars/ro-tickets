@@ -1,0 +1,185 @@
+/* From Uiverse.io by Smit-Prajapati - https://uiverse.io/Smit-Prajapati/smart-liger-5 */
+/* MIT License, Copyright (c) Smit-Prajapati (Smit Prajapati) */
+
+.parent {
+  width: 290px;
+  height: 300px;
+  perspective: 1000px;
+}
+
+.card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 50px;
+  background: linear-gradient(135deg, #00ffd6 0%, #08e260 100%);
+  box-shadow: 0 25px 25px -5px rgba(5, 71, 17, .2);
+  transform-style: preserve-3d;
+  transition: transform .5s ease-in-out, box-shadow .5s ease-in-out;
+}
+
+.glass {
+  position: absolute;
+  inset: 8px;
+  border: 0;
+  border-top: 1px solid rgba(255,255,255,.9);
+  border-left: 1px solid rgba(255,255,255,.8);
+  border-bottom: 1px solid rgba(255,255,255,.7);
+  border-radius: 55px;
+  border-top-right-radius: 100%;
+  background: linear-gradient(0deg, rgba(255,255,255,.349), rgba(255,255,255,.815));
+  transform: translate3d(0,0,25px);
+  transform-style: preserve-3d;
+  transition: all .5s ease-in-out;
+  pointer-events: none;
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  padding: 100px 60px 0 30px;
+  transform: translate3d(0,0,26px);
+}
+
+.title {
+  display: block;
+  color: #00894d;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.text {
+  display: block;
+  margin-top: 20px;
+  color: rgba(0,137,78,.77);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.bottom {
+  position: absolute;
+  z-index: 2;
+  right: 20px;
+  bottom: 20px;
+  left: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  transform: translate3d(0,0,26px);
+  transform-style: preserve-3d;
+}
+
+.socialButtons {
+  display: flex;
+  gap: 10px;
+  transform-style: preserve-3d;
+}
+
+.socialButton {
+  display: grid;
+  width: 30px;
+  aspect-ratio: 1;
+  place-content: center;
+  padding: 5px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 7px 5px -5px rgba(5,71,17,.5);
+  color: #00894d;
+  text-decoration: none;
+  transition: transform .2s ease-in-out, box-shadow .2s ease-in-out, background .2s, color .2s;
+}
+
+.socialButton svg { width: 15px; height: 15px; }
+.socialButton:hover, .socialButton:focus-visible { background: #101126; color: #fff; }
+.socialButton:active { background: #ffea00; color: #101126; }
+
+.viewMore {
+  display: flex;
+  width: 45%;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  color: #00a96a;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: transform .2s ease-in-out;
+}
+.viewMore:hover, .viewMore:focus-visible { transform: translate3d(0,0,10px); }
+.viewMore svg { width: 15px; height: 15px; stroke-width: 3; }
+
+.logo {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  transform-style: preserve-3d;
+}
+
+.circle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(0,249,203,.2);
+  box-shadow: -10px 10px 20px rgba(100,100,111,.2);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  transition: transform .5s ease-in-out;
+}
+
+.circle[data-circle="1"] { top: 8px; right: 8px; width: 170px; transform: translate3d(0,0,20px); }
+.circle[data-circle="2"] { top: 10px; right: 10px; width: 140px; transform: translate3d(0,0,40px); transition-delay: .4s; }
+.circle[data-circle="3"] { top: 17px; right: 17px; width: 110px; transform: translate3d(0,0,60px); transition-delay: .8s; }
+.circle[data-circle="4"] { top: 23px; right: 23px; width: 80px; transform: translate3d(0,0,80px); transition-delay: 1.2s; }
+.circle[data-circle="5"] {
+  top: 30px; right: 30px; display: grid; width: 50px; place-content: center;
+  transform: translate3d(0,0,100px); transition-delay: 1.6s;
+}
+.logoSvg { width: 20px; fill: #fff; }
+
+.cornerArrow {
+  position: absolute;
+  right: 24px;
+  top: 24px;
+  z-index: 3;
+  width: 16px;
+  color: rgba(0,137,78,.65);
+  transform: translateZ(30px);
+}
+
+.parent:hover .card,
+.parent:focus-within .card {
+  transform: rotate3d(1,1,0,30deg);
+  box-shadow: 30px 50px 25px -40px rgba(5,71,17,.3), 0 25px 30px rgba(5,71,17,.1);
+}
+
+.parent:hover .socialButton,
+.parent:focus-within .socialButton {
+  transform: translate3d(0,0,50px);
+  box-shadow: -5px 20px 10px rgba(5,71,17,.2);
+}
+
+.parent:hover .circle[data-circle="2"],
+.parent:focus-within .circle[data-circle="2"] { transform: translate3d(0,0,60px); }
+.parent:hover .circle[data-circle="3"],
+.parent:focus-within .circle[data-circle="3"] { transform: translate3d(0,0,80px); }
+.parent:hover .circle[data-circle="4"],
+.parent:focus-within .circle[data-circle="4"] { transform: translate3d(0,0,100px); }
+.parent:hover .circle[data-circle="5"],
+.parent:focus-within .circle[data-circle="5"] { transform: translate3d(0,0,120px); }
+
+@media (max-width: 380px) {
+  .parent { width: min(290px, 100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .glass, .circle, .socialButton, .viewMore { transition: none; }
+  .parent:hover .card, .parent:focus-within .card { transform: none; }
+}
