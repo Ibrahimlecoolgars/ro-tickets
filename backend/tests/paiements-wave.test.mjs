@@ -416,10 +416,6 @@ test("parcours complet checkout invité → session Wave simulée → webhook si
       if (hostname === "wave.com" || hostname.endsWith(".wave.com")) {
         throw new Error("Appel Wave réel interdit dans ce test : endpoint non simulé.");
       }
-      const hostname = new URL(url).hostname.toLowerCase();
-      if (hostname === "wave.com" || hostname.endsWith(".wave.com")) {
-        throw new Error("Appel Wave réel interdit dans ce test : endpoint non simulé.");
-      }
       return originalFetch(input, init);
     };
 
