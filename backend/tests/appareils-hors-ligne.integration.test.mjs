@@ -3,6 +3,7 @@ import { createHash, createHmac, randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { application } from "../dist/application.js";
 import { authentification } from "../dist/configuration/authentification.js";
+import { environnement } from "../dist/configuration/environnement.js";
 import { prisma } from "../dist/configuration/base-donnees.js";
 import { creerJetonAccesBillets, hasherJetonAccesBillets } from "../dist/services/securite/jeton-acces-billets.js";
 
@@ -261,7 +262,7 @@ test("les sessions réelles couvrent les droits organisateur, agents, ambassadeu
   process.env.WAVE_WEBHOOK_SECRET = "test-wave-webhook-secret-which-is-long-enough";
   process.env.TICKET_SIGNING_SECRET = "test-ticket-signing-secret-which-is-long-enough";
   const reference = `RT-${randomUUID()}`;
-  const accessToken = creerJetonAccesBillets(reference, process.env.BETTER_AUTH_SECRET);
+  const accessToken = creerJetonAccesBillets(reference, environnement.BETTER_AUTH_SECRET);
   const providerReference = `cos-checkin-${randomUUID().replaceAll("-", "")}`;
   const commande = await prisma.order.create({
     data: {
