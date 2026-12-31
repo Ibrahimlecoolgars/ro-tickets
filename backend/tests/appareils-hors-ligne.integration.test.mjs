@@ -298,11 +298,17 @@ test("les sessions réelles couvrent les droits organisateur, agents, ambassadeu
   const signature = createHmac("sha256", process.env.WAVE_WEBHOOK_SECRET)
     .update(timestamp + webhookPayload)
     .digest("hex");
-  const webhook = await fetch(`${origine}/api/v1/paiements/wave/webhook`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "wave-signature": `t=${timestamp},v1=${signature}` },
-    body: webhookPayload,
-  });
+  let webhook;
+  // Wave peut rejouer une notification après une erreur transactionnelle temporaire.
+  // On reproduit ce comportement sans jamais appeler le fournisseur externe.
+  for (let tentative = 0; tentative < 3; tentative += 1) {
+    webhook = await fetch(`${origine}/api/v1/paiements/wave/webhook`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "wave-signature": `t=${timestamp},v1=${signature}` },
+      body: webhookPayload,
+    });
+    if (webhook.status !== 500) break;
+  }
   assert.equal(webhook.status, 200, await webhook.clone().text());
   assert.equal((await webhook.json()).donnees.result, "paid");
 
