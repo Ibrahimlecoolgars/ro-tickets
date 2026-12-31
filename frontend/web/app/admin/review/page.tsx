@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ArrowLeft, ArrowUpRight, CalendarDays, CheckCircle2, Clock3, XCircle } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
+import {
+  Alert, Badge, Button, Card, EmptyState, PageHeader, StatCard, Textarea,
+} from "@/components/ui/ro-ui";
 
 type EventItem = {
   id: string;
@@ -53,7 +57,6 @@ export default function ReviewPage() {
         "/admin/events",
         { cache: "no-store" },
       );
-
       setEvents(data.events);
       setStats(data.stats);
     } catch (err) {
@@ -67,10 +70,7 @@ export default function ReviewPage() {
     loadEvents();
   }, []);
 
-  async function reviewEvent(
-    id: string,
-    action: "APPROVE" | "REJECT"
-  ) {
+  async function reviewEvent(id: string, action: "APPROVE" | "REJECT") {
     const reason = reasons[id]?.trim() || "";
 
     if (action === "REJECT" && !reason) {
@@ -94,7 +94,6 @@ export default function ReviewPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, reason }),
       });
-
       await loadEvents();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
@@ -104,157 +103,130 @@ export default function ReviewPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#080b1b] px-6 py-10 text-white">
-      <div className="mx-auto max-w-5xl">
-        <Link
-          href="/organizer"
-          className="text-sm font-semibold text-cyan-300"
-        >
-          ← Espace organisateur
+    <main className="rt-page">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+        <Link href="/organizer" className="inline-flex items-center gap-2 text-xs font-bold text-violet-700 transition hover:text-violet-900">
+          <ArrowLeft size={15} aria-hidden="true" /> Espace organisateur
         </Link>
 
-        <p className="mt-7 text-xs font-black tracking-[.2em] text-cyan-300">
-          RO TICKETS · ADMINISTRATION
-        </p>
+        <PageHeader
+          className="mt-7"
+          eyebrow="RO TICKETS · Administration"
+          title="Validation des événements"
+          description="Vérifiez les informations communiquées par les organisateurs avant de rendre un événement public."
+          action={<Badge tone="warning"><Clock3 size={13} aria-hidden="true" /> {stats.pending} en attente</Badge>}
+        />
 
-        <h1 className="mt-2 text-3xl font-black sm:text-4xl">
-          Validation des événements
-        </h1>
+        <section aria-label="Statistiques de validation" className="mt-7 grid gap-3 sm:grid-cols-3">
+          <StatCard label="En attente" value={stats.pending.toLocaleString("fr-FR")} detail="À examiner" icon={<Clock3 size={17} />} accent="coral" />
+          <StatCard label="Approuvés" value={stats.approved.toLocaleString("fr-FR")} detail="Événements publiés" icon={<CheckCircle2 size={17} />} accent="lime" />
+          <StatCard label="Refusés" value={stats.rejected.toLocaleString("fr-FR")} detail="Décisions enregistrées" icon={<XCircle size={17} />} accent="violet" />
+        </section>
 
-        <p className="mt-2 text-slate-400">
-          Vérifie les informations avant publication.
-        </p>
-
-        <div className="mt-7 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-            <p className="text-sm text-slate-400">En attente</p>
-            <p className="mt-2 text-3xl font-black">{stats.pending}</p>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-            <p className="text-sm text-slate-400">Approuvés</p>
-            <p className="mt-2 text-3xl font-black">{stats.approved}</p>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-            <p className="text-sm text-slate-400">Refusés</p>
-            <p className="mt-2 text-3xl font-black">{stats.rejected}</p>
-          </div>
-        </div>
-
-        {error && (
-          <p className="mt-5 rounded-xl bg-red-950 p-3 text-sm text-red-200">
-            {error}
-          </p>
-        )}
+        {error ? <Alert tone="danger" className="mt-5">{error}</Alert> : null}
 
         {!ready ? (
-          <p className="mt-8 text-slate-400">Chargement...</p>
+          <Card className="mt-8 p-8">
+            <div className="flex items-center gap-3 text-sm font-semibold text-slate-500">
+              <span className="h-5 w-5 animate-spin rounded-full border-2 border-violet-200 border-t-violet-700" aria-hidden="true" />
+              Chargement des événements…
+            </div>
+          </Card>
         ) : events.length === 0 ? (
-          <div className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-8 text-center">
-            <h2 className="text-xl font-bold">
-              Aucun événement en attente
-            </h2>
-          </div>
+          <Card className="mt-8">
+            <EmptyState
+              icon={<CalendarDays size={22} aria-hidden="true" />}
+              title="Aucun événement en attente"
+              description="La file de validation est à jour. Les nouveaux événements soumis apparaîtront ici."
+            />
+          </Card>
         ) : (
-          <div className="mt-8 space-y-5">
+          <section aria-label="Événements à examiner" className="mt-8 space-y-4">
             {events.map((event) => {
               const ticket = event.ticketTypes[0];
-
+              const totalCapacity = event.ticketTypes.reduce((sum, item) => sum + item.quantity, 0);
               return (
-                <article
-                  key={event.id}
-                  className="rounded-2xl border border-white/10 bg-white/5 p-6"
-                >
-                  <span className="rounded-full bg-amber-300/15 px-3 py-1 text-xs font-bold text-amber-200">
-                    EN ATTENTE
-                  </span>
-
-                  <h2 className="mt-3 text-2xl font-black">
-                    {event.title}
-                  </h2>
-
-                  <p className="mt-1 text-sm text-slate-400">
-                    {event.city}, {event.countryCode} · {event.venue}
-                  </p>
-
-                  <p className="mt-3 text-sm text-slate-300">
-                    Organisateur : {event.organizer.fullName}
-                  </p>
-
-                  <p className="text-sm text-slate-400">
-                    {event.organizer.email}
-                  </p>
-
-                  <p className="mt-4 whitespace-pre-wrap leading-7 text-slate-300">
-                    {event.description}
-                  </p>
-
-                  <p className="mt-3 text-sm text-slate-400">
-                    Date : {new Date(event.startsAt).toLocaleString("fr-FR")}
-                  </p>
-
-                  {ticket && (
-                    <div className="mt-4 text-sm">
-                      <p className="font-bold">
-                        {ticket.price.toLocaleString("fr-FR")} FCFA
-                      </p>
-                      <p className="text-slate-400">
-                        {ticket.quantity} billets disponibles
-                      </p>
+                <Card key={event.id} className="overflow-hidden">
+                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 px-5 py-5 sm:px-7">
+                    <div className="min-w-0">
+                      <Badge tone="warning">En attente de validation</Badge>
+                      <h2 className="mt-3 text-xl font-black tracking-tight text-[#111326] sm:text-2xl">{event.title}</h2>
+                      <p className="mt-1 text-sm text-slate-500">{event.city}, {event.countryCode} · {event.venue}</p>
                     </div>
-                  )}
+                    <Badge tone="neutral">{event.ticketTypes.length} tarif{event.ticketTypes.length > 1 ? "s" : ""}</Badge>
+                  </div>
 
-                  <div className="mt-6 border-t border-white/10 pt-5">
-                    <label className="mb-2 block text-sm font-semibold text-slate-300">
-                      Motif du refus (obligatoire pour refuser)
-                    </label>
+                  <div className="grid gap-6 px-5 py-5 sm:px-7 lg:grid-cols-[minmax(0,1fr)_minmax(280px,.72fr)]">
+                    <div className="min-w-0">
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="rounded-xl bg-slate-50 p-4">
+                          <p className="text-[10px] font-black uppercase tracking-[.15em] text-slate-400">Organisateur</p>
+                          <p className="mt-2 text-sm font-bold text-[#111326]">{event.organizer.fullName}</p>
+                          <p className="mt-1 break-all text-xs text-slate-500">{event.organizer.email}</p>
+                        </div>
+                        <div className="rounded-xl bg-slate-50 p-4">
+                          <p className="text-[10px] font-black uppercase tracking-[.15em] text-slate-400">Date prévue</p>
+                          <p className="mt-2 text-sm font-bold text-[#111326]">{new Date(event.startsAt).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Dakar" })}</p>
+                        </div>
+                      </div>
 
-                    <textarea
-                      value={reasons[event.id] || ""}
-                      onChange={(e) =>
-                        setReasons((previous) => ({
-                          ...previous,
-                          [event.id]: e.target.value,
-                        }))
-                      }
-                      placeholder="Explique pourquoi cet événement est refusé..."
-                      rows={3}
-                      className="w-full rounded-xl border border-white/10 bg-[#080b1b] p-3 text-sm text-white outline-none focus:border-cyan-400"
-                    />
+                      <div className="mt-5">
+                        <p className="text-[10px] font-black uppercase tracking-[.15em] text-slate-400">Description</p>
+                        <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-slate-600">{event.description}</p>
+                      </div>
 
-                    <div className="mt-4 flex flex-wrap gap-3">
-                      <button
-                        type="button"
-                        disabled={busyId === event.id}
-                        onClick={() => reviewEvent(event.id, "APPROVE")}
-                        className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-600 disabled:opacity-50"
-                      >
-                        {busyId === event.id
-                          ? "Traitement..."
-                          : "Approuver et publier"}
-                      </button>
+                      {ticket ? (
+                        <div className="mt-5 flex flex-wrap gap-3">
+                          <div className="rounded-xl border border-slate-200 px-4 py-3">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Premier tarif</p>
+                            <p className="mt-1 text-sm font-black text-[#111326]">{ticket.name} · {ticket.price.toLocaleString("fr-FR")} FCFA</p>
+                          </div>
+                          <div className="rounded-xl border border-slate-200 px-4 py-3">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Capacité déclarée</p>
+                            <p className="mt-1 text-sm font-black text-[#111326]">{totalCapacity.toLocaleString("fr-FR")} billets</p>
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
 
-                      <button
-                        type="button"
-                        disabled={busyId === event.id}
-                        onClick={() => reviewEvent(event.id, "REJECT")}
-                        className="rounded-xl bg-red-600 px-5 py-3 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50"
-                      >
-                        Refuser
-                      </button>
+                    <div className="rounded-2xl bg-[#fafaff] p-4 sm:p-5">
+                      <p className="text-sm font-black text-[#111326]">Décision de modération</p>
+                      <p className="mt-1 text-xs leading-5 text-slate-500">Un motif est obligatoire pour refuser un événement. Chaque décision est vérifiée côté serveur et journalisée.</p>
+                      <label className="mt-5 block text-xs font-bold text-slate-600">
+                        Motif du refus
+                        <Textarea
+                          value={reasons[event.id] || ""}
+                          onChange={(e) => setReasons((previous) => ({ ...previous, [event.id]: e.target.value }))}
+                          placeholder="Expliquez les éléments à corriger…"
+                          rows={3}
+                          className="mt-2 bg-white"
+                        />
+                      </label>
+                      <div className="mt-4 grid gap-2">
+                        <Button type="button" disabled={busyId === event.id} onClick={() => reviewEvent(event.id, "APPROVE")} className="w-full">
+                          {busyId === event.id ? "Traitement…" : "Approuver et publier"} <ArrowUpRight size={15} aria-hidden="true" />
+                        </Button>
+                        <Button type="button" variant="danger" disabled={busyId === event.id} onClick={() => reviewEvent(event.id, "REJECT")} className="w-full">
+                          Refuser l’événement
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                </article>
+                </Card>
               );
             })}
-          </div>
+          </section>
         )}
 
-        <div className="mt-8 rounded-xl border border-white/10 bg-white/5 p-4 text-xs leading-5 text-slate-400">
-          Chaque décision est vérifiée côté serveur. Les validations et refus sont journalisés dans l'audit administratif.
+        <div className="mt-8 flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-xs leading-5 text-slate-500">
+          <ShieldCheckIcon />
+          <p>Les décisions de validation et de refus sont contrôlées côté serveur et consignées dans l’audit administratif.</p>
         </div>
       </div>
     </main>
   );
+}
+
+function ShieldCheckIcon() {
+  return <span className="mt-0.5 shrink-0 text-violet-700" aria-hidden="true">◆</span>;
 }

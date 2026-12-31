@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { TicketSelector } from "./ticket-selector";
 import { calculateTicketInventory } from "@/src/lib/tickets/inventory.mjs";
+import { Alert, Badge, Card } from "@/components/ui/ro-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -39,15 +40,8 @@ export default async function EventPage({
   const referralCode = typeof ref === "string" && /^RO[A-F0-9]{10}$/i.test(ref) ? ref.toUpperCase() : null;
 
   const event = await prisma.event.findFirst({
-    where: {
-      slug,
-      status: "PUBLISHED",
-    },
-    include: {
-      ticketTypes: {
-        orderBy: { price: "asc" },
-      },
-    },
+    where: { slug, status: "PUBLISHED" },
+    include: { ticketTypes: { orderBy: { price: "asc" } } },
   });
 
   if (!event) notFound();
@@ -82,89 +76,66 @@ export default async function EventPage({
   );
 
   return (
-    <main className="min-h-screen bg-[#080914] text-white">
-      <header className="border-b border-white/10 bg-[#080914]/90">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
-          <Link href="/" className="text-xl font-black tracking-tight">
-            <span className="text-violet-400">RO</span> TICKETS
-            <span className="text-orange-400">.</span>
+    <main className="rt-page">
+      <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-5 py-4 sm:px-8">
+          <Link href="/" aria-label="RO TICKETS, accueil" className="text-xl font-black tracking-[-.06em] text-[#111326]">
+            <span className="text-violet-700">RO</span> TICKETS<span className="text-[#ff713d]">.</span>
           </Link>
-          <Link
-            href="/"
-            className="rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-white/80 transition hover:border-white/40 hover:text-white"
-          >
+          <Link href="/" className="inline-flex min-h-10 items-center rounded-full border border-slate-200 px-4 text-xs font-bold text-slate-600 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-800 sm:text-sm">
             ← Tous les événements
           </Link>
         </div>
       </header>
 
-      <section className="mx-auto max-w-7xl px-5 pb-16 pt-8 sm:px-8 sm:pt-12">
-        <div className="overflow-hidden rounded-[2rem] border border-white/10 bg-[#111326] shadow-2xl shadow-black/30">
-          <div className="relative min-h-[320px] overflow-hidden sm:min-h-[460px]">
+      <section className="mx-auto max-w-7xl px-4 pb-14 pt-7 sm:px-8 sm:pt-10">
+        <article className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-[0_24px_70px_rgba(17,19,38,.08)]">
+          <div className="relative min-h-[300px] overflow-hidden bg-[#17152b] sm:min-h-[440px]">
             {event.coverImage ? (
-              <Image
-                src={event.coverImage}
-                alt={`Affiche de ${event.title}`}
-                fill
-                priority
-                sizes="100vw"
-                className="object-cover"
-              />
+              <Image src={event.coverImage} alt={`Affiche de ${event.title}`} fill priority sizes="100vw" className="object-cover" />
             ) : (
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(139,92,246,.8),transparent_40%),radial-gradient(circle_at_80%_70%,rgba(249,115,22,.6),transparent_35%),linear-gradient(135deg,#17152e,#090a16)]" />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#080914] via-[#080914]/35 to-black/10" />
-            <div className="absolute inset-x-0 bottom-0 p-7 sm:p-12">
-              <span className="inline-flex rounded-full border border-white/20 bg-black/25 px-4 py-2 text-[11px] font-black uppercase tracking-[.22em] text-white/90 backdrop-blur">
-                Événement officiel · RO TICKETS
-              </span>
-              <h1 className="mt-5 max-w-4xl text-4xl font-black leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
-                {event.title}
-              </h1>
+            <div className="absolute inset-0 bg-gradient-to-t from-[#111326] via-[#111326]/35 to-black/10" />
+            <div className="absolute inset-x-0 bottom-0 p-6 text-white sm:p-11">
+              <Badge tone="lime" className="border-0 bg-[#d9f36a] text-[#111326]">Événement officiel · RO TICKETS</Badge>
+              <h1 className="mt-5 max-w-4xl text-4xl font-black leading-[1.04] tracking-[-.06em] sm:text-6xl lg:text-7xl">{event.title}</h1>
               <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-medium text-white/80 sm:text-base">
-                <span>{event.city}, {event.countryCode}</span>
-                <span className="hidden text-white/40 sm:inline">•</span>
-                <span>{event.venue}</span>
+                <span>{event.city}, {event.countryCode}</span><span className="text-white/35">•</span><span>{event.venue}</span>
               </p>
             </div>
           </div>
 
-          <div className="grid gap-10 p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
-            <div>
-              <div className="flex flex-wrap gap-3">
-                <div className="rounded-2xl border border-white/10 bg-white/[.04] px-4 py-3">
-                  <p className="text-[10px] font-bold uppercase tracking-[.18em] text-white/45">Date et heure</p>
-                  <p className="mt-1 text-sm font-bold capitalize text-white">{formatDate(event.startsAt)}</p>
-                </div>
-                <div className="rounded-2xl border border-white/10 bg-white/[.04] px-4 py-3">
-                  <p className="text-[10px] font-bold uppercase tracking-[.18em] text-white/45">Lieu</p>
-                  <p className="mt-1 text-sm font-bold text-white">{event.venue}, {event.city}</p>
-                </div>
+          <div className="grid gap-8 p-5 sm:p-9 lg:grid-cols-[minmax(0,1fr)_370px] lg:gap-12">
+            <div className="min-w-0">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Card className="p-4 shadow-none">
+                  <p className="text-[10px] font-black uppercase tracking-[.16em] text-slate-400">Date et heure</p>
+                  <p className="mt-2 text-sm font-bold capitalize text-[#111326]">{formatDate(event.startsAt)}</p>
+                </Card>
+                <Card className="p-4 shadow-none">
+                  <p className="text-[10px] font-black uppercase tracking-[.16em] text-slate-400">Lieu</p>
+                  <p className="mt-2 text-sm font-bold text-[#111326]">{event.venue}, {event.city}</p>
+                </Card>
               </div>
 
-              <section className="mt-10">
-                <p className="text-xs font-black uppercase tracking-[.22em] text-violet-300">À propos</p>
-                <h2 className="mt-3 text-2xl font-black sm:text-3xl">L’expérience vous attend.</h2>
-                <p className="mt-4 whitespace-pre-wrap text-base leading-8 text-white/65">
-                  {event.description}
-                </p>
+              <section className="mt-9">
+                <p className="rt-kicker">À propos</p>
+                <h2 className="mt-3 text-2xl font-black tracking-[-.045em] text-[#111326] sm:text-3xl">L’expérience vous attend.</h2>
+                <p className="mt-4 whitespace-pre-wrap text-sm leading-8 text-slate-600 sm:text-base">{event.description}</p>
               </section>
 
-              {event.endsAt && (
-                <p className="mt-8 text-sm text-white/45">
-                  Fin prévue : {formatDate(event.endsAt)}
-                </p>
-              )}
+              {event.endsAt ? (
+                <p className="mt-8 border-t border-slate-100 pt-5 text-xs text-slate-500">Fin prévue : {formatDate(event.endsAt)}</p>
+              ) : null}
             </div>
 
-            <aside className="h-fit rounded-[1.75rem] border border-white/10 bg-white/[.04] p-6 sm:p-7">
-              <p className="text-xs font-black uppercase tracking-[.2em] text-orange-300">Billetterie</p>
+            <aside className="h-fit rounded-[1.6rem] border border-slate-200 bg-[#fbfaff] p-5 sm:p-6">
+              <Badge tone="coral">Billetterie</Badge>
               {availableTicketTypes.length > 0 ? (
                 <>
-                  <p className="mt-4 text-sm text-white/55">À partir de</p>
-                  <p className="mt-1 text-4xl font-black tracking-tight">
-                    {formatPrice(availableTicketTypes[0].price, event.currency)}
-                  </p>
+                  <p className="mt-5 text-xs font-semibold text-slate-500">À partir de</p>
+                  <p className="mt-1 text-3xl font-black tracking-[-.05em] text-[#111326]">{formatPrice(availableTicketTypes[0].price, event.currency)}</p>
                   <TicketSelector
                     slug={event.slug}
                     eventId={event.id}
@@ -180,9 +151,9 @@ export default async function EventPage({
                   />
                 </>
               ) : (
-                <div className="mt-5 rounded-2xl border border-white/10 bg-black/15 p-5">
+                <Alert tone="warning" className="mt-5">
                   <p className="font-bold">Billetterie indisponible</p>
-                  <p className="mt-2 text-sm leading-6 text-white/55">
+                  <p className="mt-1">
                     {event.ticketTypes.length === 0
                       ? "Aucun billet n’a encore été configuré pour cet événement."
                       : event.ticketTypes.every((ticket) => ticket.quantity <= ticket.sold)
@@ -191,17 +162,17 @@ export default async function EventPage({
                           ? "La vente des billets n’a pas encore commencé. Consultez les dates indiquées pour chaque tarif."
                           : "La vente des billets est terminée."}
                   </p>
-                </div>
+                </Alert>
               )}
-              <p className="mt-4 text-center text-[11px] leading-5 text-white/35">
+              <p className="mt-5 text-center text-[11px] leading-5 text-slate-400">
                 Les billets ne sont pas réservés tant qu’une commande confirmée n’a pas été créée.
               </p>
             </aside>
           </div>
-        </div>
+        </article>
       </section>
 
-      <footer className="border-t border-white/10 px-5 py-8 text-center text-xs text-white/35">
+      <footer className="border-t border-slate-200 bg-white px-5 py-7 text-center text-xs text-slate-400">
         © {new Date().getFullYear()} RO TICKETS · La billetterie qui rassemble.
       </footer>
     </main>
