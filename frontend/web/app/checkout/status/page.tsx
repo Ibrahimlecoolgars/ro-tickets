@@ -28,7 +28,7 @@ type OrderView = {
   total: number;
   currency: string;
   expiresAt: Date | null;
-  payment: { provider: string } | null;
+  payment: { provider: string; status: string } | null;
   tickets: TicketView[];
   items: { ticketType: { event: { slug: string } } }[];
 };
@@ -52,6 +52,7 @@ export default async function CheckoutStatusPage({
         currency: string;
         expiresAt: string | null;
         paymentProvider: string | null;
+        paymentStatus: string | null;
         eventSlug: string | null;
         tickets: { id: string; name: string; status: string; code: string }[];
       }>(`/commandes/${encodeURIComponent(reference)}/billets?token=${encodeURIComponent(token)}`);
@@ -62,7 +63,7 @@ export default async function CheckoutStatusPage({
         total: data.total,
         currency: data.currency,
         expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
-        payment: data.paymentProvider ? { provider: data.paymentProvider } : null,
+        payment: data.paymentProvider ? { provider: data.paymentProvider, status: data.paymentStatus ?? "PENDING" } : null,
         tickets: data.tickets.map((ticket) => ({
           id: ticket.id,
           ticketType: { name: ticket.name },
@@ -84,7 +85,7 @@ export default async function CheckoutStatusPage({
         total: true,
         currency: true,
         expiresAt: true,
-        payment: { select: { provider: true } },
+        payment: { select: { provider: true, status: true } },
         tickets: { select: { id: true, ticketType: { select: { name: true } } } },
         items: { select: { ticketType: { select: { event: { select: { slug: true } } } } } },
       },
@@ -96,9 +97,10 @@ export default async function CheckoutStatusPage({
     order = legacyOrder;
   }
 
+  const paiementConfirme = order.status === "PAID" && order.payment?.status === "SUCCEEDED";
   const expired = order.status === "PENDING" && (!order.expiresAt || order.expiresAt <= new Date());
   const secret = process.env.TICKET_SIGNING_SECRET;
-  const ticketCards = order.status === "PAID"
+  const ticketCards = paiementConfirme
     ? await Promise.all(order.tickets.map(async (ticket) => {
         const code = ticket.code ?? (secret ? createTicketCode(ticket.id, secret) : "");
         if (!code) return null;
@@ -116,7 +118,7 @@ export default async function CheckoutStatusPage({
           <Link href="/" className="text-lg font-black tracking-tight">RO TICKETS<span className="text-orange-400">.</span></Link>
           <Link href="/" className="text-sm font-semibold text-white/55 transition hover:text-white">Retour aux événements</Link>
         </header>
-        {order.status === "PAID" ? (
+        {paiementConfirme ? (
           <section className="my-auto py-12">
             <div className="rounded-[2rem] border border-emerald-300/20 bg-[#111326] p-6 shadow-2xl shadow-black/20 print:border-0 print:bg-white print:p-0 print:shadow-none sm:p-10">
               <p className="text-xs font-black uppercase tracking-[.22em] text-emerald-300">Paiement confirmé</p>
@@ -181,7 +183,7 @@ export default async function CheckoutStatusPage({
         <footer className="mt-auto pt-8 text-center text-xs text-white/30 print:hidden">© {new Date().getFullYear()} RO TICKETS · La billetterie qui rassemble.</footer>
       </div>
       {order.status === "PAID" && <PaymentSuccessPopup amountLabel={money(order.total, order.currency)} reference={order.reference} />}
-      {(order.status === "PAID" || order.status === "FAILED" || expired) && <ClearCheckoutRequest eventSlug={order.items[0]?.ticketType.event.slug ?? null} />}
+      {(paiementConfirme || order.status === "FAILED" || expired) && <ClearCheckoutRequest eventSlug={order.items[0]?.ticketType.event.slug ?? null} />}
       {order.status === "PENDING" && !expired && <meta httpEquiv="refresh" content="15" />}
     </main>
   );
