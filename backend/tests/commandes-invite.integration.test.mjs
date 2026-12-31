@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { application } from "../dist/application.js";
 import { prisma } from "../dist/configuration/base-donnees.js";
@@ -105,6 +105,41 @@ test("le checkout invité crée un jeton privé stable et reprend la même comma
     assert.equal(retryData.reference, firstData.reference);
     assert.equal(retryData.accessToken, firstData.accessToken);
     assert.equal(await prisma.order.count({ where: { reference: firstData.reference } }), 1);
+
+    const privateUrl = `${origine}/api/v1/commandes/${encodeURIComponent(firstData.reference)}/billets`;
+    const pendingAccess = await fetch(`${privateUrl}?token=${encodeURIComponent(firstData.accessToken)}`);
+    assert.equal(pendingAccess.status, 200);
+    const pendingData = (await pendingAccess.json()).donnees;
+    assert.equal(pendingData.status, "PENDING");
+    assert.deepEqual(pendingData.tickets, []);
+
+    const invalidToken = await fetch(`${privateUrl}?token=invalid-token`);
+    assert.equal(invalidToken.status, 404);
+    const unknownOrder = await fetch(`${origine}/api/v1/commandes/RT-${randomUUID()}/billets?token=${encodeURIComponent(firstData.accessToken)}`);
+    assert.equal(unknownOrder.status, 404);
+
+    const ticketSecret = process.env.TICKET_SIGNING_SECRET || "integration-ticket-signing-secret-32-bytes-min";
+    process.env.TICKET_SIGNING_SECRET = ticketSecret;
+    const ticketId = randomUUID();
+    const ticketCode = createHmac("sha256", ticketSecret).update("ro-tickets:" + ticketId).digest("base64url");
+    await prisma.ticket.create({
+      data: {
+        id: ticketId,
+        orderId,
+        ticketTypeId,
+        codeHash: createHash("sha256").update(ticketCode, "utf8").digest("hex"),
+      },
+    });
+    await prisma.payment.update({ where: { orderId }, data: { status: "SUCCEEDED", verifiedAt: new Date() } });
+    await prisma.order.update({ where: { id: orderId }, data: { status: "PAID" } });
+
+    const paidAccess = await fetch(`${privateUrl}?token=${encodeURIComponent(firstData.accessToken)}`);
+    assert.equal(paidAccess.status, 200, await paidAccess.clone().text());
+    const paidData = (await paidAccess.json()).donnees;
+    assert.equal(paidData.status, "PAID");
+    assert.equal(paidData.tickets.length, 1);
+    assert.equal(paidData.tickets[0].id, ticketId);
+    assert.equal(paidData.tickets[0].code, ticketCode);
   } finally {
     if (orderId) {
       await prisma.payment.deleteMany({ where: { orderId } });
