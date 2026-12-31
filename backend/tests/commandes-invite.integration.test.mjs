@@ -142,6 +142,7 @@ test("le checkout invité crée un jeton privé stable et reprend la même comma
     assert.equal(paidData.tickets[0].code, ticketCode);
   } finally {
     if (orderId) {
+      await prisma.ticket.deleteMany({ where: { orderId } });
       await prisma.payment.deleteMany({ where: { orderId } });
       await prisma.order.deleteMany({ where: { id: orderId } });
     }
