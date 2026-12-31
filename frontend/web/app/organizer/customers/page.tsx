@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requirePageRole } from "@/lib/auth-guard";
 
@@ -36,7 +37,7 @@ export default async function CustomersPage() {
           select: {
             tickets: {
               where: {
-                ticketType: { event: { organizerId: user.id } },
+                ticketType: { event: eventScope },
               },
               select: {
                 ticketType: {
@@ -64,17 +65,17 @@ export default async function CustomersPage() {
   ]);
 
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-10 text-white">
+    <main className="min-h-screen bg-[#f7f7fb] px-5 py-9 text-slate-900 sm:px-8">
       <div className="mx-auto max-w-6xl">
-        <a href="/organizer" className="text-sm text-cyan-300">← Tableau de bord</a>
+        <Link href="/organizer" className="text-sm font-bold text-violet-700">← Tableau de bord</Link>
         <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-widest text-cyan-300">RO TICKETS · CRM</p>
+            <p className="text-sm font-semibold uppercase tracking-widest text-violet-700">RO TICKETS · CRM</p>
             <h1 className="mt-2 text-4xl font-bold">Base clients</h1>
-            <p className="mt-2 text-slate-400">Clients ayant acheté un billet pour l’un de tes événements.</p>
+            <p className="mt-2 text-slate-500">Clients ayant acheté un billet pour l’un de tes événements.</p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-white/5 px-5 py-3">
-            <p className="text-sm text-slate-400">Clients enregistrés</p>
+          <div className="rounded-2xl border border-slate-200 bg-white px-5 py-3">
+            <p className="text-sm text-slate-500">Clients enregistrés</p>
             <p className="text-2xl font-bold">{customerCount.toLocaleString("fr-FR")}</p>
           </div>
         </div>
@@ -84,7 +85,7 @@ export default async function CustomersPage() {
         )}
 
         {customers.length === 0 ? (
-          <div className="mt-8 rounded-2xl border border-white/10 bg-white/5 px-6 py-14 text-center">
+          <div className="mt-8 rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center">
             <h2 className="text-xl font-bold">Aucun client lié à tes événements</h2>
             <p className="mt-2 text-sm text-slate-400">
               Les clients apparaîtront ici après une commande payée comportant des billets de tes événements.
@@ -139,7 +140,7 @@ export default async function CustomersPage() {
                         {spend || "—"}
                         <span className="mt-1 block text-xs text-slate-500">Frais de service exclus</span>
                       </td>
-                      <td className="px-5 py-4 text-slate-300">
+                      <td className="px-5 py-4 text-slate-600">
                         {channels.length ? channels.join(", ") : "Aucun consentement marketing"}
                       </td>
                     </tr>
