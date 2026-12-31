@@ -279,6 +279,31 @@ test("les sessions réelles couvrent les droits organisateur, agents, ambassadeu
   });
   commandesIds.push(commande.id);
   const hashBillet = commande.tickets[0].codeHash;
+
+  // Contrôle QR en ligne du billet payé : première présentation acceptée,
+  // seconde présentation refusée sans créer un deuxième check-in.
+  const codeQr = randomUUID();
+  const billetQr = await prisma.ticket.create({
+    data: {
+      orderId: commande.id,
+      ticketTypeId: typeBilletId,
+      codeHash: createHash("sha256").update(codeQr, "utf8").digest("hex"),
+    },
+    select: { id: true },
+  });
+  const controleQr = () => fetch(`${origine}/api/v1/organisateur/controle-billets/qr`, {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ eventId: evenementId, token: codeQr }),
+  });
+  const premierControleQr = await controleQr();
+  assert.equal(premierControleQr.status, 200, await premierControleQr.clone().text());
+  assert.equal((await premierControleQr.json()).donnees.valide, true);
+  const secondControleQr = await controleQr();
+  assert.equal(secondControleQr.status, 409, await secondControleQr.clone().text());
+  assert.equal((await secondControleQr.json()).erreur.code, "BILLET_DEJA_UTILISE");
+  assert.equal(await prisma.ticket.count({ where: { id: billetQr.id, status: "USED" } }), 1);
+
   const operationId = randomUUID();
   const synchroniser = (ticketCodeHash, localOperationId = operationId) => fetch(
     `${origine}/api/v1/organisateur/hors-ligne/sync`,
