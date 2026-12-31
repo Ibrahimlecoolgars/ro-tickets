@@ -42,7 +42,7 @@ export default async function Home() {
           </div>
           <nav aria-label="Navigation principale" className="hidden items-center gap-8 text-sm font-semibold text-slate-600 md:flex">
             <a className="transition hover:text-violet-700" href="#events">Événements</a>
-            <a className="transition hover:text-violet-700" href="#how-it-works">Comment ça marche</a>
+            <a className="transition hover:text-violet-700" href="#organizers">Organisateurs</a>
             <a className="transition hover:text-violet-700" href="#about">Pourquoi RO</a>
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
