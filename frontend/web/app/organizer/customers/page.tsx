@@ -35,17 +35,12 @@ export default async function CustomersPage() {
         orders: {
           where: paidOrdersForOrganizer,
           select: {
-            tickets: {
-              where: {
-                ticketType: { event: eventScope },
-              },
+            items: {
+              where: { ticketType: { event: eventScope } },
               select: {
-                ticketType: {
-                  select: {
-                    price: true,
-                    event: { select: { currency: true } },
-                  },
-                },
+                quantity: true,
+                unitPrice: true,
+                ticketType: { select: { event: { select: { currency: true } } } },
               },
             },
           },
@@ -92,9 +87,9 @@ export default async function CustomersPage() {
             </p>
           </div>
         ) : (
-          <div className="mt-8 overflow-x-auto rounded-2xl border border-white/10">
+          <div className="mt-8 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
             <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="bg-white/5 text-xs uppercase tracking-wide text-slate-400">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-5 py-4 font-medium">Client</th>
                   <th className="px-5 py-4 font-medium">Achats payés</th>
@@ -106,11 +101,11 @@ export default async function CustomersPage() {
                 {customers.map((customer) => {
                   const totalsByCurrency = new Map<string, number>();
                   for (const order of customer.orders) {
-                    for (const ticket of order.tickets) {
-                      const currency = ticket.ticketType.event.currency;
+                    for (const item of order.items) {
+                      const currency = item.ticketType.event.currency;
                       totalsByCurrency.set(
                         currency,
-                        (totalsByCurrency.get(currency) ?? 0) + ticket.ticketType.price
+                        (totalsByCurrency.get(currency) ?? 0) + item.unitPrice * item.quantity
                       );
                     }
                   }
@@ -130,7 +125,7 @@ export default async function CustomersPage() {
                   );
 
                   return (
-                    <tr key={customer.id} className="border-t border-white/10">
+                    <tr key={customer.id} className="border-t border-slate-100">
                       <td className="px-5 py-4">
                         <p className="font-semibold">{customer.fullName || "Client sans nom"}</p>
                         <p className="mt-1 text-slate-400">{customer.phoneE164}</p>
