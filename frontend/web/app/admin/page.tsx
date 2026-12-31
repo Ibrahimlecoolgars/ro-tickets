@@ -26,8 +26,9 @@ const statusLabel: Record<string, string> = {
 export default async function AdminDashboardPage() {
   const user = await requirePageRole(["ADMIN"], "/organizer");
   const now = new Date();
-  const [account, pendingEvents, publishedEvents, totalEvents, totalUsers, paidOrders, pendingOrders, validTickets, revenue, recentEvents, recentOrders] = await Promise.all([
+  const [account, grants, pendingEvents, publishedEvents, totalEvents, totalUsers, paidOrders, pendingOrders, validTickets, revenue, recentEvents, recentOrders] = await Promise.all([
     prisma.user.findUnique({ where: { id: user.id }, select: { isSuperAdmin: true } }),
+    prisma.adminPermission.findMany({ where: { userId: user.id, revokedAt: null }, select: { permission: true } }),
     prisma.event.count({ where: { status: "PENDING_REVIEW" } }),
     prisma.event.count({ where: { status: "PUBLISHED", startsAt: { gte: now } } }),
     prisma.event.count(),
@@ -54,6 +55,8 @@ export default async function AdminDashboardPage() {
     }),
   ]);
 
+  const granted = new Set(grants.map((grant) => grant.permission));
+  const can = (permission: string) => Boolean(account?.isSuperAdmin || granted.has(permission as never));
   const metrics = [
     { label: "Événements publiés à venir", value: publishedEvents.toLocaleString("fr-FR"), note: `${totalEvents.toLocaleString("fr-FR")} au total` },
     { label: "À valider", value: pendingEvents.toLocaleString("fr-FR"), note: "Décisions de publication" },
@@ -63,9 +66,9 @@ export default async function AdminDashboardPage() {
   const links = [
     { href: "/admin/review", title: "Valider les événements", detail: pendingEvents ? `${pendingEvents} demande(s) à examiner` : "Aucune demande en attente" },
     { href: "/admin/orders", title: "Suivre les commandes", detail: "Commandes en attente et paiements au guichet" },
-    { href: "/admin/people", title: "Gérer les personnes", detail: `${totalUsers.toLocaleString("fr-FR")} comptes enregistrés` },
-    { href: "/admin/fees", title: "Commissions", detail: "Paramètres de commission par devise" },
-    { href: "/admin/reconciliation", title: "Réconciliation", detail: "Suivi des paiements et incidents" },
+    ...(can("USERS_MANAGE") ? [{ href: "/admin/people", title: "Gérer les personnes", detail: `${totalUsers.toLocaleString("fr-FR")} comptes enregistrés` }] : []),
+    ...(can("FINANCE_VIEW") ? [{ href: "/admin/fees", title: "Commissions", detail: "Paramètres de commission par devise" }] : []),
+    ...(can("SUPPORT_MANAGE") ? [{ href: "/admin/reconciliation", title: "Réconciliation", detail: "Suivi des paiements et incidents" }] : []),
   ];
 
   return (
