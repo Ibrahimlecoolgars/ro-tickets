@@ -179,6 +179,11 @@ async function syncPending() {
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || !Array.isArray(payload.results)) {
         for (const operation of group) await writeOne("operations", { ...operation, lastError: payload.error || "Synchronisation refusée.", manualOnly: true });
+        if (response.status === 403) {
+          await deleteOne("devices", group[0].eventId);
+          await deleteOne("manifests", deviceId);
+          setStatus("Appareil révoqué ou accès retiré. Clé et manifeste locaux effacés; les contrôles en attente restent à examiner.", "error");
+        }
         continue;
       }
       for (const result of payload.results) {

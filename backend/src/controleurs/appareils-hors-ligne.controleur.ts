@@ -114,12 +114,18 @@ export async function revoquerAppareilHorsLigne(requete: Request, reponse: Respo
     where: { id: deviceId, userId: session.user.id, revokedAt: null },
   });
   if (!appareil) return repondreErreur(reponse, "APPAREIL_INTROUVABLE", "Appareil introuvable.", 404);
-  await prisma.$transaction([
-    prisma.offlineDevice.update({ where: { id: appareil.id }, data: { revokedAt: new Date() } }),
-    prisma.auditLog.create({
+  const revoked = await prisma.$transaction(async (tx) => {
+    const changed = await tx.offlineDevice.updateMany({
+      where: { id: appareil.id, userId: session.user.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    if (!changed.count) return false;
+    await tx.auditLog.create({
       data: { actorId: session.user.id, action: "OFFLINE_DEVICE_REVOKED", entityType: "OfflineDevice", entityId: appareil.id, metadata: { eventId: appareil.eventId } },
-    }),
-  ]);
+    });
+    return true;
+  });
+  if (!revoked) return repondreErreur(reponse, "APPAREIL_DEJA_REVOQUE", "Appareil déjà révoqué.", 409);
   return repondreSucces(reponse, { ok: true });
 }
 
@@ -145,27 +151,43 @@ export async function telechargerManifesteHorsLigne(requete: Request, reponse: R
   if (!evenement) return repondreErreur(reponse, "EVENEMENT_INTROUVABLE", "Événement introuvable.", 404);
 
   const maintenant = new Date();
-  const lignes = await prisma.ticket.findMany({
-    where: {
-      status: "VALID",
-      ...(cursor ? { id: { gt: cursor } } : {}),
-      ticketType: { eventId },
-      order: { status: "PAID", payment: { is: { status: "SUCCEEDED" } } },
-    },
-    select: { id: true, codeHash: true },
-    orderBy: { id: "asc" },
-    take: TAILLE_PAGE_MANIFESTE + 1,
-  });
-  const page = lignes.slice(0, TAILLE_PAGE_MANIFESTE);
-  await prisma.offlineDevice.update({ where: { id: appareil.id }, data: { lastSyncAt: maintenant } });
+  const manifeste = await prisma.$transaction(async (tx) => {
+    // Hold the device row while generating the manifest so revocation cannot
+    // race with delivery of a fresh offline credential set.
+    const verrou = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT "id" FROM "OfflineDevice"
+      WHERE "id" = ${appareil.id}
+        AND "userId" = ${session.user.id}
+        AND "eventId" = ${eventId}
+        AND "revokedAt" IS NULL
+      FOR UPDATE
+    `;
+    if (!verrou.length) return null;
+
+    const lignes = await tx.ticket.findMany({
+      where: {
+        status: "VALID",
+        ...(cursor ? { id: { gt: cursor } } : {}),
+        ticketType: { eventId },
+        order: { status: "PAID", payment: { is: { status: "SUCCEEDED" } } },
+      },
+      select: { id: true, codeHash: true },
+      orderBy: { id: "asc" },
+      take: TAILLE_PAGE_MANIFESTE + 1,
+    });
+    const page = lignes.slice(0, TAILLE_PAGE_MANIFESTE);
+    await tx.offlineDevice.update({ where: { id: appareil.id }, data: { lastSyncAt: maintenant } });
+    return {
+      deviceId: appareil.id,
+      eventId,
+      eventTitle: evenement.title,
+      generatedAt: maintenant.toISOString(),
+      expiresAt: new Date(maintenant.getTime() + DUREE_MANIFESTE_MS).toISOString(),
+      tickets: page.map((billet) => billet.codeHash),
+      nextCursor: lignes.length > TAILLE_PAGE_MANIFESTE ? page[page.length - 1]?.id ?? null : null,
+    };
+  }, { isolationLevel: "ReadCommitted" });
+  if (!manifeste) return repondreErreur(reponse, "APPAREIL_NON_AUTORISE", "Appareil révoqué pendant la préparation du manifeste.", 403);
   reponse.setHeader("Cache-Control", "no-store, private");
-  return repondreSucces(reponse, {
-    deviceId: appareil.id,
-    eventId,
-    eventTitle: evenement.title,
-    generatedAt: maintenant.toISOString(),
-    expiresAt: new Date(maintenant.getTime() + DUREE_MANIFESTE_MS).toISOString(),
-    tickets: page.map((billet) => billet.codeHash),
-    nextCursor: lignes.length > TAILLE_PAGE_MANIFESTE ? page[page.length - 1]?.id ?? null : null,
-  });
+  return repondreSucces(reponse, manifeste);
 }

@@ -21,7 +21,7 @@ function navigationIcon(item: NavigationItem) {
 export function AppNavigation({ items, userName, role }: { items: NavigationItem[]; userName: string; role?: string | null }) {
   const pathname = usePathname();
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/90 shadow-[0_1px_0_rgba(15,23,42,.02)] backdrop-blur-xl supports-[backdrop-filter]:bg-white/85">
+    <header className="sticky top-0 z-[60] border-b border-slate-200/90 bg-white/90 shadow-[0_1px_0_rgba(15,23,42,.02)] backdrop-blur-xl supports-[backdrop-filter]:bg-white/85">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:flex-nowrap sm:px-6 sm:py-3">
         <Link href="/organizer" className="flex min-h-11 shrink-0 items-center rounded-lg pr-2 text-lg font-black tracking-tight text-slate-950 focus-visible:outline-offset-2">
           <span className="text-violet-700">RO</span> TICKETS<span className="text-orange-500">.</span>

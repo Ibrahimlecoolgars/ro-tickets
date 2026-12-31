@@ -11,11 +11,17 @@ export async function DELETE(request: Request, context: { params: Promise<{ devi
   const device = await prisma.offlineDevice.findFirst({ where: { id: deviceId, userId: access.user.id, revokedAt: null } });
   if (!device) return NextResponse.json({ error: "Appareil introuvable." }, { status: 404 });
 
-  await prisma.$transaction([
-    prisma.offlineDevice.update({ where: { id: device.id }, data: { revokedAt: new Date() } }),
-    prisma.auditLog.create({
+  const revoked = await prisma.$transaction(async (tx) => {
+    const changed = await tx.offlineDevice.updateMany({
+      where: { id: device.id, userId: access.user.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    if (!changed.count) return false;
+    await tx.auditLog.create({
       data: { actorId: access.user.id, action: "OFFLINE_DEVICE_REVOKED", entityType: "OfflineDevice", entityId: device.id, metadata: { eventId: device.eventId } },
-    }),
-  ]);
+    });
+    return true;
+  });
+  if (!revoked) return NextResponse.json({ error: "Appareil déjà révoqué." }, { status: 409 });
   return NextResponse.json({ ok: true });
 }

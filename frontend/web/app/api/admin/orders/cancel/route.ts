@@ -6,7 +6,7 @@ import { expireWaveCheckout } from "@/src/lib/payments/wave";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  const access = await authorizeAdminPermission("REFUNDS_MANAGE", request);
+  const access = await authorizeAdminPermission("SUPPORT_MANAGE", request);
   if ("response" in access) return access.response;
 
   let body: unknown;
@@ -24,6 +24,7 @@ export async function POST(request: Request) {
     include: { payment: true },
   });
   if (!order || !order.payment) return NextResponse.json({ error: "Commande introuvable." }, { status: 404 });
+  const paymentId = order.payment.id;
   if (order.status !== "PENDING" || order.payment.status !== "PENDING") {
     return NextResponse.json({ error: "Seules les commandes en attente peuvent être annulées." }, { status: 409 });
   }
@@ -42,6 +43,9 @@ export async function POST(request: Request) {
 
   try {
     const outcome = await prisma.$transaction(async (tx) => {
+      // Lock in the same order as the Wave webhook (Payment, then Order).
+      // This prevents the cancellation path from inverting the webhook lock order.
+      await tx.$queryRaw`SELECT "id" FROM "Payment" WHERE "id" = ${paymentId} FOR UPDATE`;
       await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${order.id} FOR UPDATE`;
       const current = await tx.order.findUnique({ where: { id: order.id }, include: { payment: true } });
       if (!current?.payment) return "not-found" as const;

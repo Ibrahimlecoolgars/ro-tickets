@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PrismaClient } from "@prisma/client";
-import { recordPlatformFeeForPaidOrder, recordPlatformFeeReversalForRefundedOrder } from "../src/lib/finance/platform-fees.mjs";
+import { recordPlatformFeeForPaidOrder } from "../src/lib/finance/platform-fees.mjs";
 import { hasAdminPermission } from "../lib/admin-permission-check.mjs";
 
 const databaseUrl = process.env.DATABASE_URL;
 const integration = databaseUrl ? test : test.skip;
 
-integration("PostgreSQL persists idempotent platform charges/reversals and admin permission revocation", async () => {
+integration("PostgreSQL persists idempotent platform charges and admin permission revocation", async () => {
   const prisma = new PrismaClient();
   const suffix = `integration-${Date.now()}-${Math.random().toString(16).slice(2)}`;
   let userId;
@@ -79,21 +79,9 @@ integration("PostgreSQL persists idempotent platform charges/reversals and admin
     assert.equal(charges.length, 1, "a repeated charge must remain idempotent");
     assert.equal(charges[0].amount, 300);
 
-    const reversalResult = await prisma.$transaction((tx) => recordPlatformFeeReversalForRefundedOrder(tx, order.id));
-    assert.deepEqual(reversalResult, { reversed: true, amount: 300, currency: testCurrency });
-    // A retry uses the same idempotency key and remains a single reversal.
-    await prisma.$transaction((tx) => recordPlatformFeeReversalForRefundedOrder(tx, order.id));
-
-    const entries = await prisma.platformLedgerEntry.findMany({
-      where: { orderId: order.id },
-      orderBy: { type: "asc" },
-    });
-    assert.equal(entries.length, 2, "one charge and one reversal should exist");
-    const reversal = entries.find((entry) => entry.type === "REVERSAL");
-    assert.ok(reversal);
-    assert.equal(reversal.amount, charges[0].amount);
-    assert.equal(reversal.currency, charges[0].currency);
-    assert.equal(reversal.ticketCount, charges[0].ticketCount);
+    const entries = await prisma.platformLedgerEntry.findMany({ where: { orderId: order.id } });
+    assert.equal(entries.length, 1, "the paid order must have one immutable charge and no refund reversal");
+    assert.equal(entries[0].type, "CHARGE");
 
     const grant = await prisma.adminPermission.create({
       data: { userId: user.id, permission: "REFUNDS_MANAGE" },

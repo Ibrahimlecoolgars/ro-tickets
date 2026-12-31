@@ -49,7 +49,7 @@ function PaymentForm({ event }: { event: CartEvent }) {
       localStorage.setItem(key, requestId);
     }
     try {
-      const commande = await apiFetch<{ reference: string; status: string; expiresAt: string }>(
+      const commande = await apiFetch<{ reference: string; accessToken: string; status: string; expiresAt: string }>(
         "/commandes",
         {
           method: "POST",
@@ -66,7 +66,7 @@ function PaymentForm({ event }: { event: CartEvent }) {
       );
 
       if (method === "CASH") {
-        window.location.assign(`/checkout/status?reference=${encodeURIComponent(commande.reference)}`);
+        window.location.assign(`/checkout/status?reference=${encodeURIComponent(commande.reference)}&token=${encodeURIComponent(commande.accessToken)}`);
       } else {
         const paiement = await apiFetch<{ checkoutUrl: string }>(
           `/paiements/wave/${encodeURIComponent(commande.reference)}/initialiser`,
@@ -109,9 +109,9 @@ function PaymentForm({ event }: { event: CartEvent }) {
         </div>
       </fieldset>
       <button disabled={busy} className="mt-4 w-full rounded-full bg-orange-400 px-5 py-4 text-sm font-black text-[#171019] disabled:opacity-50">
-        {busy ? "Préparation…" : method === "CASH" ? "Réserver et payer au guichet" : "Continuer avec Wave"}
+        {busy ? "Ouverture du paiement…" : method === "CASH" ? "Réserver et payer au guichet" : "Payer avec Wave"}
       </button>
-      <p className="mt-3 text-xs leading-5 text-white/45">Le stock est réservé 30 minutes. En espèces, le billet sera émis uniquement après confirmation de l’encaissement par l’organisateur.</p>
+      <p className="mt-3 text-xs leading-5 text-white/45">{method === "WAVE" ? "Après validation, Wave s’ouvrira directement pour confirmer le paiement. Ton billet sera affiché ici après confirmation sécurisée." : "Le stock est réservé 30 minutes. Le billet sera émis uniquement après confirmation de l’encaissement par l’organisateur."}</p>
     </form>
   );
 }

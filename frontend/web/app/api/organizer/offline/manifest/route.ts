@@ -32,26 +32,41 @@ export async function GET(request: Request) {
   if (!event) return NextResponse.json({ error: "Événement introuvable." }, { status: 404 });
 
   const now = new Date();
-  const rows = await prisma.ticket.findMany({
-    where: {
-      status: "VALID",
-      ...(cursor ? { id: { gt: cursor } } : {}),
-      ticketType: { eventId },
-      order: { status: "PAID", payment: { is: { status: "SUCCEEDED" } } },
-    },
-    select: { id: true, codeHash: true },
-    orderBy: { id: "asc" },
-    take: PAGE_SIZE + 1,
-  });
-  const page = rows.slice(0, PAGE_SIZE);
-  await prisma.offlineDevice.update({ where: { id: device.id }, data: { lastSyncAt: now } });
-  return NextResponse.json({
-    deviceId: device.id,
-    eventId,
-    eventTitle: event.title,
-    generatedAt: now.toISOString(),
-    expiresAt: new Date(now.getTime() + MANIFEST_LIFETIME_MS).toISOString(),
-    tickets: page.map((ticket) => ticket.codeHash),
-    nextCursor: rows.length > PAGE_SIZE ? page[page.length - 1]?.id ?? null : null,
-  }, { headers: { "Cache-Control": "no-store, private" } });
+  const manifest = await prisma.$transaction(async (tx) => {
+    // Serialize manifest delivery against device revocation.
+    const deviceLock = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT "id" FROM "OfflineDevice"
+      WHERE "id" = ${device.id}
+        AND "userId" = ${access.user.id}
+        AND "eventId" = ${eventId}
+        AND "revokedAt" IS NULL
+      FOR UPDATE
+    `;
+    if (!deviceLock.length) return null;
+
+    const rows = await tx.ticket.findMany({
+      where: {
+        status: "VALID",
+        ...(cursor ? { id: { gt: cursor } } : {}),
+        ticketType: { eventId },
+        order: { status: "PAID", payment: { is: { status: "SUCCEEDED" } } },
+      },
+      select: { id: true, codeHash: true },
+      orderBy: { id: "asc" },
+      take: PAGE_SIZE + 1,
+    });
+    const page = rows.slice(0, PAGE_SIZE);
+    await tx.offlineDevice.update({ where: { id: device.id }, data: { lastSyncAt: now } });
+    return {
+      deviceId: device.id,
+      eventId,
+      eventTitle: event.title,
+      generatedAt: now.toISOString(),
+      expiresAt: new Date(now.getTime() + MANIFEST_LIFETIME_MS).toISOString(),
+      tickets: page.map((ticket) => ticket.codeHash),
+      nextCursor: rows.length > PAGE_SIZE ? page[page.length - 1]?.id ?? null : null,
+    };
+  }, { isolationLevel: "ReadCommitted" });
+  if (!manifest) return NextResponse.json({ error: "Appareil révoqué pendant la préparation du manifeste." }, { status: 403 });
+  return NextResponse.json(manifest, { headers: { "Cache-Control": "no-store, private" } });
 }

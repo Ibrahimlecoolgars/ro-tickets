@@ -1,5 +1,6 @@
 import { listerFournisseursPaiementDisponibles, enregistrerFournisseurPaiement } from "../services/paiements/registre-fournisseurs-paiement.js";
 import { creerAdaptateurWave } from "../services/paiements/wave.adapter.js";
+import { creerAdaptateurPayTech } from "../services/paiements/paytech.adapter.js";
 
 /**
  * Enregistre uniquement les fournisseurs disposant de leurs deux secrets.
@@ -15,6 +16,22 @@ export function initialiserFournisseursPaiement(): string[] {
 
   if (secretsDisponibles && !listerFournisseursPaiementDisponibles().includes("WAVE")) {
     enregistrerFournisseurPaiement(creerAdaptateurWave(apiKey!));
+  }
+
+  const paytechApiKey = process.env.PAYTECH_API_KEY?.trim();
+  const paytechApiSecret = process.env.PAYTECH_API_SECRET?.trim();
+  const paytechSecretsDisponibles =
+    Boolean(paytechApiKey && paytechApiSecret) &&
+    !paytechApiKey!.startsWith("replace-with-") &&
+    !paytechApiSecret!.startsWith("replace-with-");
+
+  if (paytechSecretsDisponibles && !listerFournisseursPaiementDisponibles().includes("PAYTECH")) {
+    const environnement = process.env.PAYTECH_ENV === "prod" ? "prod" : "test";
+    enregistrerFournisseurPaiement(creerAdaptateurPayTech({
+      apiKey: paytechApiKey!,
+      apiSecret: paytechApiSecret!,
+      environnement,
+    }));
   }
 
   return listerFournisseursPaiementDisponibles();

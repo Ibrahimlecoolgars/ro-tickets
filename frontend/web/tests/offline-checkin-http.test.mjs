@@ -35,7 +35,14 @@ function createHarness(options = {}) {
   const calls = { authorize: 0, deviceLookups: 0, transactions: 0, locks: 0, ticketUpdates: 0, operationCreates: 0, operationUpdates: 0, audits: 0, transactionOptions: [] };
 
   const tx = {
-    $queryRaw: async () => { calls.locks += 1; },
+    $queryRaw: async (strings) => {
+      calls.locks += 1;
+      const sql = Array.from(strings).join("");
+      if (sql.includes('"OfflineDevice"')) {
+        return state.device && state.device.revokedAt === null ? [{ id: state.device.id }] : [];
+      }
+      return [{ id: state.order.id }];
+    },
     offlineOperation: {
       findUnique: async ({ where }) => {
         const key = where.deviceKeyHash_localOperationId;
@@ -104,6 +111,12 @@ function createHarness(options = {}) {
     $transaction: async (callback, transactionOptions) => {
       calls.transactions += 1;
       calls.transactionOptions.push(transactionOptions);
+      if (options.serializationConflictOnce && calls.transactions === 1) {
+        const conflict = new Error("serialization conflict");
+        conflict.code = "P2034";
+        throw conflict;
+      }
+      if (options.revokeBeforeTransaction && state.device) state.device.revokedAt = NOW;
       const before = structuredClone(state);
       try {
         return await callback(tx);
@@ -177,6 +190,30 @@ test("rejects malformed JSON, wrong-event operations, duplicate local IDs and in
   ])))).status, 400);
   assert.equal((await jsonResponse(await harness.handler(syncRequest([operation("550e8400-e29b-41d4-a716-446655440000", "not-a-hash")])))).status, 400);
   assert.equal(harness.calls.transactions, 0);
+});
+
+test("rejects a batch if the device is revoked after preflight but before the sync lock", async () => {
+  const harness = createHarness({ revokeBeforeTransaction: true });
+  const result = await jsonResponse(await harness.handler(syncRequest([operation()])));
+
+  assert.equal(result.status, 200);
+  assert.equal(result.body.results[0].status, "REJECTED");
+  assert.equal(result.body.results[0].code, "DEVICE_REVOKED");
+  assert.equal(harness.state().ticket.status, "VALID");
+  assert.equal(harness.calls.operationCreates, 0);
+  assert.equal(harness.calls.ticketUpdates, 0);
+});
+
+test("retries a serializable conflict without duplicating the check-in", async () => {
+  const harness = createHarness({ serializationConflictOnce: true });
+  const result = await jsonResponse(await harness.handler(syncRequest([operation()])));
+
+  assert.equal(result.status, 200);
+  assert.equal(result.body.results[0].status, "SYNCED");
+  assert.equal(harness.calls.transactions, 2);
+  assert.equal(harness.calls.operationCreates, 1);
+  assert.equal(harness.calls.ticketUpdates, 1);
+  assert.equal(harness.state().ticket.status, "USED");
 });
 
 test("synchronizes a valid ticket exactly once and returns the stored result on replay", async () => {
