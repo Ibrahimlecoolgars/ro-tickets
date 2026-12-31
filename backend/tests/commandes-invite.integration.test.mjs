@@ -111,6 +111,7 @@ test("le checkout invité crée un jeton privé stable et reprend la même comma
     assert.equal(pendingAccess.status, 200);
     const pendingData = (await pendingAccess.json()).donnees;
     assert.equal(pendingData.status, "PENDING");
+    assert.equal(pendingData.paymentStatus, "PENDING");
     assert.deepEqual(pendingData.tickets, []);
 
     const invalidToken = await fetch(`${privateUrl}?token=invalid-token`);
@@ -137,6 +138,7 @@ test("le checkout invité crée un jeton privé stable et reprend la même comma
     assert.equal(paidAccess.status, 200, await paidAccess.clone().text());
     const paidData = (await paidAccess.json()).donnees;
     assert.equal(paidData.status, "PAID");
+    assert.equal(paidData.paymentStatus, "SUCCEEDED");
     assert.equal(paidData.tickets.length, 1);
     assert.equal(paidData.tickets[0].id, ticketId);
     assert.equal(paidData.tickets[0].code, ticketCode);
