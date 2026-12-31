@@ -34,12 +34,15 @@ export default async function Home() {
     <main className="min-h-screen overflow-hidden bg-[#f7f7fb]">
       <header className="relative z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-5 px-5 py-4 sm:px-8">
-          <Link href="/" aria-label="RO TICKETS, accueil" className="text-[21px] font-black tracking-[-.07em] text-[#111326]">
-            <span className="text-violet-700">RO</span> TICKETS<span className="text-orange-500">.</span>
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link href="/" aria-label="RO TICKETS, accueil public" className="text-[21px] font-black tracking-[-.07em] text-[#111326]">
+              <span className="text-violet-700">RO</span> TICKETS<span className="text-orange-500">.</span>
+            </Link>
+            <span className="hidden rounded-full border border-violet-100 bg-violet-50 px-2.5 py-1 text-[9px] font-black uppercase tracking-[.16em] text-violet-700 sm:inline-flex">Espace public</span>
+          </div>
           <nav aria-label="Navigation principale" className="hidden items-center gap-8 text-sm font-semibold text-slate-600 md:flex">
             <a className="transition hover:text-violet-700" href="#events">Événements</a>
-            <a className="transition hover:text-violet-700" href="#organizers">Organisateurs</a>
+            <a className="transition hover:text-violet-700" href="#how-it-works">Comment ça marche</a>
             <a className="transition hover:text-violet-700" href="#about">Pourquoi RO</a>
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
