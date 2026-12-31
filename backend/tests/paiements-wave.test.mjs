@@ -419,6 +419,11 @@ test("parcours complet checkout invité → session Wave simulée → webhook si
       return originalFetch(input, init);
     };
 
+    await assert.rejects(
+      () => globalThis.fetch("https://api.wave.com/v1/unexpected-endpoint"),
+      /Appel Wave réel interdit dans ce test : endpoint non simulé\./,
+    );
+
     const creation = await originalFetch(`${origine}/api/v1/commandes`, {
       method: "POST",
       headers: { "content-type": "application/json" },
