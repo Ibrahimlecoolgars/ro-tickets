@@ -325,7 +325,7 @@ test("les sessions réelles couvrent les droits organisateur, agents, ambassadeu
   assert.equal(rejeu.status, 200, await rejeu.clone().text());
   assert.equal((await rejeu.json()).donnees.results[0].status, "SYNCED");
   assert.equal(
-    await prisma.ticket.count({ where: { orderId: commandesIds[0], status: "USED" } }),
+    await prisma.ticket.count({ where: { id: commande.tickets[0].id, status: "USED" } }),
     1,
     "Le rejeu idempotent ne doit pas créer un second contrôle",
   );
