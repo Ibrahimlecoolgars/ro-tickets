@@ -59,6 +59,7 @@ export async function consulterBilletsCommandePrivee(requete: Request, reponse: 
     currency: commande.currency,
     expiresAt: commande.expiresAt,
     paymentProvider: commande.payment?.provider ?? null,
+    paymentStatus: commande.payment?.status ?? null,
     eventSlug: commande.items[0]?.ticketType.event.slug ?? null,
     tickets: paiementConfirme
       ? commande.tickets.map((ticket) => ({
