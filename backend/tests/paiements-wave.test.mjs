@@ -494,6 +494,22 @@ test("parcours complet checkout invité → session Wave simulée → webhook si
     assert.equal(billets.length, 2);
     assert.equal(tarif?.sold, 2);
 
+    // Le parcours client doit pouvoir récupérer les vrais billets émis par le webhook,
+    // avec le jeton privé créé au checkout, et non un billet construit côté navigateur.
+    const consultationPrivee = await originalFetch(
+      `${origine}/api/v1/commandes/${encodeURIComponent(commande.reference)}/billets?token=${encodeURIComponent(commandeCreee.accessToken)}`,
+    );
+    assert.equal(consultationPrivee.status, 200, await consultationPrivee.clone().text());
+    const billetsPrives = (await consultationPrivee.json()).donnees;
+    assert.equal(billetsPrives.status, "PAID");
+    assert.equal(billetsPrives.tickets.length, 2);
+    assert.ok(billetsPrives.tickets.every((billet) => typeof billet.code === "string" && billet.code.length > 20));
+
+    const accesPriveInvalide = await originalFetch(
+      `${origine}/api/v1/commandes/${encodeURIComponent(commande.reference)}/billets?token=jeton-invalide`,
+    );
+    assert.equal(accesPriveInvalide.status, 404);
+
     const replay = await envoyerWebhook();
     assert.equal(replay.status, 200, await replay.clone().text());
     assert.equal((await replay.json()).donnees.result, "duplicate");
