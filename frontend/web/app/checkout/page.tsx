@@ -131,8 +131,11 @@ export default function CheckoutPage() {
   return (
     <main className="min-h-screen bg-[#080914] px-5 py-10 text-white sm:px-8">
       <div className="mx-auto max-w-3xl">
-        <Link href="/" className="text-sm font-bold text-violet-300">← RO TICKETS</Link>
-        <p className="mt-10 text-xs font-black uppercase tracking-[.22em] text-orange-300">Panier conservé sur cet appareil</p>
+        <div className="flex items-center justify-between gap-4">
+          <Link href="/" className="text-sm font-bold text-violet-300">← RO TICKETS</Link>
+          <span className="rounded-full border border-white/10 bg-white/[.04] px-3 py-1.5 text-[9px] font-black uppercase tracking-[.16em] text-white/55">Espace public</span>
+        </div>
+        <p className="mt-10 text-xs font-black uppercase tracking-[.22em] text-orange-300">Finaliser mon achat · Panier conservé sur cet appareil</p>
         <h1 className="mt-3 text-4xl font-black">Ta sélection</h1>
         <p className="mt-3 text-sm leading-6 text-white/55">{totalItems} billet{totalItems > 1 ? "s" : ""} sélectionné{totalItems > 1 ? "s" : ""}. La sélection survit à une fermeture de page ou à une coupure réseau sur cet appareil.</p>
 
