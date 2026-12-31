@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CalendarDays, ClipboardCheck, Ticket, Users } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requirePageRole } from "@/lib/auth-guard";
 
@@ -58,10 +59,10 @@ export default async function AdminDashboardPage() {
   const granted = new Set(grants.map((grant) => grant.permission));
   const can = (permission: string) => Boolean(account?.isSuperAdmin || granted.has(permission as never));
   const metrics = [
-    { label: "Événements publiés à venir", value: publishedEvents.toLocaleString("fr-FR"), note: `${totalEvents.toLocaleString("fr-FR")} au total` },
-    { label: "À valider", value: pendingEvents.toLocaleString("fr-FR"), note: "Décisions de publication" },
-    { label: "Commandes payées", value: paidOrders.toLocaleString("fr-FR"), note: `${pendingOrders.toLocaleString("fr-FR")} en attente` },
-    { label: "Billets émis", value: validTickets.toLocaleString("fr-FR"), note: "Billets valides ou utilisés" },
+    { label: "Événements publiés à venir", value: publishedEvents.toLocaleString("fr-FR"), note: `${totalEvents.toLocaleString("fr-FR")} au total`, icon: CalendarDays },
+    { label: "À valider", value: pendingEvents.toLocaleString("fr-FR"), note: "Décisions de publication", icon: ClipboardCheck },
+    { label: "Commandes payées", value: paidOrders.toLocaleString("fr-FR"), note: `${pendingOrders.toLocaleString("fr-FR")} en attente`, icon: Ticket },
+    { label: "Billets émis", value: validTickets.toLocaleString("fr-FR"), note: "Billets valides ou utilisés", icon: Users },
   ];
   const links = [
     { href: "/admin/review", title: "Valider les événements", detail: pendingEvents ? `${pendingEvents} demande(s) à examiner` : "Aucune demande en attente" },
@@ -89,7 +90,7 @@ export default async function AdminDashboardPage() {
         <section aria-label="Indicateurs principaux" className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {metrics.map((metric) => (
             <article key={metric.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <p className="text-xs font-semibold text-slate-500">{metric.label}</p>
+              <div className="flex items-center justify-between gap-3"><p className="text-xs font-semibold text-slate-500">{metric.label}</p><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-700"><metric.icon size={17} strokeWidth={2.1} aria-hidden="true" /></span></div>
               <p className="mt-4 text-3xl font-black tracking-tight text-slate-950">{metric.value}</p>
               <p className="mt-2 text-xs text-slate-400">{metric.note}</p>
             </article>
