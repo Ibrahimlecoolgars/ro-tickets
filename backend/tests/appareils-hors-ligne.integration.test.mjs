@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { application } from "../dist/application.js";
 import { authentification } from "../dist/configuration/authentification.js";
 import { prisma } from "../dist/configuration/base-donnees.js";
+import { creerJetonAccesBillets, hasherJetonAccesBillets } from "../dist/services/securite/jeton-acces-billets.js";
 
 let serveur;
 let origine;
@@ -257,40 +258,67 @@ test("les sessions réelles couvrent les droits organisateur, agents, ambassadeu
     select: { id: true },
   });
   typeBilletId = typeBillet.id;
+  process.env.WAVE_WEBHOOK_SECRET = "test-wave-webhook-secret-which-is-long-enough";
+  process.env.TICKET_SIGNING_SECRET = "test-ticket-signing-secret-which-is-long-enough";
+  const reference = `RT-${randomUUID()}`;
+  const accessToken = creerJetonAccesBillets(reference, process.env.BETTER_AUTH_SECRET);
+  const providerReference = `cos-checkin-${randomUUID().replaceAll("-", "")}`;
   const commande = await prisma.order.create({
     data: {
-      reference: `E2E-${randomUUID()}`,
-      status: "PAID",
+      reference,
+      ticketAccessTokenHash: hasherJetonAccesBillets(accessToken),
+      status: "PENDING",
       currency: "XOF",
-      subtotal: 5000,
+      subtotal: 10000,
       serviceFee: 0,
-      total: 5000,
+      total: 10000,
+      expiresAt: new Date(Date.now() + 30 * 60 * 1000),
       payment: {
-        create: { provider: "WAVE", amount: 5000, currency: "XOF", status: "SUCCEEDED", verifiedAt: new Date() },
+        create: { provider: "WAVE", providerReference, amount: 10000, currency: "XOF", status: "PENDING" },
       },
-      tickets: {
-        create: {
-          ticketTypeId: typeBilletId,
-          codeHash: createHash("sha256").update(randomUUID()).digest("hex"),
-        },
-      },
+      items: { create: [{ ticketTypeId: typeBilletId, quantity: 2, unitPrice: 5000 }] },
     },
-    include: { tickets: true },
+    select: { id: true, reference: true },
   });
   commandesIds.push(commande.id);
-  const hashBillet = commande.tickets[0].codeHash;
 
-  // Contrôle QR en ligne du billet payé : première présentation acceptée,
-  // seconde présentation refusée sans créer un deuxième check-in.
-  const codeQr = randomUUID();
-  const billetQr = await prisma.ticket.create({
+  // Paiement Wave simulé par webhook signé : aucun appel réseau au fournisseur.
+  const webhookPayload = JSON.stringify({
+    type: "checkout.session.completed",
     data: {
-      orderId: commande.id,
-      ticketTypeId: typeBilletId,
-      codeHash: createHash("sha256").update(codeQr, "utf8").digest("hex"),
+      id: providerReference,
+      client_reference: reference,
+      amount: "10000",
+      currency: "XOF",
+      payment_status: "succeeded",
     },
-    select: { id: true },
   });
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const signature = createHmac("sha256", process.env.WAVE_WEBHOOK_SECRET)
+    .update(timestamp + webhookPayload)
+    .digest("hex");
+  const webhook = await fetch(`${origine}/api/v1/paiements/wave/webhook`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "wave-signature": `t=${timestamp},v1=${signature}` },
+    body: webhookPayload,
+  });
+  assert.equal(webhook.status, 200, await webhook.clone().text());
+  assert.equal((await webhook.json()).donnees.result, "paid");
+
+  const commandePayee = await prisma.order.findUnique({ where: { id: commande.id }, include: { tickets: true } });
+  assert.equal(commandePayee?.status, "PAID");
+  assert.equal(commandePayee?.tickets.length, 2);
+  const billetsPrives = await fetch(
+    `${origine}/api/v1/commandes/${encodeURIComponent(reference)}/billets?token=${encodeURIComponent(accessToken)}`,
+  );
+  assert.equal(billetsPrives.status, 200, await billetsPrives.clone().text());
+  const donneesBilletsPrives = (await billetsPrives.json()).donnees;
+  assert.equal(donneesBilletsPrives.tickets.length, 2);
+  const codeQr = donneesBilletsPrives.tickets[1].code;
+  const billetQr = commandePayee.tickets[1];
+  const hashBillet = commandePayee.tickets[0].codeHash;
+
+  // Le QR réellement émis après le paiement est accepté une fois, puis refusé au rejeu.
   const controleQr = () => fetch(`${origine}/api/v1/organisateur/controle-billets/qr`, {
     method: "POST",
     headers: { cookie, "content-type": "application/json" },
