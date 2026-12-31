@@ -113,7 +113,10 @@ export default async function CheckoutStatusPage({
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-96 bg-[radial-gradient(ellipse_at_top,rgba(109,66,232,.18),transparent_68%)]" />
       <div className="relative mx-auto flex min-h-[calc(100svh-2.5rem)] max-w-6xl flex-col">
         <header className="flex items-center justify-between print:hidden">
-          <Link href="/" className="text-lg font-black tracking-tight">RO TICKETS<span className="text-orange-400">.</span></Link>
+          <div className="flex items-center gap-3">
+            <Link href="/" className="text-lg font-black tracking-tight">RO TICKETS<span className="text-orange-400">.</span></Link>
+            <span className="hidden rounded-full border border-white/10 bg-white/[.04] px-3 py-1 text-[9px] font-black uppercase tracking-[.16em] text-white/50 sm:inline-flex">Espace public</span>
+          </div>
           <Link href="/" className="text-sm font-semibold text-white/55 transition hover:text-white">Retour aux événements</Link>
         </header>
         {order.status === "PAID" ? (
