@@ -48,6 +48,7 @@ const statusStyles: Record<string, string> = {
 export default async function Organizer() {
   const user = await requirePageRole(["ORGANIZER", "SCANNER", "ADMIN"]);
   if (user.role === "SCANNER") redirect("/organizer/check-in");
+  if (user.role === "ADMIN") redirect("/admin");
   const summary = await getOrganizerSummary(user);
   const { events } = summary;
 
