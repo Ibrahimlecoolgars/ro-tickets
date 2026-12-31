@@ -102,7 +102,7 @@ export default async function AdminDashboardPage() {
               <div><h2 className="text-lg font-black">Encaissements confirmés</h2><p className="mt-1 text-xs text-slate-500">Total des commandes au statut payé</p></div>
               <span className="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700">Paiements validés</span>
             </div>
-            {revenue.length ? <div className="mt-5 flex flex-wrap gap-3">{revenue.map((item) => <div key={item.currency} className="min-w-40 rounded-xl bg-slate-50 px-4 py-4"><p className="text-xs font-semibold text-slate-500">{item.currency}</p><p className="mt-2 text-xl font-black">{money(item.total ?? 0n, item.currency)}</p></div>)}</div> : <p className="mt-5 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">Aucun encaissement confirmé pour le moment.</p>}
+            {revenue.length ? <div className="mt-5 flex flex-wrap gap-3">{revenue.map((item) => <div key={item.currency} className="min-w-40 rounded-xl bg-slate-50 px-4 py-4"><p className="text-xs font-semibold text-slate-500">{item.currency}</p><p className="mt-2 text-xl font-black">{money(item.total ?? 0, item.currency)}</p></div>)}</div> : <p className="mt-5 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">Aucun encaissement confirmé pour le moment.</p>}
           </article>
           <article className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
             <h2 className="text-lg font-black">Accès rapides</h2>
